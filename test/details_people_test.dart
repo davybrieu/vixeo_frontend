@@ -165,7 +165,8 @@ void main() {
     // The name is overlaid on the image and constrained to a single line.
     final name = tester.widget<Text>(find.text('Alma Meyer-Lindqvist'));
     expect(name.maxLines, 1);
-    expect(tester.getSize(find.byType(PersonCard).first).width, greaterThanOrEqualTo(100));
+    expect(name.textAlign, TextAlign.left);
+    expect(tester.getSize(find.byType(PersonCard).first).width, 140);
   });
 
   testWidgets('TV show: the creators in « Équipe technique », the sections on the same edge', (tester) async {

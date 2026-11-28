@@ -385,25 +385,31 @@ class TitleLogo extends StatelessWidget {
 
 /// Portrait card for cast, crew and search results. The name and role sit over the image.
 class PersonCard extends StatelessWidget {
-  const PersonCard({super.key, required this.person, this.role});
+  const PersonCard({super.key, required this.person, this.role, this.expanded = false});
 
   final Person person;
 
   /// Character, or "Réalisation" / "Création"; null = name only.
   final String? role;
 
-  static double widthOf(Layout layout) => layout.isLarge ? layout.tv(280) : (layout.isPhone ? 156 : 180);
+  /// Keeps the larger dimensions used by the dedicated « Voir tout » grid.
+  final bool expanded;
 
-  static double heightOf(Layout layout, {bool withRole = true}) => widthOf(layout) * 1.5;
+  static double widthOf(Layout layout, {bool expanded = false}) => expanded
+      ? (layout.isLarge ? layout.tv(280) : (layout.isPhone ? 156 : 180))
+      : (layout.isLarge ? layout.tv(250) : (layout.isPhone ? 140 : 160));
+
+  static double heightOf(Layout layout, {bool withRole = true, bool expanded = false}) =>
+      widthOf(layout, expanded: expanded) * 1.5;
 
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     final large = layout.isLarge;
     final scale = large ? layout.scale * 2 : 1.0;
-    final width = widthOf(layout);
+    final width = widthOf(layout, expanded: expanded);
     final radius = VxRadius.poster * scale;
-    final imageHeight = heightOf(layout);
+    final imageHeight = heightOf(layout, expanded: expanded);
 
     return VxFocusable(
       borderRadius: radius,
@@ -442,13 +448,13 @@ class PersonCard extends StatelessWidget {
                   bottom: 10 * scale,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         person.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.right,
+                        textAlign: TextAlign.left,
                         style: VxText.body(large ? layout.tv(24) : 14, weight: FontWeight.w700, height: 1.15)
                             .copyWith(color: Colors.white),
                       ),
@@ -458,7 +464,7 @@ class PersonCard extends StatelessWidget {
                           role!.toUpperCase(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.right,
+                          textAlign: TextAlign.left,
                           style: VxText.body(large ? layout.tv(17) : 11, weight: FontWeight.w600, height: 1.1)
                               .copyWith(color: const Color(0xFFB8BDBA), letterSpacing: 0.5),
                         ),
