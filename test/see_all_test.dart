@@ -169,8 +169,12 @@ void main() {
     expect(find.text('Distribution'), findsOneWidget);
     final cards = tester.widgetList<PersonCard>(find.byType(PersonCard)).toList();
     expect('${cards.first.person.name} (${cards.first.role})', 'Acteur 1 (Rôle 1)');
-    // The dedicated « Voir tout » grid retains the previous, larger card size.
-    expect(tester.getSize(find.byType(PersonCard).first).width, 156);
+    // The dedicated « Voir tout » grid keeps the original card dimensions.
+    expect(cards.first.expanded, isTrue);
+    expect(
+      PersonCard.widthOf(Layout.of(tester.element(find.byType(PersonCard).first)), expanded: true),
+      156,
+    );
     // 20 people first.
     expect(asked, [1]);
 
