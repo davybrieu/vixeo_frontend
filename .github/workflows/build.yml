@@ -259,21 +259,3 @@ jobs:
           files: |
             release/vixeo-setup-${{ steps.app-version.outputs.build }}.exe
             release/vixeo-setup-${{ steps.app-version.outputs.build }}.exe.sha256
-
-
-  # Deploy the Laravel API only after every production build has succeeded.
-  deploy-laravel:
-    name: Deploy Laravel backend via Forge
-    needs: [build-web, build-apk-release, build-windows-release]
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    steps:
-      - name: Trigger Laravel Forge deployment
-        env:
-          FORGE_DEPLOY_WEBHOOK: ${{ secrets.FORGE_DEPLOY_WEBHOOK }}
-        run: |
-          if [ -z "$FORGE_DEPLOY_WEBHOOK" ]; then
-            echo "::error::Missing GitHub secret FORGE_DEPLOY_WEBHOOK (Laravel Forge deployment webhook URL)"
-            exit 1
-          fi
-          curl --fail --silent --show-error --request POST "$FORGE_DEPLOY_WEBHOOK"
