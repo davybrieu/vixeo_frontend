@@ -171,7 +171,6 @@ void main() {
     expect('${cards.first.person.name} (${cards.first.role})', 'Acteur 1 (Rôle 1)');
     // The dedicated « Voir tout » grid keeps the original card dimensions.
     expect(cards.first.expanded, isTrue);
-    expect(cards.first.expanded, isTrue);
     // 20 people first.
     expect(asked, [1]);
 
