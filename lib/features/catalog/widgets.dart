@@ -409,7 +409,7 @@ class PersonCard extends StatelessWidget {
     final scale = large ? layout.scale * 2 : 1.0;
     final width = widthOf(layout, expanded: expanded);
     final radius = VxRadius.poster * scale;
-    final imageHeight = heightOf(layout);
+    final imageHeight = heightOf(layout, expanded: expanded);
 
     return VxFocusable(
       borderRadius: radius,
