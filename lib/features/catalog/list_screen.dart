@@ -100,12 +100,12 @@ class CreditsScreen extends ConsumerWidget {
         idOf: (person) => '${person.id}:${person.role}',
         // The same cards as the title page's row, as many per line as fit.
         gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: PersonCard.widthOf(layout) + layout.cardGap,
-          mainAxisExtent: PersonCard.heightOf(layout) + layout.cardGap,
+          maxCrossAxisExtent: PersonCard.widthOf(layout, expanded: true) + layout.cardGap,
+          mainAxisExtent: PersonCard.heightOf(layout, expanded: true) + layout.cardGap,
         ),
         itemBuilder: (_, person) => Align(
           alignment: Alignment.topCenter,
-          child: PersonCard(person: person, role: person.role),
+          child: PersonCard(person: person, role: person.role, expanded: true),
         ),
         empty: const EmptyState(icon: Icons.people_outline_rounded, title: 'Aucune personne à afficher'),
       ),
