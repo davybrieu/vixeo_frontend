@@ -526,7 +526,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: buildVixeoTheme(),
-          home: const SocialCollectionScreen(section: 'abonnes', username: 'max'),
+          home: const SocialCollectionScreen(section: 'followers', username: 'max'),
         ),
       ),
     );
