@@ -30,8 +30,9 @@ void main() {
 
   testWidgets('the logo fades in and out while it loads', (tester) async {
     await tester.pumpWidget(MaterialApp(theme: buildVixeoTheme(), home: const AppLoading()));
+    // Its own fade (the page transition has one too).
     double opacity() => tester
-        .widget<FadeTransition>(find.ancestor(of: find.byType(VxLogo), matching: find.byType(FadeTransition)))
+        .widget<FadeTransition>(find.descendant(of: find.byType(AppLoading), matching: find.byType(FadeTransition)))
         .opacity
         .value;
     final seen = <double>{};
@@ -51,7 +52,7 @@ void main() {
       ),
     );
     final fade = tester.widget<FadeTransition>(
-      find.ancestor(of: find.byType(VxLogo), matching: find.byType(FadeTransition)),
+      find.descendant(of: find.byType(AppLoading), matching: find.byType(FadeTransition)),
     );
     expect(fade.opacity.value, closeTo(1, 1e-9));
     await tester.pump(AppLoading.period ~/ 3);
