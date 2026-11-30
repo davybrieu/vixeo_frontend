@@ -51,7 +51,8 @@ class SettingsGroup extends StatelessWidget {
   /// Corners of the group (and of the focus ring of its rows).
   static double radiusOf(Layout layout) => layout.size(VxRadius.card, tv: VxRadius.cardTv);
 
-  static bool _hasIcon(Widget row) => row is SettingsRow && row.icon != null;
+  // An Object, not a Widget: `is` only promotes to a subtype of the declared type.
+  static bool _hasIcon(Object row) => row is SettingsRow && row.icon != null;
 
   @override
   Widget build(BuildContext context) {
