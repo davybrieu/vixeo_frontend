@@ -10,20 +10,14 @@ import '../../core/widgets/focusable.dart';
 import '../../core/widgets/range_slider.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/models.dart';
-import '../tv/models.dart';
-import '../tv/tv_repository.dart';
 import 'search_filters.dart';
 
 /// [filters] with another type: a genre the type doesn't have (e.g. "Horreur" for TV shows) is
-/// dropped, and the channel category only stays for channels. The type chips and the « Voir tout »
+/// dropped. The type chips and the « Voir tout »
 /// buttons of the search's "Tout" both go through it.
 SearchFilters filtersOfKind(SearchFilters filters, SearchKind kind, Map<MediaType, List<Genre>>? genres) {
   final keepGenre = filters.genre == null || genres == null || genresFor(kind, genres).contains(filters.genre);
-  return filters.copyWith(
-    kind: kind,
-    genre: keepGenre ? null : () => null,
-    category: kind.isChannels ? null : () => null,
-  );
+  return filters.copyWith(kind: kind, genre: keepGenre ? null : () => null);
 }
 
 /// Genres offered for a type filter: movie or TV genres, or both for "Tout" (TMDb ids differ
@@ -45,8 +39,7 @@ String _fold(String s) => s
     .replaceAll('ç', 'c');
 
 /// Type, genre, years and order of the search page, in one scrollable row of chips. Genre, years
-/// and order don't apply to people or live channels: hidden for those kinds. Live channels have
-/// their « Catégorie » instead, the same kind of chip as « Genre ». [withRating] adds « Note »,
+/// and order don't apply to people or accounts: hidden for those kinds. [withRating] adds « Note »,
 /// « Votants » and « Mieux notés », on the rating each card shows (IMDb's, else TMDb's) and its
 /// voters: the search page asks the API, « À voir » applies them itself.
 class SearchFilterBar extends ConsumerWidget {
@@ -56,15 +49,11 @@ class SearchFilterBar extends ConsumerWidget {
     required this.withText,
     required this.onChanged,
     this.kinds = SearchKind.values,
-    this.channelCategories = true,
     this.withRating = false,
   });
 
   /// Types offered (« À voir » has no people).
   final List<SearchKind> kinds;
-
-  /// « Catégorie » for live channels (the search page; not « À voir »).
-  final bool channelCategories;
 
   /// « Note » and « Votants » filters, « Mieux notés » order (search page, « À voir »).
   final bool withRating;
@@ -80,24 +69,10 @@ class SearchFilterBar extends ConsumerWidget {
     final layout = Layout.of(context);
     final gap = FilterBar.gapOf(layout);
     final genres = ref.watch(allGenresProvider).value;
-    // Every type always offered on the search page: « Chaînes TV » and « Personnes » too, with or
-    // without a text.
-    final withCategory = channelCategories && filters.kind.isChannels;
-    final categories = withCategory ? ref.watch(tvCategoriesProvider).value : null;
+    // Every type always offered on the search page: « Personnes » too, with or without a text.
     final order = filters.sortFor(withText: withText);
 
     void setKind(SearchKind kind) => onChanged(filtersOfKind(filters, kind, genres));
-
-    Future<void> pickCategory() async {
-      if (categories == null) return;
-      final choice = await showVxChoice<TvCategory>(
-        context,
-        title: 'Catégorie',
-        selected: filters.category,
-        options: [(null, 'Toutes les catégories'), for (final c in categories) (c, c.name)],
-      );
-      if (choice != null) onChanged(filters.copyWith(category: () => choice.$1));
-    }
 
     Future<void> pickGenre() async {
       if (genres == null) return;
@@ -137,7 +112,7 @@ class SearchFilterBar extends ConsumerWidget {
       if (choice != null) onChanged(filters.copyWith(sort: () => choice.$1));
     }
 
-    final titles = filters.kind != SearchKind.person && filters.kind != SearchKind.accounts && !filters.kind.isChannels;
+    final titles = filters.kind != SearchKind.person && filters.kind != SearchKind.accounts;
 
     return FilterBar(
       child: Row(
@@ -194,22 +169,6 @@ class SearchFilterBar extends ConsumerWidget {
               dropdown: true,
               icon: Icons.swap_vert_rounded,
               onPressed: pickSort,
-            ),
-            SizedBox(width: gap),
-          ],
-          if (withCategory) ...[
-            Container(
-              width: 1,
-              height: layout.isLarge ? layout.tv(40) : 24,
-              margin: EdgeInsets.only(right: gap),
-              color: VxColors.lineStrong,
-            ),
-            FilterChipButton(
-              label: filters.category?.name ?? 'Catégorie',
-              semanticLabel: 'Catégorie : ${filters.category?.name ?? 'toutes'}',
-              selected: filters.category != null,
-              dropdown: true,
-              onPressed: categories == null || categories.isEmpty ? null : pickCategory,
             ),
             SizedBox(width: gap),
           ],

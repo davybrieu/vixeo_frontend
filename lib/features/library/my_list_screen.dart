@@ -4,8 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
-import '../../core/features.dart';
-import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
 import '../catalog/catalog_repository.dart';
@@ -15,8 +13,6 @@ import '../catalog/widgets.dart';
 import '../search/filter_bar.dart';
 import '../search/search_filters.dart';
 import '../social/social_repository.dart';
-import '../tv/channel_search.dart';
-import '../tv/channel_screen.dart';
 import 'library.dart';
 
 /// The titles a profile keeps: « À voir » (the default, « Ma liste » until 23/11/2026: the synced
@@ -24,7 +20,7 @@ import 'library.dart';
 /// with the search field, the filters (type, genre, years) and the order of the search page, plus
 /// « Note » and « Mieux notés » on the rating each card shows (IMDb's, else TMDb's), applied here.
 /// With [username], another member's (their profile page, `/member/:username/watchlist`…), the same
-/// page without the channels. Only my « À voir » has the channels.
+/// page.
 class MyListScreen extends ConsumerStatefulWidget {
   const MyListScreen({super.key, this.username, this.collection = TitleCollection.toWatch});
 
@@ -118,12 +114,8 @@ class _MyListScreenState extends ConsumerState<MyListScreen> {
               filters: _filters,
               withText: false,
               onChanged: _setFilters,
-              // Saved titles and channels (a member's list, or while live TV is hidden: titles only):
-              // no people, no channel category.
-              kinds: member == null && collection == TitleCollection.toWatch && ref.watch(liveTvProvider)
-                  ? const [SearchKind.all, SearchKind.movie, SearchKind.tv, SearchKind.channels]
-                  : const [SearchKind.all, SearchKind.movie, SearchKind.tv],
-              channelCategories: false,
+              // Saved titles: no people, no accounts.
+              kinds: const [SearchKind.all, SearchKind.movie, SearchKind.tv],
               // Filtered and sorted here, on the rating each card shows (IMDb's, else TMDb's).
               withRating: true,
             ),
@@ -170,10 +162,8 @@ class _MyListScreenState extends ConsumerState<MyListScreen> {
         },
       );
 
-  /// My « À voir »: channels (« Chaînes TV ») or titles, from the synced library. My likes and my
-  /// titles watched: titles.
+  /// My « À voir », my likes and my titles watched, from the synced library.
   Widget _mine(BuildContext context) {
-    final layout = Layout.of(context);
     return AsyncView(
               value: ref.watch(libraryProvider),
               onRetry: () => ref.invalidate(libraryProvider),
@@ -187,81 +177,6 @@ class _MyListScreenState extends ConsumerState<MyListScreen> {
                     mine: true,
                     onRefresh: () => ref.read(libraryProvider.notifier).refresh(),
                   );
-                }
-                if (_filters.kind.isChannels) {
-                  final favoriteIds = state.favorites
-                      .where((item) => item.type == 'channel')
-                      .map((item) => item.itemId)
-                      .toSet();
-                  return ref
-                      .watch(channelSearchProvider(('', null)))
-                      .when(
-                        loading: () => const Center(child: CircularProgressIndicator()),
-                        error: (error, _) =>
-                            ErrorPanel(error: error, onRetry: () => ref.invalidate(channelSearchProvider(('', null)))),
-                        data: (channels) {
-                          final favorites = channels.where((channel) => favoriteIds.contains(channel.id)).toList();
-                          if (favorites.isEmpty) {
-                            return const EmptyState(
-                              icon: Icons.live_tv_outlined,
-                              title: 'Aucune chaîne à voir',
-                              message: 'Ajoutez des chaînes TV à « À voir » pour les retrouver ici.',
-                            );
-                          }
-                          return RefreshIndicator(
-                            onRefresh: () async {
-                              ref.invalidate(channelSearchProvider(('', null)));
-                              await ref.read(channelSearchProvider(('', null)).future);
-                            },
-                            child: GridView.builder(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding: EdgeInsets.fromLTRB(layout.gutter, 8, layout.gutter, 24),
-                              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                                maxCrossAxisExtent: 160,
-                                mainAxisSpacing: 12,
-                                crossAxisSpacing: 12,
-                                childAspectRatio: 0.85,
-                              ),
-                              itemCount: favorites.length,
-                              itemBuilder: (context, index) {
-                                final channel = favorites[index];
-                                return Material(
-                                  color: VxColors.surface,
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(12),
-                                    onTap: () => openChannel(context, channel),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(10),
-                                      child: Column(
-                                        children: [
-                                          Expanded(
-                                            child: channel.logo != null && channel.logo!.isNotEmpty
-                                                ? Image.network(
-                                                    channel.logo!,
-                                                    fit: BoxFit.contain,
-                                                    errorBuilder: (_, _, _) => const Icon(Icons.live_tv, size: 40),
-                                                  )
-                                                : const Icon(Icons.live_tv, size: 40),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            channel.name,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            textAlign: TextAlign.center,
-                                            style: VxText.body(13),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          );
-                        },
-                      );
                 }
                 return _titles(
                   context,

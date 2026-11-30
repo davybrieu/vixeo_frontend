@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vixeo/core/api/api_client.dart';
-import 'package:vixeo/core/features.dart';
 import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/core/widgets/focusable.dart';
 import 'package:vixeo/features/auth/models.dart';
@@ -183,7 +182,6 @@ Widget _shell(Profile profile) => ProviderScope(
   key: UniqueKey(),
   overrides: [
     sessionProvider.overrideWith(() => _Session(profile)),
-    liveTvProvider.overrideWithValue(false),
     unreadNotificationsProvider.overrideWith(_Unread.new),
     unreadMessagesProvider.overrideWith(_UnreadMessages.new),
     avatarCatalogProvider.overrideWith((ref) async => const <AvatarLicense>[]),

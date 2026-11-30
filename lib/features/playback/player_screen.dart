@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/api/api_exception.dart';
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
@@ -18,11 +17,10 @@ import '../../core/widgets/page_header.dart';
 import '../catalog/models.dart';
 import '../catalog/catalog_repository.dart';
 import '../network/rate_prompt.dart';
-import '../tv/models.dart';
-import '../tv/fullscreen/fullscreen.dart';
 import 'engine/engine_factory.dart';
 import 'engine/player_engine.dart';
 import 'engine/player_errors.dart';
+import 'fullscreen/fullscreen.dart';
 import 'playback.dart';
 import 'webvtt.dart';
 
@@ -83,11 +81,10 @@ final providerSourcesProvider = FutureProvider.family<List<StreamSource>, Provid
 
 const noSourcesAvailableMessage = 'Aucune source disponible.';
 
-/// The player, for a title (sources, subtitles, episodes) and for a live channel ([PlayerScreen.live]).
+/// The player of a title (sources, subtitles, episodes).
 ///
 /// Controls over the picture (demande du développeur, d'après un autre lecteur): the back button
-/// at the top left, as on every page, and « EN DIRECT » at the top right (live); 10 s back,
-/// play / pause and 10 s forward in the middle; at the bottom, what plays (title, year or episode,
+/// at the top left, as on every page; 10 s back, play / pause and 10 s forward in the middle; at the bottom, what plays (title, year or episode,
 /// « Via » its source), the seek bar, then the actions on the left (five at most, the others
 /// behind an arrow that unfolds them) and the time on the right. They hide after a few seconds of
 /// playback and come back on a tap, a mouse move or any key (the first key press on a remote only
@@ -97,51 +94,22 @@ const noSourcesAvailableMessage = 'Aucune source disponible.';
 /// This screen and its controls are the same on every platform. What plays the video is a
 /// [PlayerEngine] (`engine/`): the native player on Android / iOS, media_kit on Windows.
 class PlayerScreen extends ConsumerStatefulWidget {
-  const PlayerScreen({super.key, required this.type, required this.id, this.season, this.episode})
-    : live = false, liveTitle = null, loadLiveStream = null, returnLocation = null;
-
-  /// A live channel: the stream is asked for here ([loadStream]), under the same spinner as the
-  /// start of playback, so there is a single loading, not a dialog then the player.
-  const PlayerScreen.live({
-    super.key,
-    required String title,
-    required Future<TvStream> Function() loadStream,
-    this.returnLocation,
-  }) : type = MediaType.movie,
-       id = 0,
-       season = null,
-       episode = null,
-       live = true,
-       liveTitle = title,
-       loadLiveStream = loadStream;
+  const PlayerScreen({super.key, required this.type, required this.id, this.season, this.episode});
 
   final MediaType type;
   final int id;
   final int? season;
   final int? episode;
-  final bool live;
-  final String? liveTitle;
-  final Future<TvStream> Function()? loadLiveStream;
-  final String? returnLocation;
 
   /// How long the controls stay on screen without any action, while playing.
   static const hideDelay = Duration(seconds: 4);
-
-  /// How long a live stream may "play" without its image moving before the error is shown.
-  ///
-  /// Engines report most failures themselves (network, format…), but not all: a stream may
-  /// "play" while the screen stays black (a codec the device gives up on, a stalled proxy).
-  /// The position not moving is the only sign of it.
-  static const stallTimeout = Duration(seconds: 15);
 
   @override
   ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
 }
 
 class _PlayerScreenState extends ConsumerState<PlayerScreen> {
-  static const _liveError = 'Impossible de lire cette chaîne.';
   static const _sourceError = 'Impossible de lire cette source.';
-  static const _watchdogTick = Duration(milliseconds: 500);
   static final _backKeys = {LogicalKeyboardKey.escape, LogicalKeyboardKey.goBack, LogicalKeyboardKey.browserBack};
 
   PlayerEngine? _engine;
@@ -167,17 +135,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   /// The browser only allowed a muted start: the sound button was switched to « Activer le son ».
   bool _autoplayMuted = false;
 
-  /// Live: the image moves (the position changed since the stream started). Until then, a spinner
-  /// stays on screen with the controls (nothing to watch yet).
-  bool _liveProgressing = false;
-  Timer? _liveWatchdog;
-  Duration? _lastLivePosition;
-  Duration _liveStalledFor = Duration.zero;
-
-  /// Live: the latest request for the stream. « Réessayer » or « Revenir au direct » pressed twice
-  /// quickly must not leave two players running.
-  int _liveAttempt = 0;
-
   /// The play / pause button: the screen's focus on arrival, and again when a key brings the
   /// controls back (remote).
   final _playFocus = FocusNode(debugLabel: 'player-play');
@@ -196,10 +153,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     unawaited(lockLandscape());
     _season = widget.season;
     _episode = widget.episode;
-    if (widget.live) {
-      _sourcesPanelOpen = false;
-      _loadLiveStream();
-    } else if (widget.type == MediaType.tv && (_season == null || _episode == null)) {
+    if (widget.type == MediaType.tv && (_season == null || _episode == null)) {
       _loadFirstEpisode();
     }
   }
@@ -243,8 +197,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   @override
   void didUpdateWidget(covariant PlayerScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!widget.live && !oldWidget.live &&
-        (widget.type != oldWidget.type || widget.id != oldWidget.id || widget.season != oldWidget.season || widget.episode != oldWidget.episode)) {
+    if ((widget.type != oldWidget.type || widget.id != oldWidget.id || widget.season != oldWidget.season || widget.episode != oldWidget.episode)) {
       unawaited(_stopPlayback());
       _season = widget.season;
       _episode = widget.episode;
@@ -263,7 +216,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   @override
   void dispose() {
     _hideTimer?.cancel();
-    _liveWatchdog?.cancel();
     _engine?.dispose();
     _playFocus.dispose();
     exitFullscreen();
@@ -277,10 +229,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   /// Forgets the current engine (disposed) and the timers that watch it.
   Future<void> _stopPlayback() async {
     _hideTimer?.cancel();
-    _liveWatchdog?.cancel();
-    _lastLivePosition = null;
-    _liveStalledFor = Duration.zero;
-    _liveProgressing = false;
     _initialized = false;
     _playing = false;
     _buffering = false;
@@ -316,50 +264,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     }
     if (!mounted || engine != _engine) return null;
     return engine;
-  }
-
-  /// Live: asks the API for the channel's stream (`/tv/channels/{id}/stream`), then plays it.
-  /// « Réessayer » and « Revenir au direct » come back here.
-  Future<void> _loadLiveStream() async {
-    final attempt = ++_liveAttempt;
-    await _stopPlayback();
-    if (!mounted || attempt != _liveAttempt) return;
-    setState(() {
-      _error = null;
-      _resolving = true;
-      _controlsVisible = true;
-    });
-
-    final TvStream stream;
-    try {
-      stream = await widget.loadLiveStream!();
-    } catch (e) {
-      if (!mounted || attempt != _liveAttempt) return;
-      setState(() {
-        _resolving = false;
-        _error = e is ApiException ? e.message : _liveError;
-      });
-      return;
-    }
-    if (!mounted || attempt != _liveAttempt) return;
-    _resolving = false;
-
-    // The API hands the playable URL (on our own origin) and the headers to send.
-    final engine = await _open(
-      PlayerSource(
-        url: stream.url,
-        headers: stream.headers,
-        format: streamFormatFromApi(stream.format),
-        live: true,
-      ),
-    );
-    if (engine == null) return;
-    await engine.setVolume(_muted ? 0 : _volume);
-    await engine.play();
-    if (!mounted || engine != _engine) return;
-    setState(() {});
-    _liveWatchdog?.cancel();
-    _liveWatchdog = Timer.periodic(_watchdogTick, (_) => _checkLiveProgress(engine));
   }
 
   Future<void> _playSource(StreamSource source) async {
@@ -401,7 +305,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       _fail(engine, value.error);
       return;
     }
-    if (!_reachedEnd && !widget.live && atTheEnd(value.position, value.duration)) {
+    if (!_reachedEnd && atTheEnd(value.position, value.duration)) {
       _reachedEnd = true;
       unawaited(_onReachedEnd());
     }
@@ -431,56 +335,27 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     }
   }
 
-  /// Shows the error when [failed], the current engine, cannot play: it refuses to start,
-  /// breaks down, or (live) its image does not move. The sentence depends on the [cause] when
+  /// Shows the error when [failed], the current engine, cannot play: it refuses to start or
+  /// breaks down. The sentence depends on the [cause] when
   /// the engine knows it (network, a server that refuses browsers, an unsupported format).
   ///
   /// A failure is reported twice (the engine's state and the end of `open`): only the first
   /// counts, since the engine is no longer the current one after it.
   void _fail(PlayerEngine failed, [PlayerError? cause]) {
     if (failed != _engine || !mounted) return;
-    _liveWatchdog?.cancel();
     _hideTimer?.cancel();
     _engine = null;
     debugPrint('Player engine "${failed.name}" failed: ${cause ?? 'no picture'}');
     // Not during its own notification (ChangeNotifier forbids it): right after.
     Future.microtask(failed.dispose);
     setState(() {
-      _error = playerErrorMessage(cause, fallback: widget.live ? _liveError : _sourceError);
+      _error = playerErrorMessage(cause, fallback: _sourceError);
       _resolving = false;
       _initialized = false;
       _playing = false;
       _buffering = false;
       _controlsVisible = true;
     });
-  }
-
-  /// Live: watches the image move. A stream that "plays" with a still image for
-  /// [PlayerScreen.stallTimeout] shows the error; a pause (or a start refused by the browser) is
-  /// not a stall.
-  ///
-  /// The position is asked to the player (`engine.position`): `value.position` may be clamped to
-  /// the duration, and a live stream has none (it never moves there).
-  Future<void> _checkLiveProgress(PlayerEngine engine) async {
-    if (engine != _engine || !mounted) return;
-    final position = await engine.position;
-    if (engine != _engine || !mounted) return;
-
-    // The first position seen is only a reference: a live stream can start anywhere.
-    final moved = position != null && _lastLivePosition != null && position != _lastLivePosition;
-    _lastLivePosition = position;
-    if (moved) {
-      _liveStalledFor = Duration.zero;
-      if (!_liveProgressing) {
-        setState(() => _liveProgressing = true);
-        _scheduleHide();
-      }
-    } else if (engine.value.playing) {
-      _liveStalledFor += _watchdogTick;
-      if (_liveStalledFor >= PlayerScreen.stallTimeout) _fail(engine);
-    } else {
-      _liveStalledFor = Duration.zero;
-    }
   }
 
   bool get _ready {
@@ -513,21 +388,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
   Future<void> _seekBy(Duration offset) async {
     final engine = _engine;
-    if (engine == null || !_ready || widget.live) return;
+    if (engine == null || !_ready) return;
     final value = engine.value;
     var target = value.position + offset;
     if (target < Duration.zero) target = Duration.zero;
     if (value.duration > Duration.zero && target > value.duration) target = value.duration;
     await engine.seekTo(target);
     _showControls();
-  }
-
-  /// Starts the stream again: after a pause, playback is behind the live edge.
-  void _backToLive() {
-    _showControls();
-    // The button disappears until the stream is back: the remote's focus goes to play / pause.
-    _playFocus.requestFocus();
-    _loadLiveStream();
   }
 
   Future<void> _toggleMute() async {
@@ -577,10 +444,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   // ---------------------------------------------------------------------------------------------
   // Controls visibility
 
-  /// The controls can hide only while something plays (live: once the image moves), with no
-  /// panel or error on screen.
-  bool get _canHide =>
-      _ready && _playing && _error == null && !_sourcesPanelOpen && (!widget.live || _liveProgressing);
+  /// The controls can hide only while something plays, with no panel or error on screen.
+  bool get _canHide => _ready && _playing && _error == null && !_sourcesPanelOpen;
 
   void _scheduleHide() {
     _hideTimer?.cancel();
@@ -632,11 +497,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       _toggleMute();
       return KeyEventResult.handled;
     }
-    if (!widget.live && (key == LogicalKeyboardKey.keyJ || key == LogicalKeyboardKey.mediaRewind)) {
+    if ((key == LogicalKeyboardKey.keyJ || key == LogicalKeyboardKey.mediaRewind)) {
       _seekBy(-_seekStep);
       return KeyEventResult.handled;
     }
-    if (!widget.live && (key == LogicalKeyboardKey.keyL || key == LogicalKeyboardKey.mediaFastForward)) {
+    if ((key == LogicalKeyboardKey.keyL || key == LogicalKeyboardKey.mediaFastForward)) {
       _seekBy(_seekStep);
       return KeyEventResult.handled;
     }
@@ -836,8 +701,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final canLoadSources = !widget.live &&
-        (widget.type == MediaType.movie || (_season != null && _episode != null));
+    final canLoadSources = (widget.type == MediaType.movie || (_season != null && _episode != null));
     final providersAsync = !canLoadSources
         ? const AsyncData<List<SourceProvider>>(<SourceProvider>[])
         : ref.watch(sourceProvidersProvider(_item));
@@ -856,18 +720,18 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final error = _error;
 
     // Nothing to load yet: a title waits for a source to be chosen.
-    final waiting = engine == null && !_resolving && !widget.live;
-    // No picture yet, or (live) a picture that does not move: the play button turns into a
-    // spinner; with the controls hidden (buffering), a spinner alone in the middle.
-    final loading = !waiting && (!ready || _buffering || (widget.live && _playing && !_liveProgressing));
+    final waiting = engine == null && !_resolving;
+    // No picture yet: the play button turns into a spinner; with the controls hidden (buffering),
+    // a spinner alone in the middle.
+    final loading = !waiting && (!ready || _buffering);
     final Widget? status = error == null && loading && !visible
         ? const IgnorePointer(child: Center(child: CircularProgressIndicator(color: VxColors.accent)))
         : null;
 
     // What plays, at the bottom left: the title, then its year (a movie) or its episode, then the
     // source it comes from.
-    final details = widget.live ? null : ref.watch(titleProvider((widget.type, widget.id))).value;
-    final episodeTitle = widget.live || widget.type != MediaType.tv || _season == null || _episode == null
+    final details = ref.watch(titleProvider((widget.type, widget.id))).value;
+    final episodeTitle = widget.type != MediaType.tv || _season == null || _episode == null
         ? null
         : ref
               .watch(seasonProvider((widget.id, _season!)))
@@ -876,9 +740,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               .where((e) => e.number == _episode)
               .firstOrNull
               ?.name;
-    final String? subtitle = widget.live
-        ? null
-        : widget.type == MediaType.tv && _season != null && _episode != null
+    final String? subtitle = widget.type == MediaType.tv && _season != null && _episode != null
         ? [
             'Saison $_season · Épisode $_episode',
             if (episodeTitle != null && episodeTitle.isNotEmpty) episodeTitle,
@@ -894,13 +756,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final layout = Layout.of(context);
     final fullscreen = isFullscreen();
     final actions = <Widget>[
-      if (!widget.live)
-        _BarAction(
-          icon: Icons.closed_caption_outlined,
-          label: 'Sous-titres',
-          active: _selectedSubtitle != null,
-          onPressed: _showSubtitles,
-        ),
+      _BarAction(
+        icon: Icons.closed_caption_outlined,
+        label: 'Sous-titres',
+        active: _selectedSubtitle != null,
+        onPressed: _showSubtitles,
+      ),
       _VolumeAction(
         silent: _muted || _volume == 0,
         volume: _muted ? 0 : _volume,
@@ -912,11 +773,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         onMute: _toggleMute,
         onVolume: _setVolume,
       ),
-      if (!widget.live) _BarAction(icon: Icons.cloud_outlined, label: 'Sources', onPressed: _openSources),
-      if (widget.live && ready)
-        _BarAction(icon: Icons.restart_alt_rounded, label: 'Revenir au direct', onPressed: _backToLive),
+      _BarAction(icon: Icons.cloud_outlined, label: 'Sources', onPressed: _openSources),
       _BarAction(icon: _fit.icon, label: 'Cadrage : ${_fit.label}', onPressed: _nextFit),
-      if (!widget.live && widget.type == MediaType.tv) ...[
+      if (widget.type == MediaType.tv) ...[
         _BarAction(icon: Icons.video_library_outlined, label: 'Épisodes', onPressed: _openEpisodes),
         _BarAction(icon: Icons.skip_next_rounded, label: 'Épisode suivant', onPressed: _playNextEpisode),
       ],
@@ -992,7 +851,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                   alignment: const Alignment(0, -0.15),
                   child: _CenterControls(
                     playFocus: _playFocus,
-                    live: widget.live,
                     playing: _playing,
                     loading: loading,
                     // No source chosen yet: play opens the source panel.
@@ -1001,7 +859,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     onForward: () => _seekBy(_seekStep),
                   ),
                 ),
-              if (error == null && _resolving && !widget.live)
+              if (error == null && _resolving)
                 Align(
                   alignment: const Alignment(0, 0.3),
                   child: IgnorePointer(
@@ -1018,18 +876,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     builder: (context, _) {
                       final value = _engine?.value;
                       return _BottomBar(
-                        title: widget.live ? widget.liveTitle : details?.title,
+                        title: details?.title,
                         subtitle: subtitle,
                         providerName: providerName,
                         sourceName: source?.name,
-                        live: widget.live,
                         ready: _ready,
                         position: value?.position ?? Duration.zero,
                         duration: value?.duration ?? Duration.zero,
                         format: _format,
                         actions: actions,
                         onInteract: _showControls,
-                        onSeek: widget.live ? null : (Duration position) => _engine?.seekTo(position),
+                        onSeek: (Duration position) => _engine?.seekTo(position),
                       );
                     },
                   ),
@@ -1050,28 +907,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                               const SizedBox(height: 16),
                               Text(error, textAlign: TextAlign.center, style: VxText.body(16, color: VxColors.textSoft)),
                               const SizedBox(height: 24),
-                              if (widget.live)
-                                VxButton(
-                                  label: 'Réessayer',
-                                  icon: Icons.refresh_rounded,
-                                  autofocus: true,
-                                  onPressed: _loadLiveStream,
-                                )
-                              else ...[
-                                VxButton(
-                                  label: 'Changer de source',
-                                  icon: Icons.list_rounded,
-                                  autofocus: true,
-                                  onPressed: () {
-                                    _hideTimer?.cancel();
-                                    setState(() {
-                                      _error = null;
-                                      _sourcesPanelOpen = true;
-                                      _controlsVisible = true;
-                                    });
-                                  },
-                                ),
-                              ],
+                              VxButton(
+                                label: 'Changer de source',
+                                icon: Icons.list_rounded,
+                                autofocus: true,
+                                onPressed: () {
+                                  _hideTimer?.cancel();
+                                  setState(() {
+                                    _error = null;
+                                    _sourcesPanelOpen = true;
+                                    _controlsVisible = true;
+                                  });
+                                },
+                              ),
                             ],
                           ),
                         ),
@@ -1093,34 +941,30 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               _Fade(
                 visible: visible,
                 alignment: Alignment.topCenter,
-                child: _TopBar(
-                  live: widget.live && ready && _playing && _liveProgressing,
-                  onBack: _goBack,
+                child: _TopBar(onBack: _goBack),
+              ),
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOutCubic,
+                top: 0,
+                bottom: 0,
+                right: _sourcesPanelOpen ? 0 : -380,
+                width: 360,
+                child: _SourcesPanel(
+                  providers: providers,
+                  sourcesByProvider: sourcesByProvider,
+                  current: _currentSource,
+                  onSelect: _playSource,
+                  onRetry: (providerId) => ref.invalidate(providerSourcesProvider((item: _item, provider: providerId))),
+                  onClose: () {
+                    setState(() => _sourcesPanelOpen = false);
+                    _scheduleHide();
+                  },
+                  providersLoading: !canLoadSources || providersAsync.isLoading,
+                  providersError: providersAsync.hasError ? 'Impossible de charger les sources.' : null,
+                  noProvidersMessage: noProvidersMessage,
                 ),
               ),
-              if (!widget.live)
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeOutCubic,
-                  top: 0,
-                  bottom: 0,
-                  right: _sourcesPanelOpen ? 0 : -380,
-                  width: 360,
-                  child: _SourcesPanel(
-                    providers: providers,
-                    sourcesByProvider: sourcesByProvider,
-                    current: _currentSource,
-                    onSelect: _playSource,
-                    onRetry: (providerId) => ref.invalidate(providerSourcesProvider((item: _item, provider: providerId))),
-                    onClose: () {
-                      setState(() => _sourcesPanelOpen = false);
-                      _scheduleHide();
-                    },
-                    providersLoading: !canLoadSources || providersAsync.isLoading,
-                    providersError: providersAsync.hasError ? 'Impossible de charger les sources.' : null,
-                    noProvidersMessage: noProvidersMessage,
-                  ),
-                ),
             ],
           ),
         ),
@@ -1150,13 +994,10 @@ class _Fade extends StatelessWidget {
   }
 }
 
-/// Top of the controls: the back button at the top left, as on every page; « EN DIRECT » at the
-/// top right while a live stream plays.
+/// Top of the controls: the back button at the top left, as on every page.
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.live, required this.onBack});
+  const _TopBar({required this.onBack});
 
-  /// Live, and the image moves: « EN DIRECT ».
-  final bool live;
   final VoidCallback onBack;
 
   @override
@@ -1175,56 +1016,18 @@ class _TopBar extends StatelessWidget {
         child: Padding(
           // The same place as the back button of the other pages (VxPageHeader).
           padding: EdgeInsets.fromLTRB(layout.gutter, layout.space(VxSpace.m), layout.gutter, layout.size(32, tv: 48)),
-          child: Row(
-            children: [
-              VxBackButton(onPressed: onBack),
-              const Spacer(),
-              if (live) _LiveBadge(scale: layout.isLarge ? layout.tv(1) * 1.5 : 1.0),
-            ],
-          ),
+          child: Row(children: [VxBackButton(onPressed: onBack), const Spacer()]),
         ),
       ),
     );
   }
 }
 
-/// « EN DIRECT » with a red dot, while the stream plays.
-class _LiveBadge extends StatelessWidget {
-  const _LiveBadge({required this.scale});
-
-  final double scale;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10 * scale, vertical: 5 * scale),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(6 * scale),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 8 * scale,
-            height: 8 * scale,
-            decoration: const BoxDecoration(color: VxColors.dangerText, shape: BoxShape.circle),
-          ),
-          SizedBox(width: 6 * scale),
-          Text('EN DIRECT', style: VxText.body(12 * scale, weight: FontWeight.w700)),
-        ],
-      ),
-    );
-  }
-}
-
 /// The middle of the controls: 10 s back, play / pause (a spinner while there is no picture) and
-/// 10 s forward; play / pause only for a live stream. Before a source is chosen, play opens the
-/// sources.
+/// 10 s forward. Before a source is chosen, play opens the sources.
 class _CenterControls extends StatelessWidget {
   const _CenterControls({
     required this.playFocus,
-    required this.live,
     required this.playing,
     required this.loading,
     required this.onPlayPause,
@@ -1233,7 +1036,6 @@ class _CenterControls extends StatelessWidget {
   });
 
   final FocusNode playFocus;
-  final bool live;
   final bool playing;
   final bool loading;
   final VoidCallback onPlayPause;
@@ -1252,30 +1054,26 @@ class _CenterControls extends StatelessWidget {
         children: [
           // Always white and pressable (they do nothing until the video is there): greyed, they
           // could not be seen over a dark picture.
-          if (!live) ...[
-            _BarAction(
-              icon: Icons.replay_10_rounded,
-              label: 'Reculer de 10 secondes',
-              size: seekSize,
-              onPressed: onRewind,
-            ),
-            spacing,
-          ],
+          _BarAction(
+            icon: Icons.replay_10_rounded,
+            label: 'Reculer de 10 secondes',
+            size: seekSize,
+            onPressed: onRewind,
+          ),
+          spacing,
           _PlayButton(
             focusNode: playFocus,
             playing: playing,
             loading: loading,
             onPressed: loading ? null : onPlayPause,
           ),
-          if (!live) ...[
-            spacing,
-            _BarAction(
-              icon: Icons.forward_10_rounded,
-              label: 'Avancer de 10 secondes',
-              size: seekSize,
-              onPressed: onForward,
-            ),
-          ],
+          spacing,
+          _BarAction(
+            icon: Icons.forward_10_rounded,
+            label: 'Avancer de 10 secondes',
+            size: seekSize,
+            onPressed: onForward,
+          ),
         ],
       ),
     );
@@ -1427,7 +1225,6 @@ class _BottomBar extends StatelessWidget {
     required this.subtitle,
     required this.providerName,
     required this.sourceName,
-    required this.live,
     required this.ready,
     required this.position,
     required this.duration,
@@ -1445,7 +1242,6 @@ class _BottomBar extends StatelessWidget {
   /// The source playing: its provider (« Via … ») and its name (quality, size…).
   final String? providerName;
   final String? sourceName;
-  final bool live;
   final bool ready;
   final Duration position;
   final Duration duration;
@@ -1524,21 +1320,20 @@ class _BottomBar extends StatelessWidget {
                 ),
               SizedBox(height: gap / 2),
               // A title always has its seek bar and its time, at 0 until the video is there.
-              if (!live)
-                SizedBox(
-                  height: layout.size(32, tv: 48),
-                  child: SliderTheme(
-                    data: _sliderTheme(context),
-                    child: Slider(
-                      value: duration.inMilliseconds > 0
-                          ? (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0).toDouble()
-                          : 0.0,
-                      onChanged: ready && duration.inMilliseconds > 0
-                          ? (v) => onSeek?.call(Duration(milliseconds: (v * duration.inMilliseconds).round()))
-                          : null,
-                    ),
+              SizedBox(
+                height: layout.size(32, tv: 48),
+                child: SliderTheme(
+                  data: _sliderTheme(context),
+                  child: Slider(
+                    value: duration.inMilliseconds > 0
+                        ? (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0).toDouble()
+                        : 0.0,
+                    onChanged: ready && duration.inMilliseconds > 0
+                        ? (v) => onSeek?.call(Duration(milliseconds: (v * duration.inMilliseconds).round()))
+                        : null,
                   ),
                 ),
+              ),
               FocusTraversalGroup(
                 policy: vxTraversalPolicy,
                 child: Row(
@@ -1581,13 +1376,11 @@ class _BottomBar extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (!live) ...[
-                      SizedBox(width: gap),
-                      Text(
-                        '${format(position)} / ${format(duration)}',
-                        style: VxText.body(layout.size(17, tv: 30), color: VxColors.text, weight: FontWeight.w600),
-                      ),
-                    ],
+                    SizedBox(width: gap),
+                    Text(
+                      '${format(position)} / ${format(duration)}',
+                      style: VxText.body(layout.size(17, tv: 30), color: VxColors.text, weight: FontWeight.w600),
+                    ),
                   ],
                 ),
               ),

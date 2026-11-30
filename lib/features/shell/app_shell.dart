@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/device/layout.dart';
-import '../../core/features.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/app_loading.dart';
 import '../../core/widgets/focus_navigation.dart';
@@ -55,7 +54,6 @@ const _releases = _Destination('/releases', 'Sorties', Icons.calendar_month_outl
 const _phoneTabs = [
   _Destination('/home', 'Accueil', Icons.home_outlined, Icons.home_rounded),
   _releases,
-  _Destination('/tv-channels', 'Chaînes TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
   _feed,
   _Destination('/search', 'Recherche', Icons.search_rounded, Icons.search_rounded),
   _messages,
@@ -73,7 +71,6 @@ const _phoneNavClearance = 66.0;
 const _railItems = [
   _Destination('/home', 'Accueil', Icons.home_outlined, Icons.home_rounded),
   _releases,
-  _Destination('/tv-channels', 'Chaînes TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
   _feed,
   _Destination('/search', 'Recherche', Icons.search_rounded, Icons.search_rounded),
   _messages,
@@ -97,8 +94,6 @@ class AppShell extends ConsumerWidget {
     final session = ref.watch(sessionProvider);
     // Navigation must not depend on profile loading; the profile page resolves it when opened.
     final profile = session.profile;
-    // « Chaînes TV » only while live TV is shown (hidden for now: core/features.dart).
-    final liveTv = ref.watch(liveTvProvider);
     final inbox = socialAvailable(session);
     // The number on « Messages » (adult profiles only); the one of
     // « Notifications » is on its button of the profile page.
@@ -107,7 +102,6 @@ class AppShell extends ConsumerWidget {
         : const <String, int>{};
     final tv = DeviceInfo.isTv;
     bool shown(_Destination d) => switch (d.path) {
-      '/tv-channels' => liveTv,
       FeedScreen.location || ConversationsScreen.location => inbox && !tv,
       // A phone's « Paramètres » is on the profile page, except for a child's profile.
       '/settings' when layout.isPhone => !inbox,
@@ -138,7 +132,6 @@ class AppShell extends ConsumerWidget {
       final navigationPages = {
         '/home',
         '/releases',
-        '/tv-channels',
         FeedScreen.location,
         '/search',
         ConversationsScreen.location,

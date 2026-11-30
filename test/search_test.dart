@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vixeo/app.dart';
-import 'package:vixeo/core/features.dart';
 import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/core/widgets/focusable.dart';
 import 'package:vixeo/features/catalog/catalog_repository.dart';
@@ -15,9 +14,6 @@ import 'package:vixeo/features/search/filter_bar.dart';
 import 'package:vixeo/features/search/search_filters.dart';
 import 'package:vixeo/features/search/search_screen.dart';
 import 'package:vixeo/features/social/social_repository.dart';
-import 'package:vixeo/features/tv/channel_search.dart';
-import 'package:vixeo/features/tv/models.dart';
-import 'package:vixeo/features/tv/tv_repository.dart';
 
 class EmptyLibrary extends LibraryController {
   @override
@@ -40,7 +36,6 @@ MediaItem title(int id, String name, MediaType type) =>
 class FakeCatalog {
   final titleQueries = <TitleQuery>[];
   final searches = <(String, SearchFilters)>[];
-  final channelQueries = <(String, String?)>[];
   int totalPages = 1;
 
   Paged<MediaItem> titles(TitleQuery q) {
@@ -70,12 +65,11 @@ class FakeCatalog {
   }
 }
 
-/// The search page; [liveTv]: with the live channels (hidden for now: core/features.dart).
+/// The search page.
 Future<FakeCatalog> pumpSearch(
   WidgetTester tester, {
   Size size = const Size(390, 844),
   int totalPages = 1,
-  bool liveTv = false,
   List<SocialProfile> accounts = const [],
 }) async {
   final fake = FakeCatalog()..totalPages = totalPages;
@@ -85,28 +79,11 @@ Future<FakeCatalog> pumpSearch(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        liveTvProvider.overrideWithValue(liveTv),
         allGenresProvider.overrideWith((ref) async => genres),
         titlesProvider.overrideWith((ref, q) async => fake.titles(q)),
         searchProvider.overrideWith((ref, key) async => fake.search(key)),
         socialSearchProvider.overrideWith((ref, query) async => accounts),
         peopleProvider.overrideWith((ref, key) async => const Paged(items: [Person(id: 9, name: 'Alma Meyer')])),
-        channelSearchProvider.overrideWith((ref, key) async {
-          fake.channelQueries.add(key);
-          const all = [
-            TvChannel(id: 'tf1', name: 'TF1', categoryId: 'gen'),
-            TvChannel(id: 'eqp', name: 'L’Équipe', categoryId: 'sport'),
-          ];
-          final (query, category) = key;
-          return [
-            for (final c in all)
-              if ((category == null || c.categoryId == category) && c.name.toLowerCase().contains(query.toLowerCase()))
-                c,
-          ];
-        }),
-        tvCategoriesProvider.overrideWith(
-          (ref) async => const [TvCategory(id: 'gen', name: 'Généralistes'), TvCategory(id: 'sport', name: 'Sport')],
-        ),
         homeProvider.overrideWith(
           (ref) async => Home(featured: [title(50, 'Tendance tout', MediaType.movie)], sections: []),
         ),
@@ -243,16 +220,14 @@ void main() {
   });
 
   testWidgets('nothing searched: no results, no "Aucun résultat", nothing asked', (tester) async {
-    final fake = await pumpSearch(tester, liveTv: true);
+    final fake = await pumpSearch(tester);
 
     expect(find.text('Tendance tout'), findsNothing);
     expect(find.byType(PosterCard), findsNothing);
-    expect(find.text('TF1'), findsNothing);
     expect(find.text('Alma Meyer'), findsNothing);
     expect(find.text('Aucun résultat'), findsNothing);
     expect(fake.titleQueries, isEmpty);
     expect(fake.searches, isEmpty);
-    expect(fake.channelQueries, isEmpty);
     // The filters are there, ready for the search.
     expect(find.ancestor(of: find.text('Personnes'), matching: find.byType(FilterChipButton)), findsOneWidget);
 
@@ -260,10 +235,7 @@ void main() {
     await tapChip(tester, 'Films');
     expect(find.byType(PosterCard), findsNothing);
     expect(find.text('Aucun résultat'), findsNothing);
-    await tapChip(tester, 'Chaînes TV');
-    expect(find.text('TF1'), findsNothing);
     expect(fake.titleQueries, isEmpty);
-    expect(fake.channelQueries, isEmpty);
 
     // One letter is not a search yet: nothing, and no "Aucun résultat".
     await tapChip(tester, 'Tout');
@@ -459,48 +431,14 @@ void main() {
     expect(find.text('Alma Meyer'), findsNothing);
   });
 
-  testWidgets('« Chaînes TV »: a grid, the text and the category filter it, same chips as the filters', (tester) async {
-    final fake = await pumpSearch(tester, liveTv: true);
-    await tapChip(tester, 'Chaînes TV');
-    await typeQuery(tester, 'tf');
-    expect(find.text('TF1'), findsOneWidget);
-    expect(find.text('L’Équipe'), findsNothing);
-    // Title filters don't apply to channels: their category instead, a filter chip like « Genre ».
-    expect(find.text('Genre'), findsNothing);
-    expect(find.ancestor(of: find.text('Catégorie'), matching: find.byType(FilterChipButton)), findsOneWidget);
-
-    await choose(tester, 'Catégorie', 'Sport');
-    expect(fake.channelQueries.last, ('tf', 'sport'));
-    expect(find.text('TF1'), findsNothing);
-
-    // Another type: the category is dropped.
-    await tapChip(tester, 'Films');
-    await tapChip(tester, 'Chaînes TV');
-    expect(find.text('Catégorie'), findsOneWidget);
-    expect(find.text('TF1'), findsOneWidget);
-  });
-
-  testWidgets('live TV hidden (for now): no « Chaînes TV » chip nor section, no channel asked', (tester) async {
-    final fake = await pumpSearch(tester);
+  testWidgets('no « Chaînes TV » chip nor section (live TV removed)', (tester) async {
+    await pumpSearch(tester);
     expect(find.ancestor(of: find.text('Chaînes TV'), matching: find.byType(FilterChipButton)), findsNothing);
     expect(find.ancestor(of: find.text('Personnes'), matching: find.byType(FilterChipButton)), findsOneWidget);
 
     await typeQuery(tester, 'tf');
     expect(find.text('Alma Meyer'), findsOneWidget);
-    expect(find.text('TF1'), findsNothing);
     expect(find.text('Chaînes TV'), findsNothing);
-    expect(fake.channelQueries, isEmpty);
-  });
-
-  testWidgets('with a text, "Tout" lists the matching channels', (tester) async {
-    await pumpSearch(tester, liveTv: true);
-    await typeQuery(tester, 'tf');
-    expect(find.text('TF1'), findsOneWidget);
-    expect(find.text('L’Équipe'), findsNothing);
-
-    await typeQuery(tester, 'zzz');
-    await tester.scrollUntilVisible(find.text('Aucune chaîne ne correspond à « zzz ».'), 300, scrollable: pageScroll);
-    expect(find.text('Aucune chaîne ne correspond à « zzz ».'), findsOneWidget);
   });
 
   testWidgets('the grid loads the next page at its end', (tester) async {

@@ -1,16 +1,12 @@
 import 'package:flutter/foundation.dart';
 
 import '../catalog/models.dart';
-import '../tv/models.dart';
 
 /// "Type" filter of the search page.
 enum SearchKind {
   all('Tout'),
   movie('Films'),
   tv('Séries'),
-
-  /// Live channels from the TV API.
-  channels('Chaînes TV'),
 
   /// People: the search results with a text, TMDb's popular people without one.
   person('Personnes'),
@@ -22,14 +18,12 @@ enum SearchKind {
 
   final String label;
 
-  /// Movies or TV shows only (null for "Tout", channels and people).
+  /// Movies or TV shows only (null for "Tout", people and accounts).
   MediaType? get mediaType => switch (this) {
     SearchKind.movie => MediaType.movie,
     SearchKind.tv => MediaType.tv,
     _ => null,
   };
-
-  bool get isChannels => this == SearchKind.channels;
 }
 
 /// Order of the results (API `sort`).
@@ -127,7 +121,7 @@ String? votesRangeLabel(int? min, int? max) => switch ((min, max)) {
 };
 
 /// Filters and order of the search page. Genre, years, rating and voters apply to movies and TV
-/// shows only, [category] to live channels only; [sort] null = the default order (relevance with a
+/// shows only; [sort] null = the default order (relevance with a
 /// text, popularity without). Years, rating and voters are ranges chosen with two-thumb sliders
 /// (each end optional). The rating ([minRating], [maxRating], [SearchSort.rating]) is the one each
 /// card shows (IMDb's, else TMDb's), and [minVotes] / [maxVotes] count its voters: the search page
@@ -144,13 +138,9 @@ class SearchFilters {
     this.minVotes,
     this.maxVotes,
     this.sort,
-    this.category,
   });
 
   final SearchKind kind;
-
-  /// Category of the live channels (type « Chaînes TV »), null = all.
-  final TvCategory? category;
   final Genre? genre;
 
   /// First and last years (null: no limit).
@@ -174,7 +164,7 @@ class SearchFilters {
 
   bool get hasTitleFilters => genre != null || hasYears || hasRatingBounds;
 
-  bool get isDefault => kind == SearchKind.all && !hasTitleFilters && sort == null && category == null;
+  bool get isDefault => kind == SearchKind.all && !hasTitleFilters && sort == null;
 
   /// Without a text, movies and TV shows are browsed when a filter (genre, years, rating, voters) or an
   /// order is chosen (developer's request, 21/11/2026: « les films d'horreur depuis 2010 notés 8 et
@@ -228,7 +218,6 @@ class SearchFilters {
     int? Function()? minVotes,
     int? Function()? maxVotes,
     SearchSort? Function()? sort,
-    TvCategory? Function()? category,
   }) => SearchFilters(
     kind: kind ?? this.kind,
     genre: genre == null ? this.genre : genre(),
@@ -239,7 +228,6 @@ class SearchFilters {
     minVotes: minVotes == null ? this.minVotes : minVotes(),
     maxVotes: maxVotes == null ? this.maxVotes : maxVotes(),
     sort: sort == null ? this.sort : sort(),
-    category: category == null ? this.category : category(),
   );
 
   @override
@@ -253,12 +241,10 @@ class SearchFilters {
       other.maxRating == maxRating &&
       other.minVotes == minVotes &&
       other.maxVotes == maxVotes &&
-      other.sort == sort &&
-      other.category == category;
+      other.sort == sort;
 
   @override
-  int get hashCode =>
-      Object.hash(kind, genre, yearFrom, yearTo, minRating, maxRating, minVotes, maxVotes, sort, category);
+  int get hashCode => Object.hash(kind, genre, yearFrom, yearTo, minRating, maxRating, minVotes, maxVotes, sort);
 }
 
 /// One search of titles of one type (the search page shows nothing without a text).

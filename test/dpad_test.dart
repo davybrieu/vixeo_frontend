@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vixeo/app.dart';
 import 'package:vixeo/core/device/layout.dart';
-import 'package:vixeo/core/features.dart';
 import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/core/widgets/focus_navigation.dart';
 import 'package:vixeo/core/widgets/focusable.dart';
@@ -41,7 +40,6 @@ class _NoUnreadMessages extends UnreadMessages {
 Widget _app(Widget home) => ProviderScope(
   overrides: [
     sessionProvider.overrideWith(_Session.new),
-    liveTvProvider.overrideWithValue(false),
     unreadNotificationsProvider.overrideWith(_NoUnread.new),
     unreadMessagesProvider.overrideWith(_NoUnreadMessages.new),
   ],

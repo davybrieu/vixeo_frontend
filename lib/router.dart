@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'core/features.dart';
 import 'core/theme.dart';
 import 'core/widgets/app_loading.dart';
 import 'core/widgets/common.dart';
@@ -41,15 +40,11 @@ import 'features/playback/player_screen.dart';
 import 'features/profiles/profile_editor_screen.dart';
 import 'features/profiles/profile_preferences_screen.dart';
 import 'features/profiles/profile_settings_screen.dart';
-import 'features/profiles/row_preferences.dart';
 import 'features/profiles/rows_settings_screen.dart';
 import 'features/search/search_screen.dart';
 import 'features/social/profile_screen.dart';
 import 'features/shell/app_shell.dart';
 import 'features/shell/back_navigation_guard.dart';
-import 'features/tv/channel_screen.dart';
-import 'features/tv/tv_channels_screen.dart';
-import 'features/tv/models.dart';
 import 'features/tmdb/review_screen.dart';
 import 'features/tmdb/reviews_screen.dart';
 
@@ -68,8 +63,6 @@ final routerProvider = Provider<GoRouter>((ref) {
   // MaterialPageRoute only animates its exit under another MaterialPageRoute).
   Page<void> tab(GoRouterState state, Widget child) => MaterialPage<void>(key: state.pageKey, child: child);
   Widget guarded(String location, Widget child) => BackNavigationGuard(location: location, child: child);
-  // Live TV is hidden for now (core/features.dart): its pages lead to the home page.
-  String? liveTvOnly(BuildContext context, GoRouterState state) => ref.read(liveTvProvider) ? null : '/home';
   // The social network: not for a child's profile.
   String? socialOnly(BuildContext context, GoRouterState state) =>
       socialAvailable(ref.read(sessionProvider)) ? null : '/home';
@@ -106,7 +99,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       // Approving a TV code needs an account, not a profile.
       if (location == '/tv') return null;
-      // `/tv` itself (maybe with a query), not `/tv-channels`.
+      // `/tv` itself, maybe with a query (?code=).
       if (pending != null && (pending == '/tv' || pending!.startsWith('/tv?'))) {
         final target = pending;
         pending = null;
@@ -162,21 +155,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(path: '/home', pageBuilder: (_, state) => tab(state, const HomeScreen())),
           GoRoute(path: '/releases', pageBuilder: (_, state) => tab(state, const WeeklyReleasesScreen())),
-          // The "Films" and "Séries" pages were removed: their former addresses lead to the home page.
-          GoRoute(
-            path: '/tv-channels',
-            redirect: liveTvOnly,
-            pageBuilder: (_, state) => tab(state, const TvChannelsScreen()),
-          ),
-          // Every channel of a category: the round arrow of a row of the « Chaînes TV » page.
-          GoRoute(
-            path: '/tv-channels/category/:id',
-            redirect: liveTvOnly,
-            builder: (_, state) => TvCategoryScreen(
-              categoryId: state.pathParameters['id'] ?? '',
-              title: state.uri.queryParameters['title'],
-            ),
-          ),
           GoRoute(
             path: '/search',
             pageBuilder: (_, state) => tab(state, SearchScreen(initialType: state.extra as MediaType?)),
@@ -303,16 +281,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: ProfilePreferencesScreen.location,
             builder: (_, state) => ProfilePreferencesScreen(setting: state.uri.queryParameters['setting']),
           ),
-          // Order and visibility of the rows of the home page and of the « Chaînes TV » page.
-          GoRoute(
-            path: RowsSettingsScreen.homeLocation,
-            builder: (_, _) => const RowsSettingsScreen(page: RowsPage.home),
-          ),
-          GoRoute(
-            path: RowsSettingsScreen.channelsLocation,
-            redirect: liveTvOnly,
-            builder: (_, _) => const RowsSettingsScreen(page: RowsPage.channels),
-          ),
+          // Order and visibility of the rows of the home page.
+          GoRoute(path: RowsSettingsScreen.homeLocation, builder: (_, _) => const RowsSettingsScreen()),
           GoRoute(path: '/profile/account', builder: (_, _) => const AccountScreen()),
           GoRoute(path: '/profile/devices', builder: (_, _) => const DevicesScreen()),
           GoRoute(path: NotificationsScreen.location, builder: (_, _) => const NotificationsScreen()),
@@ -340,15 +310,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/tv',
             builder: (_, state) =>
                 guarded(state.uri.path, DeviceApproveScreen(initialCode: state.uri.queryParameters['code'])),
-          ),
-          // A live channel's page (like a title page): its programme guide and « Regarder ».
-          GoRoute(
-            path: '/channel/:id',
-            redirect: liveTvOnly,
-            builder: (_, state) => ChannelScreen(
-              id: state.pathParameters['id'] ?? '',
-              initial: state.extra is TvChannel ? state.extra as TvChannel : null,
-            ),
           ),
           // "Voir tout" of a home row: /browse/movie/trending?title=Films%20du%20moment.
           GoRoute(

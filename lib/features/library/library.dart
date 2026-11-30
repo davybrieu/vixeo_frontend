@@ -55,7 +55,7 @@ class ProfileItem {
   final String source;
   final String itemId;
 
-  /// movie, tv, episode, channel, video, person.
+  /// movie, tv, episode, video, person.
   final String type;
   final String title;
   final int? year;

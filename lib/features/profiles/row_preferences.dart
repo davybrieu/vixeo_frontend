@@ -9,10 +9,7 @@ import '../auth/session.dart';
 /// A page made of rows the profile can sort and hide (« Paramètres »).
 enum RowsPage {
   /// The rows of the home page (« Films du moment »…), by `Section.key`.
-  home('home'),
-
-  /// The categories of the « Chaînes TV » page, by category id.
-  channels('channels');
+  home('home');
 
   const RowsPage(this.storageName);
 
@@ -21,9 +18,8 @@ enum RowsPage {
 
 /// The order of the rows of a page and the rows left out, chosen in the settings.
 ///
-/// Rows are named by a key (a home section's key, a channel category's id). A row the profile
-/// never placed (a new list of the API, a new category) keeps its usual place, after the placed
-/// ones, and is shown.
+/// Rows are named by a key (a home section's key). A row the profile never placed (a new list of
+/// the API) keeps its usual place, after the placed ones, and is shown.
 @immutable
 class RowPreferences {
   const RowPreferences({this.order = const [], this.hidden = const {}});
@@ -152,14 +148,5 @@ class HomeRowPreferences extends RowPreferencesController {
   HomeRowPreferences() : super(RowsPage.home);
 }
 
-class ChannelRowPreferences extends RowPreferencesController {
-  ChannelRowPreferences() : super(RowsPage.channels);
-}
-
 /// Order and visibility of the home rows.
 final homeRowPreferencesProvider = AsyncNotifierProvider<HomeRowPreferences, RowPreferences>(HomeRowPreferences.new);
-
-/// Order and visibility of the categories of the « Chaînes TV » page.
-final channelRowPreferencesProvider = AsyncNotifierProvider<ChannelRowPreferences, RowPreferences>(
-  ChannelRowPreferences.new,
-);

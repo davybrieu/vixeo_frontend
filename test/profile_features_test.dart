@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vixeo/core/features.dart';
 import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/core/widgets/common.dart';
 import 'package:vixeo/core/widgets/focusable.dart';
@@ -76,15 +75,13 @@ class _NoUnreadMessages extends UnreadMessages {
 Widget app(
   Widget child, {
   Profile profile = const Profile(id: 1, name: 'Davy'),
-  bool liveTv = false,
   List<Override> overrides = const [],
 }) => ProviderScope(
   // A new scope per profile (overrides are read once per scope).
-  key: ValueKey((profile.id, liveTv)),
+  key: ValueKey(profile.id),
   overrides: [
     libraryProvider.overrideWith(FakeLibrary.new),
     sessionProvider.overrideWith(() => FakeSession(profile)),
-    liveTvProvider.overrideWithValue(liveTv),
     unreadNotificationsProvider.overrideWith(_NoUnread.new),
     unreadMessagesProvider.overrideWith(_NoUnreadMessages.new),
     ...overrides,
@@ -233,11 +230,11 @@ void main() {
   testWidgets('the side rail fits a low screen (smaller icons), then scrolls', (tester) async {
     addTearDown(tester.view.reset);
     tester.view.devicePixelRatio = 1;
-    const labels = ['Accueil', 'Chaînes TV', 'Fil d’actualité', 'Recherche', 'Messages', 'Profil', 'Paramètres'];
+    const labels = ['Accueil', 'Sorties', 'Fil d’actualité', 'Recherche', 'Messages', 'Profil', 'Paramètres'];
 
     // A phone held sideways: everything is visible, with smaller icons than the usual 52.
     tester.view.physicalSize = const Size(700, 440);
-    await tester.pumpWidget(app(const AppShell(location: '/search', child: SizedBox()), liveTv: true));
+    await tester.pumpWidget(app(const AppShell(location: '/search', child: SizedBox())));
     await tester.pump();
     expect(tester.takeException(), isNull);
     for (final label in labels) {
@@ -253,11 +250,11 @@ void main() {
     expect(tester.getRect(find.byTooltip('Recherche')).height, 40);
     final rail = find.ancestor(of: find.byTooltip('Recherche'), matching: find.byType(Scrollable)).first;
     expect(tester.state<ScrollableState>(rail).position.maxScrollExtent, greaterThan(0));
-    await tester.scrollUntilVisible(find.byTooltip('Chaînes TV'), 60, scrollable: rail);
-    expect(tester.getRect(find.byTooltip('Chaînes TV')).bottom, lessThanOrEqualTo(220));
+    await tester.scrollUntilVisible(find.byTooltip('Paramètres'), 60, scrollable: rail);
+    expect(tester.getRect(find.byTooltip('Paramètres')).bottom, lessThanOrEqualTo(220));
   });
 
-  testWidgets('live TV hidden (for now): no « Chaînes TV » in the rail', (tester) async {
+  testWidgets('no « Chaînes TV » in the rail (live TV removed)', (tester) async {
     addTearDown(tester.view.reset);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 800);

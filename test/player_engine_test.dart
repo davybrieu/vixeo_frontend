@@ -15,8 +15,6 @@ import 'package:vixeo/features/playback/engine/player_errors.dart';
 import 'package:vixeo/features/playback/playback.dart';
 import 'package:vixeo/features/playback/player_screen.dart';
 import 'package:vixeo/features/playback/webvtt.dart';
-import 'package:vixeo/features/tv/live_player_screen.dart';
-import 'package:vixeo/features/tv/models.dart';
 
 /// An engine without any plugin: the player screen only knows [PlayerEngine], so its controls
 /// are tested once for every platform.
@@ -97,8 +95,6 @@ class FakeEngine extends PlayerEngine {
   }
 }
 
-const liveStream = TvStream(url: 'https://api.test/tv/stream/a', format: 'hls');
-
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 5; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
@@ -111,27 +107,18 @@ Future<void> closePlayer(WidgetTester tester) async {
   await tester.pump(PlayerScreen.hideDelay);
 }
 
-Future<FakeEngine> openLive(WidgetTester tester, FakeEngine engine) async {
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [playerEngineFactoryProvider.overrideWithValue((source) => engine)],
-      child: MaterialApp(
-        theme: buildVixeoTheme(),
-        home: const LivePlayerScreen(title: 'France 2', stream: liveStream),
-      ),
-    ),
-  );
-  await settle(tester);
-  return engine;
-}
-
 /// A title's player with one provider (« Hôte ») and one link, chosen: the video plays.
-Future<FakeEngine> openTitle(WidgetTester tester, PlayerScreen screen, {bool choose = true}) async {
+Future<FakeEngine> openTitle(
+  WidgetTester tester,
+  PlayerScreen screen, {
+  bool choose = true,
+  FakeEngine? engine,
+}) async {
   // A screen in landscape, like the player always is.
   tester.view.physicalSize = const Size(1280, 720);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final engine = FakeEngine();
+  final player = engine ?? FakeEngine();
   const link = StreamSource(
     provider: 'p',
     name: 'Film VF 1080P',
@@ -144,7 +131,7 @@ Future<FakeEngine> openTitle(WidgetTester tester, PlayerScreen screen, {bool cho
       overrides: [
         sessionProvider.overrideWith(SignedOut.new),
         playbackRepositoryProvider.overrideWithValue(FakePlayback()),
-        playerEngineFactoryProvider.overrideWithValue((source) => engine),
+        playerEngineFactoryProvider.overrideWithValue((source) => player),
         sourceProvidersProvider.overrideWith((ref, item) async => const [SourceProvider(id: 'p', name: 'Hôte')]),
         providerSourcesProvider.overrideWith((ref, key) async => const [link]),
         titleProvider.overrideWith(
@@ -169,7 +156,7 @@ Future<FakeEngine> openTitle(WidgetTester tester, PlayerScreen screen, {bool cho
     await tester.tap(find.text('Film VF 1080P'));
     await settle(tester);
   }
-  return engine;
+  return player;
 }
 
 class SignedOut extends SessionController {
@@ -215,8 +202,8 @@ void main() {
 
     test('one sentence per cause, the usual one when the cause is unknown', () {
       String message(PlayerErrorKind kind) =>
-          playerErrorMessage(PlayerError(kind), fallback: 'Impossible de lire cette chaîne.');
-      expect(message(PlayerErrorKind.unknown), 'Impossible de lire cette chaîne.');
+          playerErrorMessage(PlayerError(kind), fallback: 'Impossible de lire cette source.');
+      expect(message(PlayerErrorKind.unknown), 'Impossible de lire cette source.');
       expect(playerErrorMessage(null, fallback: 'x'), 'x');
       expect(message(PlayerErrorKind.network), contains('connexion'));
       expect(message(PlayerErrorKind.cors), contains('connexion'));
@@ -254,24 +241,21 @@ void main() {
 
   group('one player screen for every engine', () {
     testWidgets('opens the stream with the platform’s engine: view first, then the same controls', (tester) async {
-      final engine = await openLive(tester, FakeEngine());
+      final engine = await openTitle(tester, const PlayerScreen(type: MediaType.movie, id: 550));
 
-      expect(engine.opened?.url, 'https://api.test/tv/stream/a');
+      expect(engine.opened?.url, 'https://cdn.test/film.m3u8');
       expect(engine.opened?.isHls, isTrue);
-      expect(engine.opened?.live, isTrue);
       expect(engine.viewBuiltBeforeOpen, isTrue, reason: 'a native player needs its view before it opens');
       expect(find.byKey(const Key('fake-video')), findsOneWidget);
       expect(engine.volumes, [1]);
       expect(engine.plays, 1);
 
       // The custom controls, unchanged.
-      expect(find.text('France 2'), findsOneWidget);
-      expect(find.text('EN DIRECT'), findsOneWidget);
       expect(find.bySemanticsLabel('Pause'), findsOneWidget);
       expect(find.bySemanticsLabel('Couper le son'), findsOneWidget);
-      expect(find.bySemanticsLabel('Revenir au direct'), findsOneWidget);
       expect(find.bySemanticsLabel('Plein écran'), findsOneWidget);
       expect(find.bySemanticsLabel('Retour'), findsOneWidget);
+      expect(find.text('EN DIRECT'), findsNothing);
 
       await tester.tap(find.bySemanticsLabel('Pause'));
       await tester.pump();
@@ -297,7 +281,7 @@ void main() {
       });
       addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
 
-      await openLive(tester, FakeEngine());
+      await openTitle(tester, const PlayerScreen(type: MediaType.movie, id: 550));
       expect(orientations.last, ['DeviceOrientation.landscapeLeft', 'DeviceOrientation.landscapeRight']);
 
       // Leaving full screen keeps the player horizontal.
@@ -313,9 +297,12 @@ void main() {
     });
 
     testWidgets('a start only allowed muted: « Activer le son », and one press turns it on', (tester) async {
-      final engine = await openLive(tester, FakeEngine(startsMuted: true));
+      final engine = await openTitle(
+        tester,
+        const PlayerScreen(type: MediaType.movie, id: 550),
+        engine: FakeEngine(startsMuted: true),
+      );
 
-      expect(find.text('EN DIRECT'), findsOneWidget);
       expect(find.bySemanticsLabel('Activer le son'), findsOneWidget);
       expect(find.bySemanticsLabel('Couper le son'), findsNothing);
 
@@ -328,29 +315,34 @@ void main() {
     });
 
     testWidgets('says why a stream cannot be played: network, format', (tester) async {
-      await openLive(tester, FakeEngine(openError: const PlayerError(PlayerErrorKind.network, 'manifestLoadError')));
+      const movie = PlayerScreen(type: MediaType.movie, id: 550);
+      await openTitle(
+        tester,
+        movie,
+        engine: FakeEngine(openError: const PlayerError(PlayerErrorKind.network, 'manifestLoadError')),
+      );
       expect(find.text('Problème de connexion : la vidéo ne se charge pas.'), findsOneWidget);
-      expect(find.text('Réessayer'), findsOneWidget);
+      expect(find.text('Changer de source'), findsOneWidget);
       await closePlayer(tester);
 
-      await openLive(tester, FakeEngine(openError: const PlayerError(PlayerErrorKind.unsupported)));
+      await openTitle(tester, movie, engine: FakeEngine(openError: const PlayerError(PlayerErrorKind.unsupported)));
       expect(find.text('Ce format vidéo n’est pas pris en charge par cet appareil.'), findsOneWidget);
       await closePlayer(tester);
 
-      await openLive(tester, FakeEngine(openError: const PlayerError(PlayerErrorKind.unknown)));
-      expect(find.text('Impossible de lire cette chaîne.'), findsOneWidget);
+      await openTitle(tester, movie, engine: FakeEngine(openError: const PlayerError(PlayerErrorKind.unknown)));
+      expect(find.text('Impossible de lire cette source.'), findsOneWidget);
       await closePlayer(tester);
     });
 
     testWidgets('a failure in the middle of playback shows the error, never a black screen', (tester) async {
-      final engine = await openLive(tester, FakeEngine());
-      expect(find.text('EN DIRECT'), findsOneWidget);
+      final engine = await openTitle(tester, const PlayerScreen(type: MediaType.movie, id: 550));
+      expect(find.byKey(const Key('fake-video')), findsOneWidget);
 
       engine.breakDown(const PlayerError(PlayerErrorKind.decode, 'bufferAppendError'));
       await tester.pump();
       await tester.pump();
       expect(find.textContaining('Ce format vidéo n’est pas pris en charge'), findsOneWidget);
-      expect(find.text('Réessayer'), findsOneWidget);
+      expect(find.text('Changer de source'), findsOneWidget);
       expect(find.byKey(const Key('fake-video')), findsNothing);
 
       await closePlayer(tester);
@@ -435,7 +427,6 @@ void main() {
       expect(find.text('Via Hôte'), findsOneWidget);
       expect(find.text('00:00 / 10:00'), findsOneWidget);
       expect(find.bySemanticsLabel('Pause'), findsOneWidget);
-      expect(find.text('EN DIRECT'), findsNothing);
 
       await tester.tap(find.bySemanticsLabel('Avancer de 10 secondes'));
       await tester.pump();

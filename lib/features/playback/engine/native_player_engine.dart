@@ -29,7 +29,7 @@ class NativePlayerEngine extends PlayerEngine {
         showNativeControls: false,
         allowsPictureInPicture: false,
         canStartPictureInPictureAutomatically: false,
-        // Orientation and full screen are the screen's business (features/tv/fullscreen).
+        // Orientation and full screen are the screen's business (features/playback/fullscreen).
         lockToLandscape: false,
       ) {
     _controller.addActivityListener(_onActivity);

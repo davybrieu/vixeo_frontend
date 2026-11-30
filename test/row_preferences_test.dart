@@ -64,7 +64,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: buildVixeoTheme(),
-          home: const RowsSettingsScreen(page: RowsPage.home),
+          home: const RowsSettingsScreen(),
         ),
       ),
     );

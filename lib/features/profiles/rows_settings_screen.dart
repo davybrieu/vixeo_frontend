@@ -8,56 +8,39 @@ import '../../core/widgets/card.dart';
 import '../../core/widgets/common.dart';
 import '../account/info_page.dart';
 import '../catalog/catalog_repository.dart';
-import '../tv/channel_row.dart';
 import 'row_preferences.dart';
 
 /// A row of a page, as the settings list it: its key in [RowPreferences] and its name.
 typedef _RowEntry = ({String key, String title});
 
-/// « Rangées de l’accueil » / « Catégories des chaînes TV »: the rows of the page, to move up or
-/// down and to show or hide. Kept on the device, for the active profile.
+/// « Rangées de l’accueil »: the rows of the home page, to move up or down and to show or hide.
+/// Kept on the device, for the active profile.
 class RowsSettingsScreen extends ConsumerWidget {
-  const RowsSettingsScreen({super.key, required this.page});
-
-  final RowsPage page;
+  const RowsSettingsScreen({super.key});
 
   static const homeLocation = '/profile/rows/home';
-  static const channelsLocation = '/profile/rows/tv-channels';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final home = page == RowsPage.home;
     // The rows as the page would show them without any preference.
-    final AsyncValue<List<_RowEntry>> rows = home
-        ? ref.watch(homeProvider).whenData((h) => [for (final s in h.sections) (key: s.key, title: s.title)])
-        : ref
-              .watch(tvChannelRowsProvider)
-              .whenData((sections) => [for (final s in sections) (key: channelRowKey(s), title: s.title)]);
-    final preferences =
-        (home ? ref.watch(homeRowPreferencesProvider) : ref.watch(channelRowPreferencesProvider)).value ??
-        RowPreferences.none;
+    final AsyncValue<List<_RowEntry>> rows = ref
+        .watch(homeProvider)
+        .whenData((h) => [for (final s in h.sections) (key: s.key, title: s.title)]);
+    final preferences = ref.watch(homeRowPreferencesProvider).value ?? RowPreferences.none;
 
-    void save(RowPreferences value) {
-      final RowPreferencesController controller = home
-          ? ref.read(homeRowPreferencesProvider.notifier)
-          : ref.read(channelRowPreferencesProvider.notifier);
-      controller.save(value);
-    }
+    void save(RowPreferences value) => ref.read(homeRowPreferencesProvider.notifier).save(value);
 
     return InfoPage(
-      title: home ? 'Rangées de l’accueil' : 'Catégories des chaînes TV',
-      fallback: '/profile',
+      title: 'Rangées de l’accueil',
+      fallback: '/settings',
       children: [
-        InfoIntro(
-          home
-              ? 'Choisissez l’ordre des rangées de l’accueil et celles à afficher. '
-                    'Ce réglage est gardé sur cet appareil, pour ce profil.'
-              : 'Choisissez l’ordre des catégories de la page Chaînes TV et celles à afficher. '
-                    'Ce réglage est gardé sur cet appareil, pour ce profil.',
+        const InfoIntro(
+          'Choisissez l’ordre des rangées de l’accueil et celles à afficher. '
+          'Ce réglage est gardé sur cet appareil, pour ce profil.',
         ),
         AsyncView(
           value: rows,
-          onRetry: () => ref.invalidate(home ? homeProvider : tvChannelRowsProvider),
+          onRetry: () => ref.invalidate(homeProvider),
           data: (all) {
             if (all.isEmpty) {
               return const EmptyState(icon: Icons.view_stream_outlined, title: 'Aucune rangée pour l’instant');

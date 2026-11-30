@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
-import '../../core/features.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focus_navigation.dart';
@@ -19,8 +18,6 @@ import '../catalog/hero.dart';
 import '../catalog/models.dart';
 import '../catalog/paging.dart' show NextPage;
 import '../catalog/widgets.dart';
-import '../tv/channel_row.dart';
-import '../tv/channel_search.dart';
 import 'filter_bar.dart';
 import 'search_filters.dart';
 import 'search_history.dart';
@@ -125,7 +122,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     // Nothing searched nor browsed: no results, so no hero.
     if (!_withText && !_browsing) return null;
     final type = _filters.kind.mediaType;
-    if (_filters.kind == SearchKind.person || _filters.kind.isChannels) return null;
+    if (_filters.kind == SearchKind.person) return null;
     if (type != null) {
       return ref.watch(titlesProvider(TitleQuery(type, _filters, query: _query))).value?.items.firstOrNull;
     }
@@ -136,7 +133,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    final liveTv = ref.watch(liveTvProvider);
 
     final header = VxPageHeader(
       title: 'Recherche',
@@ -156,8 +152,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         filters: _filters,
         withText: _withText,
         onChanged: _setFilters,
-        // No « Chaînes TV » while live TV is hidden (core/features.dart).
-        kinds: [for (final kind in SearchKind.values) if (liveTv || !kind.isChannels) kind],
         // « Note ≥ 7 » and « Mieux notés »: asked to the API, on IMDb's rating, else TMDb's.
         withRating: true,
       ),
@@ -290,9 +284,7 @@ class _Results extends ConsumerWidget {
         : 'Rien ne correspond à « $query »${filters.hasTitleFilters ? ' avec ces filtres' : ''}.';
 
     final List<Widget> content;
-    if (filters.kind.isChannels) {
-      content = [ChannelSearchResults(query: query, categoryId: filters.category?.id)];
-    } else if (filters.kind == SearchKind.accounts) {
+    if (filters.kind == SearchKind.accounts) {
       content = [SliverToBoxAdapter(child: SocialSearchResults(query: query))];
     } else if (filters.kind == SearchKind.person) {
       content = [
@@ -414,7 +406,7 @@ class NumberedSliverList extends ConsumerWidget {
   }
 }
 
-/// Search with "Tout": rows of movies and TV shows, then the live channels and the people. With a
+/// Search with "Tout": rows of movies and TV shows, then the people and the accounts. With a
 /// genre, years or rating filter, the titles only (the API returns no people). "Aucun résultat"
 /// when nothing at all matches the text.
 class _SearchRows extends ConsumerWidget {
@@ -443,13 +435,8 @@ class _SearchRows extends ConsumerWidget {
     final results = ref.watch(searchProvider(key));
     final gap = SizedBox(height: layout.sectionGap);
 
-    // Channels, people and accounts: with a text and no title filter (browsing gives titles only).
+    // People and accounts: with a text and no title filter (browsing gives titles only).
     final others = query.isNotEmpty && !filters.hasTitleFilters;
-    // Live TV is hidden for now (core/features.dart): no channels searched nor shown.
-    final liveTv = ref.watch(liveTvProvider);
-    // No title, no person and (when they are searched too) no channel: nothing matches.
-    final channels = others && liveTv ? ref.watch(channelSearchProvider((query, null))) : null;
-    final noChannel = channels == null || channels.hasError || (channels.value?.isEmpty ?? false);
     final accounts = others ? ref.watch(socialSearchProvider(query)) : const AsyncData(<SocialProfile>[]);
     final noAccounts = accounts.hasError || (accounts.value?.isEmpty ?? false);
 
@@ -458,7 +445,7 @@ class _SearchRows extends ConsumerWidget {
     int? total(int? value) => filters.hasTitleFilters ? null : value;
 
     return switch (results) {
-      AsyncData(:final value) when value.isEmpty && noChannel && noAccounts && !accounts.isLoading => SliverFillRemaining(
+      AsyncData(:final value) when value.isEmpty && noAccounts && !accounts.isLoading => SliverFillRemaining(
         hasScrollBody: false,
         child: _Empty(title: 'Aucun résultat', message: empty, onReset: onReset),
       ),
@@ -486,7 +473,6 @@ class _SearchRows extends ConsumerWidget {
           ],
           if (others) ...[
             if (value.movies.isNotEmpty || value.shows.isNotEmpty) gap,
-            if (liveTv) ...[_ChannelsSection(query: query), gap],
             _PeopleSection(
               people: AsyncData(value.people),
               query: query,
@@ -503,33 +489,6 @@ class _SearchRows extends ConsumerWidget {
         child: ErrorPanel(error: error, onRetry: () => ref.invalidate(searchProvider(key))),
       ),
       _ => const SliverFillRemaining(hasScrollBody: false, child: Center(child: CircularProgressIndicator())),
-    };
-  }
-}
-
-/// « Chaînes TV » of "Tout": the channels matching the text (all without one), in the home
-/// page's row. Always there, with a short line when there is none.
-class _ChannelsSection extends ConsumerWidget {
-  const _ChannelsSection({required this.query});
-
-  final String query;
-
-  /// A row, not the whole list: « Chaînes TV » shows them all.
-  static const _rowLimit = 24;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final channels = ref.watch(channelSearchProvider((query, null)));
-    return switch (channels) {
-      AsyncData(:final value) when value.isNotEmpty => ChannelRow(channels: value.take(_rowLimit).toList()),
-      AsyncData() => _SectionNote(
-        title: 'Chaînes TV',
-        message: query.isEmpty
-            ? 'Aucune chaîne disponible pour le moment.'
-            : 'Aucune chaîne ne correspond à « $query ».',
-      ),
-      AsyncError(:final error) => _SectionNote(title: 'Chaînes TV', message: _errorText(error)),
-      _ => const _SectionNote(title: 'Chaînes TV', message: 'Chargement des chaînes…'),
     };
   }
 }

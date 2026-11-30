@@ -19,9 +19,9 @@ source (`Referer`, `User-Agent`…).
 Les mêmes sur toutes les plateformes, par-dessus l'image :
 
 - **en haut à gauche**, le bouton retour, le même et à la même place que sur les autres pages
-  (`VxBackButton`) ; **en haut à droite**, « EN DIRECT » pendant qu'une chaîne joue ;
+  (`VxBackButton`) ;
 - **au milieu**, reculer de 10 s, lecture / pause (un cercle de chargement à sa place tant qu'il
-  n'y a pas d'image), avancer de 10 s ; lecture / pause seulement pour une chaîne. Toujours
+  n'y a pas d'image), avancer de 10 s. Toujours
   blancs, jamais grisés (invisibles sur une image sombre) ; tant qu'aucune source n'est choisie,
   lecture ouvre les sources. Touches : J / L et les touches retour rapide / avance rapide d'une
   télécommande ;
@@ -29,8 +29,7 @@ Les mêmes sur toutes les plateformes, par-dessus l'image :
   (série), puis « Via » le fournisseur de la source, un éclair et le nom du lien ; dessous, la
   barre de progression, **toujours là pour un titre** (à 0, immobile, avant la vidéo) ;
 - **en bas**, les icônes à gauche (blanches, sans fond, petites : 40 sur téléphone) : sous-titres,
-  son, sources, **cadrage**, épisodes, épisode suivant, plein écran ; pour une chaîne : son,
-  « Revenir au direct », cadrage, plein écran. **Pas de lecteur externe** (demande du
+  son, sources, **cadrage**, épisodes, épisode suivant, plein écran. **Pas de lecteur externe** (demande du
   développeur). Trop d'icônes pour la largeur : la rangée **défile de gauche à droite** (doigt,
   souris, ou focus de la télécommande), jamais sous le temps ; pas de flèche. Le temps
   « 00:02 / 2:52:35 » est à droite (« 00:00 / 00:00 » avant la vidéo). Le curseur de volume
@@ -82,17 +81,17 @@ Laravel qui lirait l'environnement.
 ### Erreurs
 
 Chaque moteur traduit ses erreurs en `PlayerError(kind)` ; l'écran affiche une phrase par cause
-(`playerErrorMessage`) et garde ses boutons (« Réessayer », « Changer de source »).
+(`playerErrorMessage`) et garde son bouton « Changer de source ».
 
 | Cause | D'où | Phrase |
 |---|---|---|
 | `network` | erreur réseau, HTTP, délai de 30 s | Problème de connexion : la vidéo ne se charge pas. |
 | `unsupported`, `decode` | format ou codec inconnu, décodage impossible | Ce format vidéo n’est pas pris en charge par cet appareil. |
 | `drm` | flux protégé | Ce contenu protégé ne peut pas être lu ici. |
-| `unknown` | le reste | la phrase habituelle (« Impossible de lire cette chaîne. » / « … cette source. ») |
+| `unknown` | le reste | la phrase habituelle (« Impossible de lire cette source. ») |
 
 Les moteurs ne donnent souvent qu'un texte (ExoPlayer, AVPlayer, mpv) : `classifyPlayerError` le
-trie par mots-clés. L'image figée d'un direct reste surveillée par l'écran (`stallTimeout`, 15 s).
+trie par mots-clés.
 
 ### Sous-titres WebVTT
 
@@ -104,7 +103,7 @@ sans vue native de sous-titres.
 
 Le lecteur est **toujours horizontal** (demande du développeur) : `PlayerScreen` appelle
 `lockLandscape()` à l'ouverture et `unlockOrientation()` à la fermeture
-(`features/tv/fullscreen/`). Android / iOS : paysage seulement tant que le lecteur est ouvert,
+(`features/playback/fullscreen/`). Android / iOS : paysage seulement tant que le lecteur est ouvert,
 plein écran ou non ; le reste de l'appli tourne avec l'appareil. Windows : rien à verrouiller.
 
 Plein écran : mode immersif sur Android / iOS, fenêtre plein écran sur Windows (touche F, Échap
@@ -127,14 +126,13 @@ licences et un jeton ; les clés restent dans le module DRM du système.
 Automatiques (`flutter test`, exécutés par la CI) :
 - `test/player_engine_test.dart` : tri des erreurs, WebVTT, et `PlayerScreen` avec un faux moteur
   (commandes, flux et en-têtes d'une source, erreurs réseau / format, panne en cours de lecture,
-  recherche dans la vidéo, sous-titres, cadrage) ;
-- `test/live_player_test.dart` : le lecteur en direct avec `video_player` simulé.
+  recherche dans la vidéo, sous-titres, cadrage).
 
 Ces tests tournent sur la machine de test, sans vrai moteur vidéo.
 
 ### Matrice manuelle (à cocher)
 
-Flux d'essai : une source d'un plug-in (film, épisode), une chaîne en direct, ou le flux HLS
+Flux d'essai : une source (film, épisode), ou le flux HLS
 public de démonstration `https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8`.
 
 | Essai | Android (téléphone) | Android TV | Windows |
@@ -149,6 +147,6 @@ public de démonstration `https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8`.
 | Plein écran (bouton, touche F, Échap) | ☐ | – | ☐ |
 | Cadrage (Ajuster, Remplir, Zoom) | ☐ | ☐ | ☐ |
 | Erreur : URL inexistante | ☐ | ☐ | ☐ |
-| Commandes : masquage après 4 s, retour au toucher / à la souris, « Revenir au direct » | ☐ | ☐ | ☐ |
+| Commandes : masquage après 4 s, retour au toucher / à la souris | ☐ | ☐ | ☐ |
 
 Le moteur utilisé s'affiche dans la console en cas d'échec (`Player engine "media_kit" failed: …`).

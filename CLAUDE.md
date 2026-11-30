@@ -74,7 +74,6 @@ lib/
   main.dart, app.dart, router.dart   entrée, thème, raccourcis télécommande, routes
   core/
     config.dart                      API_URL (--dart-define), contrôle de la configuration en Release
-    features.dart                    fonctions masquées pour l'instant (TV en direct : liveTvProvider)
     legal.dart                       éditeur et adresse de support (--dart-define)
     theme.dart                       couleurs (VxColors), polices Sora / Inter (VxText)
     device/layout.dart               téléphone / tablette / grand écran, détection TV, échelle TV
@@ -99,8 +98,6 @@ lib/
     playback/    lecteur (PlayerScreen, commun à toutes les plateformes), moteurs de lecture
                  (engine/ : natif Android / iOS, media_kit sur Windows), sous-titres WebVTT,
                  moments à passer (TheIntroDB) et sous-titres (OpenSubtitles) via l'API
-    tv/          TV en direct : chaînes et catégories de l'API (rangée, grille de la recherche),
-                 lecteur d'un flux (HLS) ; pas de page à part
     shell/       navigation : onglets en bas (téléphone), rail à gauche (TV, tablette, ordi)
     tmdb/        avis du profil (nom historique) : notes et commentaires (fenêtre,
                  boutons, onglet « Avis »)
@@ -190,52 +187,11 @@ lib/
   `/auth/device/token` toutes les `interval` secondes et demande un nouveau code sur un 410. Le
   téléphone (ou un PC Windows) valide sur `/tv` en tapant le code. Le `device_code` reste en
   mémoire, jamais dans une URL.
-- **TV en direct masquée pour l'instant** (demande du développeur, 17/11/2026) : `liveTvProvider`
-  (`core/features.dart`, faux par défaut ; `--dart-define=LIVE_TV=true` la réaffiche) retire
-  l'onglet et l'entrée du rail « Chaînes TV », le type et la section « Chaînes TV » de la
-  recherche (aucune chaîne demandée), « Chaînes TV » de « À voir » et la tuile « Catégories des
-  chaînes TV » des paramètres ; `/tv-channels…`, `/channel/:id` et `/profile/rows/tv-channels`
-  mènent à l'accueil (`liveTvOnly`, `router.dart`). Le code et l'API de la TV restent ; les tests
-  des chaînes la réaffichent avec `liveTvProvider.overrideWithValue(true)`.
-- **TV en direct** (`features/tv`, API : `vixeo_backend/docs/tv-direct.md`) : **pas de page « TV »
-  ni d'onglet** (supprimés, demande du développeur). Les
-  chaînes sont sur l'accueil (**quatre rangées** « Chaînes TV généralistes », « … sport »,
-  « … info », « … enfants », demande du développeur : `channelSections` classe les chaînes selon le
-  nom de leur catégorie, mots-clés sans accents, 24 par rangée, rangée vide masquée ; aucune
-  correspondance → une seule rangée « Chaînes TV » ; `ChannelRow` **sans « Voir tout »** ; test
-  `test/home_channels_test.dart`) et dans la recherche
-  (type « Chaînes TV » : grille `ChannelSearchResults`, filtre « Catégorie » de `/tv/categories`,
-  même bouton `FilterChipButton` que « Genre » ; section « Chaînes TV » de « Tout »). Une chaîne
-  passe toujours par `ChannelTile` (focus télécommande). **Logo** : l'URL `logo` de l'API, sur notre
-  domaine (`/tv/logo/{hash}` : l'API relaie l'image du fournisseur sans la stocker, gardée 7 jours
-  par l'appli) ; `http://` passé en `https://` par
-  `TvChannel.fromJson` ; sans logo, une icône ; **toucher une chaîne ouvre sa page**
-  (`ChannelScreen`, `/channel/:id`, `openChannel`, demande du développeur ; comme une fiche film /
-  série) : logo, nom, catégorie,
-  « EN DIRECT », « Regarder » (focus à l'arrivée), « En ce moment » (titre,
-  heures, barre de progression, résumé) et le **programme** (EPG, `/tv/channels/{id}/epg`,
-  `tvGuideProvider` ; heures locales, « Demain 08:30 » ; un appui montre le résumé complet ; mis à
-  jour toutes les 30 s ; sans guide sur le serveur : « Le programme n’est pas disponible pour le
-  moment. »). Test : `test/channel_screen_test.dart`. « Regarder »
-  ouvre tout de suite `PlayerScreen.live` **en plein écran, sur le `Navigator` racine** (`playLiveChannel`,
-  `rootNavigator: true` : ni rail ni barre d'onglets par-dessus), qui demande son flux (`/tv/channels/{id}/stream`) sous
-  le même indicateur que le début de la lecture (un seul chargement, pas de fenêtre avant). Lecteur : le même que pour
-  les films et séries (`features/playback/player_screen.dart`, `LivePlayerScreen` n'en est qu'une entrée) ;
-  boutons ronds `VxIconAction` / `VxFocusable` avec un libellé pour les lecteurs d'écran (les tests les cherchent par
-  ce libellé : pas d'`IconButton` à infobulle). Contrôles en surimpression (retour, nom de la chaîne, « EN DIRECT » ; lecture / pause, son et
-  volume (souris), « Revenir au direct », plein écran sauf
-  sur TV : `fullscreen/`) ; le lecteur est **toujours horizontal** (`lockLandscape` à
-  l'ouverture, `unlockOrientation` à la fermeture ; rien à verrouiller sur Windows), masqués après 4 s de lecture, rappelés par un appui, la souris ou une
-  touche (la première touche de la télécommande ne fait que les montrer) ; raccourcis K, M, F et
-  touches média. **Un seul flux par chaîne** (`url`), pas de choix de source ni de passage
-  à une autre source (demande du développeur). Un flux qui refuse de démarrer, ou dont l'image ne
-  bouge pas pendant 15 s (`stallTimeout`), affiche « Impossible de lire cette chaîne. » (ou la
-  phrase de la cause quand le moteur la connaît) et « Réessayer » (une seule fois par échec). Un
-  flux peut « jouer » avec un écran noir sans que le moteur le signale : le lecteur lit donc la
-  position réelle (`engine.position`, pas `value.position`, figée pour un direct) ;
-  tant que l'image ne bouge pas, les contrôles et un indicateur restent affichés. Test : `test/live_player_test.dart`. L'API renvoie une URL sur **notre
-  propre origine** (un proxy signé, jamais l'adresse du fournisseur) ; `TvStream.headers` reste
-  vide et est tout de même transmis au lecteur.
+- **TV en direct : supprimée le 30/11/2026** (demande du développeur) : ni chaînes, ni guide des
+  programmes, ni lecteur en direct, ni « Chaînes TV » (navigation, recherche, « À voir »,
+  paramètres), ni `features/tv`, ni `liveTvProvider` (`core/features.dart`). Ne pas la
+  réintroduire. Restent : Android TV comme plateforme, la connexion d'une TV par code (`/tv`) et
+  le plein écran du lecteur (`features/playback/fullscreen/`).
 - **Lecteur : un écran, plusieurs moteurs** (demande du développeur ; détails et matrice de tests :
   [`docs/lecteur.md`](docs/lecteur.md)) : `PlayerScreen` et ses commandes sont les mêmes partout
   et ne parlent qu'à un `PlayerEngine` (`features/playback/engine/`, obtenu par
@@ -250,8 +206,7 @@ lib/
   phrase) ; aucune clé dans Flutter. Tests : `test/player_engine_test.dart` (faux moteur) ; les
   appareils se testent à la main (matrice de `docs/lecteur.md`).
 - **Commandes du lecteur** (demande du développeur, d'après un autre lecteur ; `docs/lecteur.md`) :
-  retour **en haut à gauche** (`VxBackButton`, comme les autres pages), « EN DIRECT » en haut à
-  droite (chaîne qui joue) ; au milieu −10 s, lecture / pause (cercle de chargement à sa place),
+  retour **en haut à gauche** (`VxBackButton`, comme les autres pages) ; au milieu −10 s, lecture / pause (cercle de chargement à sa place),
   +10 s (J / L), toujours blancs (lecture ouvre les sources tant qu'aucune n'est choisie) ; en bas
   à gauche le titre, l'année ou l'épisode et « Via » la source, la barre de progression (toujours
   là pour un titre, à 0 avant la vidéo), puis les icônes (blanches, sans fond, petites ; curseur
@@ -436,24 +391,14 @@ lib/
   **20 titres à la fois**, au fil du défilement. Une recherche, un filtre ou un tri que l'API ne
   fait pas lit toutes les pages, **l'une après l'autre** (20 par requête). Tests :
   `test/see_all_test.dart`, `test/profile_screen_test.dart`, `test/tmdb_test.dart`.
-- **Page « Chaînes TV »** (`/tv-channels`, `TvChannelsScreen` ; demande du développeur : comme
-  l'accueil) : une **rangée par catégorie** (`channelCategorySections`, `tvChannelRowsProvider` :
-  catégories et chaînes demandées une fois, 24 chaînes par rangée, catégorie vide masquée), avec
-  le bouton rond « Voir tout » qui ouvre toute la catégorie (`TvCategoryScreen`,
-  `/tv-channels/category/:id?title=…` : bouton retour, nom de la catégorie, grille
-  `ChannelSearchResults`). **Ni champ de recherche ni filtre de catégorie sur cette page**
-  (supprimés, demande du développeur) : on cherche une chaîne dans la recherche. Toutes les
-  catégories qui ont des chaînes ont leur rangée.
 - **Rangées à trier et masquer** (demande du développeur) : « Paramètres » → « Rangées de
-  l’accueil » (`/profile/rows/home`) et « Catégories des chaînes TV »
-  (`/profile/rows/tv-channels`), même page `RowsSettingsScreen` : chaque rangée a « monter »,
+  l’accueil » (`/profile/rows/home`, `RowsSettingsScreen`) : chaque rangée a « monter »,
   « descendre » (des boutons, pas de glisser-déposer : ils marchent à la télécommande) et
   « afficher / masquer », plus « Réinitialiser ». Réglage `RowPreferences` (ordre + rangées
-  masquées, par clé : `Section.key` pour l'accueil, id de catégorie pour les chaînes), **gardé sur
-  l'appareil, par profil** (`row_preferences.dart`, stockage protégé `vixeo.rows.<page>.<profil>` ;
-  pas synchronisé : il faudrait un champ de profil côté API). Une rangée jamais placée (nouvelle
-  liste, nouvelle catégorie) vient après les autres, affichée. Appliqué par `HomeScreen` et
-  `TvChannelsScreen` (`visible`). « Continuer à regarder » et le carrousel ne sont pas concernés.
+  masquées, par clé `Section.key`), **gardé sur l'appareil, par profil** (`row_preferences.dart`,
+  stockage protégé `vixeo.rows.home.<profil>` ; pas synchronisé : il faudrait un champ de profil
+  côté API). Une rangée jamais placée (nouvelle liste) vient après les autres, affichée. Appliqué
+  par `HomeScreen` (`visible`). « Continuer à regarder » et le carrousel ne sont pas concernés.
   Test : `test/row_preferences_test.dart`. **Pas de bouton sur l'accueil** (demande du développeur,
   30/11/2026) : la tuile « Rangées de l’accueil » est dans « Paramètres » → « Général ».
 - **Page « Notifications »** (`/notifications`, `InboxScreen`, `features/notifications/inbox_screen.dart`
@@ -537,7 +482,7 @@ lib/
   Windows, les notifications arrivent tant que Vixeo est ouvert. ». Rien appli fermée (pas de
   MSIX). Les tests passent par `FakePush`, `FakeNotifications` et `FakeSocket`
   (`test/notifications_test.dart`, `test/realtime_fakes.dart`).
-- **Plug-ins façon Nuvio** : supprimés le 27/11/2026 (page, dépôts, moteur JavaScript, sandbox, exécution et tests). Ne pas les réintroduire. Le catalogue TMDb et les chaînes TV intégrées sont indépendants.
+- **Plug-ins façon Nuvio** : supprimés le 27/11/2026 (page, dépôts, moteur JavaScript, sandbox, exécution et tests). Ne pas les réintroduire. Le catalogue TMDb en est indépendant.
 
 - **Messagerie** (`features/messages`, le développeur, 22/11/2026, comme Instagram ; API :
   `vixeo_backend/docs/messagerie.md`) : **une entrée à part de la navigation** (demande du
@@ -581,11 +526,11 @@ lib/
   « comme Twitter mais sans tweet de texte » ; API : `vixeo_backend/docs/social.md`,
   `docs/moderation.md`) : **toute publication porte sur une œuvre** (avis, visionnage, J'aime,
   liste), la conversation est dans les commentaires.
-  - **Navigation du téléphone** : Accueil · Fil d'actualité · Recherche · Messages · Profil (icônes
-    seules ; « Notifications » (cloche) et « ⋮ » (dont « Paramètres ») en haut de la page « Profil »,
-    boutons ronds ; le profil unique garde l'onglet « Paramètres »). Tablette et ordinateur : « Fil d'actualité » dans le rail,
-    après « Chaînes TV ». **Pas de « Fil d'actualité » ni de « Messages » sur TV** (la TV sert à
-    regarder ; ce qui aide à choisir est sur la fiche).
+  - **Navigation du téléphone** : Accueil · Sorties · Fil d'actualité · Recherche · Messages · Profil
+    (icônes seules ; « Notifications » (cloche) et « ⋮ » (dont « Paramètres ») en haut de la page
+    « Profil », boutons ronds). Tablette, ordinateur et TV : le rail, avec « Paramètres » en plus.
+    **Pas de « Fil d'actualité » ni de « Messages » sur TV** (la TV sert à regarder ; ce qui aide à
+    choisir est sur la fiche).
   - **« Fil d'actualité »** (renommé de « Fil » le 23/11/2026, demande du développeur ;
     `FeedScreen`, adresse `/feed`) : il montre **les avis, les titres vus, les J'aime et les listes**
     (demande du développeur, 23/11/2026) ; **deux onglets** (`VxTabs`, `core/widgets/tabs.dart`) :
@@ -607,8 +552,7 @@ lib/
     **« À voir »** (anciennement « À voir » : le groupe `favorite` de la synchro,
     `LibraryState.toWatch`) est **la première des listes**, **jamais supprimée**, sans titre ni
     description à choisir, triée par date d'ajout (`WatchlistCard`, `profile_sections.dart` ; page
-    `MyListScreen`, **`/lists/watchlist`**, celle d'un membre `/member/:username/watchlist` ; « À voir »
-    des chaînes TV aussi). Les autres listes (`ListDetailsScreen`, `/lists/:id` ;
+    `MyListScreen`, **`/lists/watchlist`**, celle d'un membre `/member/:username/watchlist`). Les autres listes (`ListDetailsScreen`, `/lists/:id` ;
     `ListEditorScreen`, `/lists/new?item=movie:550`, `/lists/:id/edit`) : **un titre et
     une description**, jusqu'à 100 titres **dans l'ordre choisi**, numérotés (idées : « Top 10 de
     2026 »… ; **plus de type « top 10 » / « liste »** : un « Top 10 » est une liste comme les
@@ -698,7 +642,7 @@ lib/
   J’aime », « Mes J’aime », « Ses J’aime ») : groupes `liked` et `followed` de la synchro
   (`LibraryController.setLiked` / `setFollowed`, API : `vixeo_backend/docs/synchronisation.md`),
   indépendants de « À voir ». Cœur `LikedButton` sur la fiche (films, séries ; pas sur les
-  épisodes ni les chaînes), après « Ajouter à une liste » ; un J'aime va au fil d'actualité des
+  épisodes), après « Ajouter à une liste » ; un J'aime va au fil d'actualité des
   abonnés ; « Suivre » / « Ne plus suivre »
   (`FollowPersonButton`) sur la page d'une personne, sous son métier et ses dates (connecté avec
   un profil) ; une personne suivie = item `person:<id>` (`ProfileItem.person`,
@@ -790,8 +734,8 @@ lib/
   IMDb / TMDb par leurs identifiants, sinon une recherche du titre sur le site ; pas sur TV ;
   `SiteRating.url`). Tests : `test/ratings_test.dart`, `test/details_people_test.dart`.
 - **Recherche** (`features/search`, API : filtres de `/catalog/{type}/discover` et `/catalog/search`) :
-  barre de filtres `SearchFilterBar` (Tout / Films / Séries / Chaînes TV / Personnes, genre,
-  années, tri ; « Catégorie » pour les chaînes) ; `SearchFilters` donne les paramètres de l'API.
+  barre de filtres `SearchFilterBar` (Tout / Films / Séries / Personnes / Comptes, genre,
+  années, tri) ; `SearchFilters` donne les paramètres de l'API.
   **« Années », « Note » et « Votants » : des intervalles choisis avec un curseur à deux poignées**
   (demande du développeur, 21/11/2026 ; `VxRangeSlider` / `showVxRange`, `core/widgets/range_slider.dart` :
   feuille du bas sur téléphone, fenêtre ailleurs, « Réinitialiser » et « Appliquer » ; télécommande :
@@ -806,22 +750,22 @@ lib/
   `year_to`, `min_rating` / `max_rating`, `min_votes` / `max_votes`, `sort=rating`,
   `vixeo_backend/docs/notes.md`) ; « À voir », qui filtre et trie elle-même, les applique de la
   même façon (`SearchFilters.yearWithin`, `ratingWithin` : un titre sans note est écarté par une
-  borne). **« Chaînes TV » et « Personnes » toujours proposés**, avec ou sans texte
-  (demande du développeur) : dans « Tout », après Films et Séries, une section « Chaînes TV » et
-  une section « Personnes » toujours affichées (une ligne « Aucune … » si vide ; masquées avec un
+  borne). **« Personnes » toujours proposé**, avec ou sans texte
+  (demande du développeur) : dans « Tout », après Films et Séries, une section « Personnes »
+  toujours affichée (une ligne « Aucune … » si vide ; masquée avec un
   filtre genre / années, qui ne s'applique qu'aux titres). **Sans texte** : champ vide → les
   recherches récentes ; **avec un filtre (genre, années, note) ou un tri choisi, les films et
   séries qui y répondent** (demande du développeur, 21/11/2026 : « les films d'horreur depuis
   2010 notés 8 et plus » ; `SearchFilters.canBrowse`, API `/catalog/discover` et
   `/catalog/discover/{type}` via `searchProvider` / `titlesProvider` avec un texte vide ; ni
-  chaînes, ni personnes, ni comptes ; pas de « Pertinence »). Avec une borne de note ou de
+  personnes, ni comptes ; pas de « Pertinence »). Avec une borne de note ou de
   votants, une page de l'API peut
   être courte ou vide : `PagedGrid` lit les suivantes (10 pages vides au plus) avant « Aucun
   résultat ». Un texte en cours de saisie (ou d'une seule lettre) → rien, ni récentes ni « Aucun
   résultat » ; « Aucun résultat » uniquement quand une recherche ne trouve rien (dans « Tout » :
-  ni titre, ni personne, ni chaîne). Sur TV, le
+  ni titre, ni personne, ni compte). Sur TV, le
   champ ne prend pas le focus à l'arrivée (il ouvrirait le clavier).
-  « À voir » reprend la barre sans « Personnes » ni « Catégorie » (`kinds`, `channelCategories`). Avec un texte : l'API filtre et trie les premiers résultats (une
+  « À voir » reprend la barre sans « Personnes » ni « Comptes » (`kinds`). Avec un texte : l'API filtre et trie les premiers résultats (une
   recherche filtrée ne renvoie pas de personnes). « Tout » = une rangée Films et une rangée
   Séries, puis Personnes et Comptes, chacune avec le **bouton rond « Voir tout »** à droite de son
   titre (demande du développeur, 21/11/2026 ; `SectionHeader(onSeeAll:)`) : il choisit ce type,
@@ -895,7 +839,7 @@ lib/
   bande-annonce.
 - **Bouton retour toujours visible** (demande du développeur, 25/11/2026) : sur une page dont le
   contenu défile sous le haut de l'écran (fiche, page d'une personne, pages de profil, « Voir
-  tout » du catalogue, chaîne), le retour (et les boutons de droite : « ⋮ », partage…) reste en
+  tout » du catalogue), le retour (et les boutons de droite : « ⋮ », partage…) reste en
   haut quand on fait défiler : `VxFloatingBar` (`core/widgets/page_header.dart`), dernier enfant
   d'un `Stack` au-dessus de la page (`Positioned(top: 0, left: 0, right: 0)`), place laissée en
   haut de la page (`VxFloatingBar.heightOf`) ; chaque bouton de droite sur un rond sombre. Fiche
@@ -1010,7 +954,7 @@ lib/
   `/profile/social/liked|watched|people` (le mien) ou `/member/:username/watchlist|reviews|liked|
   watched|people|followers|following` (**adresses en anglais**, demande du développeur,
   30/11/2026 ; une autre section affiche « Page introuvable ») : **les mêmes pages** « À voir »,
-  J'aime, titres vus (`MyListScreen(username:, collection:)`, sans les chaînes) et « Ses avis »
+  J'aime, titres vus (`MyListScreen(username:, collection:)`) et « Ses avis »
   (`ReviewsScreen(username:)`), avec recherche, filtres et tri (demande du développeur) ;
   `SocialCollectionScreen` n'affiche lui-même que les abonnés / abonnements et les personnes. Ouvertes par-dessus une autre page, elles ont le bouton retour de
   `VxPageHeader(back:)` (`VxBackButton`) ; pas les onglets. Un avis d'un membre (`ReviewRow(mine: false)`) ouvre la fiche du
@@ -1083,7 +1027,7 @@ lib/
   canal temps réel, appli ouverte),
   déconnexion, mon compte : export et suppression, appareils connectés), connexion par lien e-mail,
   vérification des
-  mises à jour (Android / Windows, installées depuis l'appli), TV en direct (catégories, chaînes, lecture du flux), lecteur à
+  mises à jour (Android / Windows, installées depuis l'appli), lecteur à
   moteurs par plateforme (natif sur Android / iOS, media_kit sur Windows : `docs/lecteur.md`),
   appli Windows (fenêtre, plein écran, installateur), mises en page téléphone et TV / grand
   écran, navigation à la télécommande.

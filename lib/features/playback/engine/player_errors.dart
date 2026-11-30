@@ -49,7 +49,7 @@ PlayerErrorKind classifyPlayerError(String message) {
 }
 
 /// The sentence shown to the viewer. [fallback] is the screen's usual one (« Impossible de lire
-/// cette chaîne. »), kept when the cause is unknown.
+/// cette source. »), kept when the cause is unknown.
 String playerErrorMessage(PlayerError? error, {required String fallback}) => switch (error?.kind) {
       PlayerErrorKind.network || PlayerErrorKind.cors => 'Problème de connexion : la vidéo ne se charge pas.',
       PlayerErrorKind.unsupported ||

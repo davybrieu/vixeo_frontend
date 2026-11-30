@@ -150,10 +150,11 @@ Contenu                            pageContentPadding(context)
 ### Navigation
 
 - **Téléphone** : une barre d'onglets flottante en bas (pilule de 50 px de haut, flou), avec
-  Accueil, Recherche, TV, Ma liste, Avis et l'avatar du profil. Le contenu passe dessous :
+  Accueil, Sorties, Fil d’actualité, Recherche, Messages et Profil (icônes seules). Le contenu passe dessous :
   `MediaQuery.padding.bottom` comprend les 66 px de la barre.
-- **Tablette, ordinateur, TV** : un rail à gauche, avec l'avatar puis les icônes (Recherche,
-  Accueil, Ma liste, Avis, Chaînes TV). L'icône active est verte sur fond vert à 12 %.
+- **Tablette, ordinateur, TV** : un rail à gauche, avec l'avatar puis les icônes (Accueil,
+  Sorties, Fil d’actualité, Recherche, Messages, Profil, Paramètres ; sur TV, ni Fil ni Messages).
+  L'icône active est verte sur fond vert à 12 %.
 
 - **Rail sur un écran bas** (téléphone tenu à l'horizontale, petite tablette) : les icônes et les
   marges rétrécissent pour que tout reste visible (icône de 40 au minimum) ; si cela ne suffit
