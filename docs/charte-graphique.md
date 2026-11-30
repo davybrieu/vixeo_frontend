@@ -173,8 +173,10 @@ Contenu                            pageContentPadding(context)
 - **Rail sur un écran bas** (téléphone tenu à l'horizontale, petite tablette) : les icônes et les
   marges rétrécissent pour que tout reste visible (icône de 40 au minimum) ; si cela ne suffit
   pas, le rail défile, avec une barre de défilement (`_Rail`, `app_shell.dart`).
-- **Titre de rangée** (`SectionHeader`) : avec `onSeeAll`, un bouton rond à flèche (28, TV 48) à
-  droite du titre ouvre la liste entière (libellé « Voir tout : … » pour les lecteurs d'écran).
+- **Titre de rangée** (`SectionHeader`) : avec `onSeeAll`, à droite du titre, le nombre de ce
+  qu'il ouvre (14, TV 21, texte secondaire, « 99+ » au-delà de 99) puis une flèche simple, sans
+  cercle (26, TV 42) : **un seul bouton** de 28 (TV 48) de haut, qui ouvre la liste entière
+  (libellé « Voir tout : … » pour les lecteurs d'écran, anneau de focus autour des deux).
 - **Changement de page** : un **fondu enchaîné** (« fade through », 300 ms, sans glissement) :
   la page qui part s'efface d'abord, puis la nouvelle apparaît en grandissant légèrement (96 % →
   100 %) ; jamais les deux pages l'une sur l'autre. Même rythme au retour ; onglets compris.

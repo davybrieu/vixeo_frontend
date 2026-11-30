@@ -325,7 +325,9 @@ class VxProgressBar extends StatelessWidget {
   );
 }
 
-/// Row title, with an optional "Voir tout" link on the right.
+/// Row title, with an optional « Voir tout » on the right: the number of what it opens ([count],
+/// « 99+ » above 99) then an arrow, without a circle (developer's request, 30/11/2026), both pressed
+/// together.
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.padding, this.onSeeAll, this.count});
 
@@ -333,21 +335,22 @@ class SectionHeader extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final VoidCallback? onSeeAll;
 
-  /// Everything « Voir tout » opens, written small just left of its button (developer's request,
+  /// Everything « Voir tout » opens, written just left of its arrow (developer's request,
   /// 30/11/2026); null when unknown.
   final int? count;
 
-  /// "12 400" (thousands separated by a narrow no-break space, as in French).
-  static String formatCount(int count) =>
-      '$count'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '\u202F');
+  /// « 12 », « 99+ » above 99.
+  static String formatCount(int count) => count > 99 ? '99+' : '$count';
 
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     final large = layout.isLarge;
     final heading = Text(title, style: VxText.title(large ? layout.tv(30) : 18));
-    final seeAllSize = large ? layout.tv(48) : 28.0;
+    // The height of the round button it replaces: the rows don't move.
+    final seeAllHeight = large ? layout.tv(48) : 28.0;
     final count = this.count;
+    final withCount = count != null && count > 0;
     return Padding(
       padding: padding ?? EdgeInsets.fromLTRB(layout.gutter, 0, layout.gutter, layout.titleGap),
       child: onSeeAll == null
@@ -355,23 +358,32 @@ class SectionHeader extends StatelessWidget {
           : Row(
               children: [
                 Expanded(child: heading),
-                if (count != null && count > 0) ...[
-                  Text(
-                    formatCount(count),
-                    style: VxText.body(large ? layout.tv(18) : 12, weight: FontWeight.w600, color: VxColors.textSecondary),
-                  ),
-                  SizedBox(width: large ? layout.tv(12) : 8),
-                ],
-                // Round arrow on the right of the title: opens the whole list.
+                SizedBox(width: large ? layout.tv(12) : 8),
+                // The number and the arrow: one button, its focus ring around both.
                 VxFocusable(
-                  borderRadius: seeAllSize / 2,
+                  borderRadius: seeAllHeight / 2,
                   semanticLabel: 'Voir tout : $title',
                   onPressed: onSeeAll,
-                  child: Container(
-                    width: seeAllSize,
-                    height: seeAllSize,
-                    decoration: const BoxDecoration(color: VxColors.surfaceHigh, shape: BoxShape.circle),
-                    child: Icon(Icons.chevron_right_rounded, size: seeAllSize * 0.72, color: VxColors.text),
+                  child: SizedBox(
+                    height: seeAllHeight,
+                    child: Padding(
+                      padding: EdgeInsets.only(left: withCount ? (large ? layout.tv(12) : 8) : 0),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (count != null && count > 0)
+                            Text(
+                              formatCount(count),
+                              style: VxText.body(
+                                large ? layout.tv(21) : 14,
+                                weight: FontWeight.w600,
+                                color: VxColors.textSecondary,
+                              ),
+                            ),
+                          Icon(Icons.chevron_right_rounded, size: large ? layout.tv(42) : 26, color: VxColors.text),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],

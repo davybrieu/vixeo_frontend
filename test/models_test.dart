@@ -307,7 +307,11 @@ void main() {
     expect(section.total, 1000);
     final person = PersonDetails.fromJson({'id': 287, 'name': 'Brad Pitt', 'movies_count': 84, 'shows_count': 12});
     expect((person.moviesCount, person.showsCount), (84, 12));
-    expect(SectionHeader.formatCount(12400), '12\u202F400');
+    // Above 99: « 99+ ».
+    expect(
+      [for (final n in [7, 99, 100, 12400]) SectionHeader.formatCount(n)],
+      ['7', '99', '99+', '99+'],
+    );
   });
 
   test('reads the length, genres and age rating given with home and search items', () {

@@ -409,18 +409,20 @@ lib/
   titre, phrase et bouton facultatif, centrés, tailles TV) : fil, « Notifications », onglets d'une
   page de profil, pages de listes… Ne pas écrire d'autre message de liste vide.
 - **Rangées de l'accueil : « Voir tout »** (demande du développeur) : à droite du titre de chaque
-  rangée, un bouton rond à flèche (`SectionHeader(onSeeAll:)`) ouvre la liste entière
+  rangée, une flèche (`SectionHeader(onSeeAll:)`, sans cercle depuis le 30/11/2026) ouvre la liste entière
   (`TitleListScreen`, `catalog/list_screen.dart`, `/browse/:type/:list?title=…`) : bouton retour,
   titre de la rangée, grille qui charge la page suivante en arrivant à la fin (`PagedGrid`, le
   même que la recherche ; API `/catalog/{type}/lists/{list}`, `titleListProvider`).
 - **Nombre à gauche de « Voir tout »** (demande du développeur, 30/11/2026) :
-  `SectionHeader(count:)` écrit en petit, juste à gauche du bouton rond, le nombre de ce que la
-  page ouvre : rangées de l'accueil (`Section.total`), distribution, équipe et recommandations
+  `SectionHeader(count:)` écrit, juste à gauche de la flèche (14, TV 21, texte secondaire), le nombre
+  de ce que la page ouvre, **« 99+ » au-delà de 99** (`SectionHeader.formatCount`) ; **le nombre et
+  la flèche forment un seul bouton** (« Voir tout : … », un anneau de focus autour des deux, une
+  flèche simple, sans cercle) : rangées de l'accueil (`Section.total`), distribution, équipe et recommandations
   (`castCount`, `crewCount`, `recommendedCount`), films et séries d'une personne, résultats de la
   recherche par texte, sections d'un profil (avis, J'aime, vus, listes), avis d'un titre ; rien
   quand l'API ne le donne pas.
 - **« Voir tout » de la fiche et de la page d'une personne** (demande du développeur,
-  20/11/2026) : le même bouton rond sur « Vous pourriez aussi aimer »
+  20/11/2026) : la même flèche sur « Vous pourriez aussi aimer »
   (`RecommendationsScreen`, `/title/:type/:id/recommendations`, paginé,
   `recommendationsProvider`), « Distribution » et « Équipe technique » (`CreditsScreen`,
   `/title/:type/:id/cast` et `/crew`, grille de `PersonCard`), « Connu pour » et
@@ -817,7 +819,7 @@ lib/
   champ ne prend pas le focus à l'arrivée (il ouvrirait le clavier).
   « À voir » reprend la barre sans « Personnes » ni « Comptes » (`kinds`). Avec un texte : l'API filtre et trie les premiers résultats (une
   recherche filtrée ne renvoie pas de personnes). « Tout » = une rangée Films et une rangée
-  Séries, puis Personnes et Comptes, chacune avec le **bouton rond « Voir tout »** à droite de son
+  Séries, puis Personnes et Comptes, chacune avec la **flèche « Voir tout »** à droite de son
   titre (demande du développeur, 21/11/2026 ; `SectionHeader(onSeeAll:)`) : il choisit ce type,
   comme sa puce (`filtersOfKind`, même texte et mêmes filtres, page remise en haut) ; un type choisi = une grille qui charge la page suivante en arrivant à la fin
   (`_PagedGrid`). Téléphone : pas de carrousel ni de grande image (demande du développeur) ;
@@ -1013,7 +1015,7 @@ lib/
   cartes et le bord de la troisième) ; tablette et TV : ils se partagent la largeur de la colonne
   (rien à faire défiler à la télécommande). Puis les cinq onglets (voir « Page de profil » du réseau social :
   Activité, Listes, Avis, Aimés, Vus ; grilles d'une seule requête `titlesByIdProvider` via
-  `withCatalogDetails`) ; le bouton rond « Voir tout » ouvre `/lists/watchlist`, `/reviews`,
+  `withCatalogDetails`) ; la flèche « Voir tout » ouvre `/lists/watchlist`, `/reviews`,
   `/profile/social/liked|watched` (le mien) ou `/member/:username/watchlist|reviews|liked|
   watched|followers|following` (**adresses en anglais**, demande du développeur,
   30/11/2026 ; une autre section affiche « Page introuvable ») : **les mêmes pages** « À voir »,
