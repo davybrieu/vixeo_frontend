@@ -29,8 +29,8 @@ Future<void> openTrailer(BuildContext context, WidgetRef ref, Trailer trailer) a
 /// The rows under the summary of a title page: « Où regarder », « Voir la bande-annonce » (the
 /// video itself), « Commentaires » (as on Twitter, title_comments_screen.dart), « Avis » and « Vu
 /// par », each with a preview on the right. Plain rows on the page (developer's request,
-/// 30/11/2026, like Bingers): no background nor border, their text on the page margins, a line
-/// above each one.
+/// 30/11/2026, like Bingers): no background nor border, their text on the page margins (put the
+/// widget in the page's column), a line between two rows.
 class TitleShortcuts extends ConsumerWidget {
   const TitleShortcuts({super.key, required this.title});
   final TitleDetails title;
@@ -112,20 +112,30 @@ class TitleShortcuts extends ConsumerWidget {
       ),
     ];
 
-    // The rows' focus rings go a little past the margins: their text stays on them.
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: layout.gutter - inset),
-      child: Column(
-        children: [
-          for (final row in rows) ...[
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: inset),
-              child: const Divider(height: 1, thickness: 1, color: VxColors.line),
-            ),
-            row,
-          ],
-        ],
-      ),
+    // Placed in the page's column (its margins already there): the rows' text lines up with the
+    // summary above, their focus rings go [inset] past it on each side.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth + 2 * inset;
+        return OverflowBox(
+          minWidth: width,
+          maxWidth: width,
+          fit: OverflowBoxFit.deferToChild,
+          child: Column(
+            children: [
+              for (final (i, row) in rows.indexed) ...[
+                // A line between two rows, none above the first one.
+                if (i > 0)
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: inset),
+                    child: const Divider(height: 1, thickness: 1, color: VxColors.line),
+                  ),
+                row,
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

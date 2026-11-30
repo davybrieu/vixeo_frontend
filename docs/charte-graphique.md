@@ -238,7 +238,7 @@ Phrase qui explique le groupe.      14 (TV 20), textMuted, à 16 (TV 28) du bord
 | Champ de saisie | haut. 52 | rayon 12 | fond `field`, bordure `line`, verte au focus, rouge en erreur |
 | Carte `VxCard` | marge intérieure 20 (TV 30) | rayon 20 (TV 28) | fond `surface`, bordure `surfaceHigh` |
 | Fenêtre (`Dialog`) | largeur max. 480 | rayon 28 | fond `surface`, boutons en colonne sur téléphone ; **jamais pour saisir ou relire quelque chose** (adresse e-mail, suppression du compte, pays) : une page dédiée (demande du développeur, 30/11/2026) ; seulement choix courts, confirmations d'une phrase, menus et informations |
-| Lignes de la fiche `TitleShortcuts` | texte 16 (gras), hauteur min. 60 (TV 88) | aucun | sans fond ni bordure, texte sur les marges de la page, un trait `line` au-dessus de chaque ligne ; aperçu (logos 30, nombre `textSecondary`, avatars 28) et flèche `textMuted` à droite |
+| Lignes de la fiche `TitleShortcuts` | texte 16 (gras), hauteur min. 60 (TV 88) | aucun | sans fond ni bordure, texte aligné sur le résumé (aucune marge en plus), un trait `line` entre deux lignes, aucun au-dessus de la première ; aperçu (logos 30, nombre `textSecondary`, avatars 28) et flèche `textMuted` à droite |
 | Drapeau `CountryFlag` | 28 de large (TV 44), 4:3 | 10 % de la largeur | en haut à droite de « Où regarder » (`WatchCountryButton`) et devant chaque pays de « Pays » (`WatchCountryScreen` : recherche, « Automatique (…) », lignes de 56 (TV 84) séparées par un trait, pays choisi en vert avec une coche) |
 | Badge `VxBadge` | texte 12 (TV 18) | rayon 0,4 × texte | contour pour l'âge (« 12+ »), plein pour « Nouveau » |
 | Alerte `showVxSnack` | — | — | confirme chaque action (« Ajouté à votre liste », « Note enregistrée : 8/10 ») |
