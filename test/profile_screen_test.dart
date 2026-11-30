@@ -196,7 +196,8 @@ Future<void> _pump(WidgetTester tester) async {
       GoRoute(path: '/settings', builder: (_, _) => page('Page Paramètres')),
       GoRoute(path: '/notifications', builder: (_, _) => page('Page Notifications')),
       GoRoute(path: '/profiles/edit/:id', builder: (_, state) => page('Modifier ${state.pathParameters['id']}')),
-      GoRoute(path: '/profile/hidden-accounts', builder: (_, _) => page('Page Comptes masqués')),
+      GoRoute(path: '/profile/blocked-accounts', builder: (_, _) => page('Page Comptes bloqués')),
+      GoRoute(path: '/profile/muted-accounts', builder: (_, _) => page('Page Comptes masqués')),
       GoRoute(path: '/profile/social/:section', builder: (_, state) => page('Page ${state.pathParameters['section']}')),
     ],
   );
@@ -311,7 +312,8 @@ void main() {
     const items = [
       'Modifier mon profil',
       'Paramètres',
-      'Comptes bloqués et masqués',
+      'Comptes bloqués',
+      'Comptes masqués',
       'Se déconnecter',
     ];
     for (var i = 1; i < items.length; i++) {
@@ -329,7 +331,15 @@ void main() {
     await _pump(tester);
     await tester.tap(_pressable('Plus d’options'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Comptes bloqués et masqués'));
+    await tester.tap(find.text('Comptes bloqués'));
+    await tester.pumpAndSettle();
+    expect(find.text('Page Comptes bloqués'), findsOneWidget);
+
+    // Two pages (developer's request, 30/11/2026).
+    await _pump(tester);
+    await tester.tap(_pressable('Plus d’options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Comptes masqués'));
     await tester.pumpAndSettle();
     expect(find.text('Page Comptes masqués'), findsOneWidget);
 
@@ -624,7 +634,7 @@ void main() {
     expect(find.bySemanticsLabel('Avis : 5'), findsOneWidget);
   });
 
-  testWidgets('« Paramètres »: no « Profil », « Avancé », « Comptes bloqués et masqués » nor « Se déconnecter »', (
+  testWidgets('« Paramètres »: no « Profil », « Avancé », « Comptes bloqués » nor « Se déconnecter »', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(600, 2400);
@@ -648,7 +658,8 @@ void main() {
       'Biographie',
       'Réseaux sociaux',
       'Compte privé',
-      'Comptes bloqués et masqués',
+      'Comptes bloqués',
+      'Comptes masqués',
       'Avancé',
       'Se déconnecter',
     ]) {

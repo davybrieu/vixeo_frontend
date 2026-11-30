@@ -345,6 +345,48 @@ class ConversationPage {
   String get title => isGroup ? (name ?? 'Groupe') : (participant?.displayName ?? 'Conversation');
 }
 
+/// When a message of mine reached a member and when they read it (`GET /messages/{id}/{message}/info`,
+/// « Infos » of the long press). Messages sent before the API kept the delivery have none unless
+/// they were read.
+class MessageReceipt {
+  const MessageReceipt({required this.member, this.deliveredAt, this.readAt});
+
+  factory MessageReceipt.fromJson(Map<String, dynamic> json) => MessageReceipt(
+    member: ChatMember.fromJson(json),
+    deliveredAt: parseDate(json['delivered_at']),
+    readAt: parseDate(json['read_at']),
+  );
+
+  final ChatMember member;
+
+  /// Local time; null while the member's app hasn't received it.
+  final DateTime? deliveredAt;
+
+  /// Local time; null while unread.
+  final DateTime? readAt;
+}
+
+/// « Infos » of a message of mine: when it was sent, then each other member's [MessageReceipt]
+/// (read first, then delivered, then the others).
+class MessageInfo {
+  const MessageInfo({required this.id, this.sentAt, this.recipients = const []});
+
+  factory MessageInfo.fromJson(Map<String, dynamic> json) => MessageInfo(
+    id: json['id'] as int? ?? 0,
+    sentAt: parseDate(json['sent_at']),
+    recipients: [
+      for (final item in json['recipients'] as List? ?? const [])
+        if (item is Map<String, dynamic>) MessageReceipt.fromJson(item),
+    ],
+  );
+
+  final int id;
+
+  /// Local time.
+  final DateTime? sentAt;
+  final List<MessageReceipt> recipients;
+}
+
 /// The only place that calls `/messages`.
 class MessagesRepository {
   MessagesRepository(this._api);
@@ -402,6 +444,11 @@ class MessagesRepository {
   Future<Uint8List> attachment(String url) => _api.getBytes(url);
 
   Future<void> delete(int conversation, int message) => _api.delete('/messages/$conversation/$message');
+
+  /// When [message] (one of mine) was delivered and read, by each other member.
+  Future<MessageInfo> info(int conversation, int message) async => MessageInfo.fromJson(
+    (await _api.get('/messages/$conversation/$message/info'))['data'] as Map<String, dynamic>,
+  );
 
   Future<void> markRead(int id) => _api.post('/messages/$id/read');
 
@@ -482,6 +529,18 @@ final attachmentBytesProvider = FutureProvider.autoDispose.family<Uint8List, Str
   ref.onResume(() => release?.cancel());
   ref.onDispose(() => release?.cancel());
   return ref.read(messagesRepositoryProvider).attachment(url);
+});
+
+/// « Infos » of a message of mine (`conversation`, `message`): read when the sheet opens, read
+/// again when the conversation announces a change (a member read it meanwhile).
+final messageInfoProvider = FutureProvider.autoDispose.family<MessageInfo, (int, int)>((ref, key) {
+  final (conversation, message) = key;
+  final changes = ref
+      .watch(realtimeProvider)
+      .events(conversationChannel(conversation))
+      .listen((_) => ref.invalidateSelf());
+  ref.onDispose(changes.cancel);
+  return ref.read(messagesRepositoryProvider).info(conversation, message);
 });
 
 /// What a conversation page shows: its members and status ([page], the latest reading) and every

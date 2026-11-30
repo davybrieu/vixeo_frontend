@@ -96,7 +96,12 @@ void main() {
     expect(find.text('Notes'), findsOneWidget);
     expect(find.bySemanticsLabel('IMDb : 8,8 sur 10, 2\u202F400\u202F000 votants'), findsOneWidget);
     expect(find.bySemanticsLabel('TMDb : 8,4 sur 10, 30\u202F000 votants'), findsOneWidget);
-    expect(find.text('2\u202F400\u202F000 votants'), findsOneWidget);
+    // A table: its columns named at the top, the number of votes alone.
+    for (final column in ['PLATEFORME', 'VOTANTS', 'NOTE']) {
+      expect(find.text(column), findsOneWidget);
+    }
+    expect(find.text('2\u202F400\u202F000'), findsOneWidget);
+    expect(find.textContaining('votants'), findsNothing);
   });
 
   testWidgets('shows TMDb\'s rating with its logo when IMDb has none', (tester) async {

@@ -46,7 +46,8 @@ Future<bool> saveProfile(
 
 /// « Paramètres » (developer's request, 30/11/2026: like the settings of iOS or of Bingers): groups
 /// of rows with a colored icon, a value in grey and a chevron. The profile is edited from the
-/// « ⋮ » of its page (« Modifier mon profil », « Comptes bloqués et masqués », « Se déconnecter »);
+/// « ⋮ » of its page (« Modifier mon profil », « Comptes bloqués », « Comptes masqués »,
+/// « Se déconnecter »);
 /// every account has exactly one profile, there is no profile-switching page.
 class ProfileSettingsScreen extends ConsumerWidget {
   const ProfileSettingsScreen({super.key});

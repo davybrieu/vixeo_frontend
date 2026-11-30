@@ -294,7 +294,7 @@ void main() {
       expect(find.bySemanticsLabel('Rotten Tomatoes : 79 sur 100'), findsOneWidget);
       expect(find.bySemanticsLabel('Letterboxd : 4,3 sur 5, 900\u202F000 votants'), findsOneWidget);
       // Votes known, or « – ».
-      expect(find.text('900\u202F000 votants'), findsOneWidget);
+      expect(find.text('900\u202F000'), findsOneWidget);
       expect(find.text('–'), findsOneWidget);
 
       // A press opens the title's page on the site: the API's link, else a search there.
@@ -331,7 +331,7 @@ void main() {
       }
     });
 
-    testWidgets('« Notes »: both sites with their votes, « Pas de note » for a missing one', (tester) async {
+    testWidgets('« Notes »: both sites with their votes, « – » for a missing one', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -348,8 +348,8 @@ void main() {
 
       expect(find.text('Notes'), findsOneWidget);
       expect(find.text('Fight Club'), findsOneWidget);
-      expect(find.text('2 400 000 votants'), findsOneWidget);
-      expect(find.text('30 000 votants'), findsOneWidget);
+      expect(find.text('2 400 000'), findsOneWidget);
+      expect(find.text('30 000'), findsOneWidget);
       expect(find.bySemanticsLabel('IMDb : 8,8 sur 10, 2 400 000 votants'), findsOneWidget);
       expect(find.bySemanticsLabel('TMDb : 8,4 sur 10, 30 000 votants'), findsOneWidget);
 
@@ -363,7 +363,8 @@ void main() {
       );
       await tester.tap(find.byType(RatingButton));
       await tester.pumpAndSettle();
-      expect(find.text('Pas de note'), findsOneWidget);
+      // No rating: « – » for its votes and its rating.
+      expect(find.text('–'), findsNWidgets(2));
       expect(find.bySemanticsLabel('TMDb : pas de note'), findsOneWidget);
     });
 

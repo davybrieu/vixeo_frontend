@@ -559,7 +559,14 @@ lib/
   du premier message d'un jour, nom de l'expéditeur dans un groupe, mes bulles à droite en vert à
   16 %, ✓ / ✓✓ lu), photo (téléchargée avec le jeton, `attachmentBytesProvider`, gardée 5 min ;
   un appui l'ouvre en plein écran) ou vidéo (icône et taille) ; **appui long ou touche menu** sur un
-  message : « Copier le texte », « Supprimer pour tout le monde » (le mien) ; en bas, le champ,
+  message : **« Infos »** (le mien : quand il a été envoyé, distribué et lu, demande du développeur,
+  30/11/2026 ; `showMessageInfo`, `message_info.dart`, `messageInfoProvider`,
+  `GET /messages/{id}/{message}/info`, relu à chaque changement de la conversation : « Envoyé »,
+  « Distribué », « Lu » avec « Aujourd’hui à 14:05 » (`receiptTime`) ou « Pas encore » ; un groupe :
+  « Lu par », « Distribué à », « Pas encore distribué », chaque membre avec son heure ; feuille du
+  bas sur téléphone, fenêtre ailleurs ; un message distribué quand l'appli du destinataire lit ses
+  conversations), « Copier le texte », « Supprimer pour tout le monde » (le mien), « Signaler le
+  message » (celui d'un autre) ; en bas, le champ,
   le trombone (photo / vidéo, `file_picker`, 100 Mo au plus ; pas avant l'acceptation d'une
   demande) et « Envoyer » ; une demande reçue : « Accepter » / « Refuser » à la place. Groupes :
   `NewGroupScreen` (`/messages/new-group` : nom, membres cherchés et choisis) et
@@ -667,9 +674,11 @@ lib/
     `onboarded` faux (l'API ne le marque pas fait à l'inscription) : la page revient à chaque
     lancement tant qu'elle n'est ni finie ni passée (confirmé par le développeur, 30/11/2026).
   - **Signaler, bloquer, masquer** partout (profil, avis, liste, commentaire, message : `report`,
-    raisons de `GET /social/report-reasons`) ; « ⋮ » de la page « Profil » → **« Comptes bloqués et
-    masqués »** (`HiddenAccountsScreen`, `/profile/hidden-accounts` ; plus dans « Paramètres », demande
-    du développeur, 25/11/2026). Notifications : `review_comment`,
+    raisons de `GET /social/report-reasons`) ; « ⋮ » de la page « Profil » → **« Comptes bloqués »**
+    et **« Comptes masqués »**, deux pages (demande du développeur, 30/11/2026 ;
+    `HiddenAccountsScreen(blocked:)`, `/profile/blocked-accounts` (« Débloquer ») et
+    `/profile/muted-accounts` (« Réafficher »), `EmptyState` sans compte ; plus dans « Paramètres »,
+    demande du développeur, 25/11/2026 ; plus de `/profile/hidden-accounts`). Notifications : `review_comment`,
     `list_like`, `list_comment`, `moderation` (« Modération »).
   - Mots d'une page de l'appli réservés côté API (`Usernames::RESERVED`) : `home`, `feed`,
     `lists`, `welcome`, `messages`, `description`, `search`, `reviews`, `profile`, `settings`…
@@ -773,16 +782,18 @@ lib/
   grande image et carrousel (`TitleFacts`, avec le reste : rien ne bouge), fiche, épisodes.
   **Fiche : un appui sur la note** (`RatingButton`, petite flèche, focalisable à la télécommande)
   ouvre **« Notes »** (`showAllRatings`, `ratings_sheet.dart` : feuille du bas sur téléphone,
-  fenêtre avec « Fermer » ailleurs) : IMDb puis TMDb, logo, nom, **nombre de votants**
-  (`formatVotes` : « 2 400 000 votants ») et note « 8,8 / 10 », ou « Pas de note ». **Épisode** :
+  fenêtre avec « Fermer » ailleurs) : **un tableau** (demande du développeur, 30/11/2026) sous
+  l'en-tête « PLATEFORME · VOTANTS · NOTE » (`_RatingsTableHeader`, colonnes `_RatingsColumns`) :
+  IMDb puis TMDb, logo, nombre de votants seul (« 2 400 000 », `formatCount`, sans le mot
+  « votants ») et note « 8,8 / 10 », « – » quand l'un manque. **Épisode** :
   sa note **juste à droite de la durée**, avec le logo du site (demande du développeur,
   21/11/2026) ; un appui dessus (ou appui long / touche menu sur la carte, à la télécommande)
   ouvre « Notes » ; rien en No spoil. Logo TMDb :
   `assets/images/tmdb_short.png` (« Primary short » de themoviedb.org converti en PNG sans
   modification). Pas de page de confidentialité ni de mention TMDb dans l'appli (décision du
   développeur). **Dans « Notes », seul le logo nomme le site** (demande du développeur, 30/11/2026 :
-  ni nom ni « Note MDBList ») ; nombre de votants (aussi des autres sites, `votes` de l'API) ou
-  « – » ; **un appui sur une ligne ouvre la page du titre sur le site** (`links` de l'API, sinon
+  ni nom ni « Note MDBList ») ; nombre de votants (aussi des autres sites, `votes` de l'API) ; lu
+  « IMDb : 8,8 sur 10, 2 400 000 votants » ; **un appui sur une ligne ouvre la page du titre sur le site** (`links` de l'API, sinon
   IMDb / TMDb par leurs identifiants, sinon une recherche du titre sur le site ; pas sur TV ;
   `SiteRating.url`). Tests : `test/ratings_test.dart`, `test/details_people_test.dart`.
 - **Recherche** (`features/search`, API : filtres de `/catalog/{type}/discover` et `/catalog/search`) :
@@ -999,7 +1010,8 @@ lib/
   placée à côté du bouton, alignée à droite, au-dessus faute de place ; lignes `VxFocusable`, la
   première a le focus ; Retour ou un appui à côté la ferme) : **« Modifier mon profil »**
   (`/profiles/edit/:id`), **« Paramètres »** (`/settings`),
-  **« Comptes bloqués et masqués »** (`/profile/hidden-accounts`), **« Se déconnecter »** (rouge).
+  **« Comptes bloqués »** (`/profile/blocked-accounts`), **« Comptes masqués »**
+  (`/profile/muted-accounts`), **« Se déconnecter »** (rouge).
   **En-tête aligné à gauche** : l'avatar à gauche, à moitié sur la couverture (anneau de la
   couleur de la page) et, à sa droite sous la couverture, les boutons d'un membre (« Envoyer un
   message » rond, puis « Suivre » / « Ne plus suivre », focus à l'arrivée) ; dessous le nom, @pseudo, « 82 % de goûts en commun », **« 3 Abonnements »,

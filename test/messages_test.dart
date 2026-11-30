@@ -10,6 +10,7 @@ import 'package:vixeo/features/auth/models.dart';
 import 'package:vixeo/features/auth/session.dart';
 import 'package:vixeo/features/messages/conversation_screen.dart';
 import 'package:vixeo/features/messages/conversations_screen.dart';
+import 'package:vixeo/features/messages/message_info.dart';
 import 'package:vixeo/features/messages/messages.dart';
 import 'package:vixeo/features/messages/widgets.dart';
 import 'package:vixeo/features/profiles/avatars.dart';
@@ -30,6 +31,7 @@ class _Session extends SessionController {
 
 const _max = ChatMember(id: 7, username: 'max', name: 'Max');
 const _nina = ChatMember(id: 9, username: 'nina', name: 'Nina');
+const _zoe = ChatMember(id: 11, username: 'zoe', name: 'Zoé');
 
 class _FakeMessages extends MessagesRepository {
   _FakeMessages(this.page) : super(ApiClient(token: () => null));
@@ -93,6 +95,26 @@ class _FakeMessages extends MessagesRepository {
 
   @override
   Future<void> decline(int id) async => calls.add('decline $id');
+
+  /// Sent at 14:05 today; read by Max at 14:07; in the group (6), delivered to Nina at 14:06 and
+  /// not yet to Zoé.
+  @override
+  Future<MessageInfo> info(int conversation, int message) async {
+    calls.add('info $conversation $message');
+    final today = DateTime.now();
+    DateTime at(int minute) => DateTime(today.year, today.month, today.day, 14, minute);
+    return MessageInfo(
+      id: message,
+      sentAt: at(5),
+      recipients: [
+        MessageReceipt(member: _max, deliveredAt: at(5), readAt: at(7)),
+        if (conversation == 6) ...[
+          MessageReceipt(member: _nina, deliveredAt: at(6)),
+          const MessageReceipt(member: _zoe),
+        ],
+      ],
+    );
+  }
 }
 
 ConversationPage _page({bool request = false}) => ConversationPage(
@@ -147,6 +169,36 @@ Stream<String> changesOf(Realtime realtime, int id) =>
 
 void main() {
   group('models', () {
+    test('« Infos » of a message: sent, then delivered and read by each member', () {
+      final info = MessageInfo.fromJson({
+        'id': 2,
+        'sent_at': '2026-11-30T14:05:00+01:00',
+        'recipients': [
+          {
+            'id': 7,
+            'username': 'max',
+            'name': 'Max',
+            'avatar': null,
+            'photo_url': null,
+            'role': 'member',
+            'delivered_at': '2026-11-30T14:05:30+01:00',
+            'read_at': null,
+          },
+        ],
+      });
+      expect(info.id, 2);
+      expect(info.sentAt, DateTime.parse('2026-11-30T13:05:00Z').toLocal());
+      final receipt = info.recipients.single;
+      expect(receipt.member.name, 'Max');
+      expect(receipt.deliveredAt, DateTime.parse('2026-11-30T13:05:30Z').toLocal());
+      expect(receipt.readAt, isNull);
+
+      final now = DateTime(2026, 11, 30, 10);
+      expect(receiptTime(DateTime(2026, 11, 30, 9, 2), now), 'Aujourd’hui à 09:02');
+      expect(receiptTime(DateTime(2026, 11, 29, 21, 40), now), 'Hier à 21:40');
+      expect(receiptTime(DateTime(2026, 11, 24, 18, 40), now), 'Mardi 24 novembre à 18:40');
+    });
+
     test('a conversation page, its members and its messages', () {
       final page = ConversationPage.fromJson({
         'conversation': {'id': 6, 'type': 'group', 'name': 'Cinéma', 'status': 'accepted', 'is_request': false},
@@ -388,6 +440,60 @@ void main() {
       await tester.pumpAndSettle();
       expect(repository.calls, contains('send À ce soir'));
       expect(find.text('À ce soir'), findsOneWidget);
+    });
+
+    testWidgets('« Infos » of my message: when it was sent, delivered and read', (tester) async {
+      final repository = await _pump(tester, const ConversationScreen(id: 5));
+
+      await tester.longPress(find.text('Salut Max'));
+      await tester.pumpAndSettle();
+      expect(find.text('Infos'), findsOneWidget);
+      await tester.tap(find.text('Infos'));
+      await tester.pumpAndSettle();
+
+      expect(repository.calls, contains('info 5 2'));
+      expect(find.text('Infos du message'), findsOneWidget);
+      expect(find.text('Envoyé'), findsOneWidget);
+      expect(find.text('Distribué'), findsOneWidget);
+      expect(find.text('Lu'), findsOneWidget);
+      // Sent and delivered at 14:05, read at 14:07.
+      expect(find.text('Aujourd’hui à 14:05'), findsNWidgets(2));
+      expect(find.text('Aujourd’hui à 14:07'), findsOneWidget);
+    });
+
+    testWidgets('no « Infos » on another member’s message', (tester) async {
+      await _pump(tester, const ConversationScreen(id: 5));
+
+      await tester.longPress(find.text('Salut Léa'));
+      await tester.pumpAndSettle();
+      expect(find.text('Signaler le message'), findsOneWidget);
+      expect(find.text('Infos'), findsNothing);
+    });
+
+    testWidgets('« Infos » in a group: read by, delivered to, not delivered yet', (tester) async {
+      await _pump(
+        tester,
+        const MessageInfoView(
+          conversation: 6,
+          message: ChatMessage(id: 4, senderId: 2, body: 'On y va ?'),
+          group: true,
+        ),
+      );
+
+      expect(find.text('On y va ?'), findsOneWidget);
+      expect(find.text('LU PAR'), findsOneWidget);
+      expect(find.text('DISTRIBUÉ À'), findsOneWidget);
+      expect(find.text('PAS ENCORE DISTRIBUÉ'), findsOneWidget);
+      // Read by Max at 14:07, delivered to Nina at 14:06, nothing yet for Zoé.
+      expect(find.text('Aujourd’hui à 14:07'), findsOneWidget);
+      expect(find.text('Aujourd’hui à 14:06'), findsOneWidget);
+      final max = tester.getTopLeft(find.text('Max')).dy;
+      final nina = tester.getTopLeft(find.text('Nina')).dy;
+      final zoe = tester.getTopLeft(find.text('Zoé')).dy;
+      expect(max, lessThan(nina));
+      expect(nina, lessThan(zoe));
+      // Not the other member's « Distribué » and « Lu » of a direct conversation.
+      expect(find.text('Distribué'), findsNothing);
     });
 
     testWidgets('a request received is answered before writing', (tester) async {

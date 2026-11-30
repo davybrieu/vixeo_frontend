@@ -844,7 +844,7 @@ class ProfileActivity extends AsyncNotifier<FeedPage> {
   }
 }
 
-/// Blocked and muted accounts (« Comptes bloqués et masqués »).
+/// Blocked and muted accounts (« Comptes bloqués », « Comptes masqués »).
 final hiddenAccountsProvider = FutureProvider.autoDispose(
   (ref) => ref.read(networkRepositoryProvider).hiddenAccounts(),
 );

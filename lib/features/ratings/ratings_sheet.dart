@@ -47,11 +47,12 @@ class RatingButton extends StatelessWidget {
   }
 }
 
-/// « Notes »: IMDb's and TMDb's ratings of a title or an episode ([name]), each with its logo and
-/// its number of votes, then, for a movie or a show ([title]), those of the other sites (Trakt,
-/// Letterboxd, Rotten Tomatoes, Metacritic, MyAnimeList; MDBList, asked only now, on their own
-/// scales). Only the logo names the site (developer's request, 30/11/2026), « – » when its number
-/// of votes isn't known; a press on a site opens the title's page there (not on a TV). [tmdbUrl]:
+/// « Notes »: a table (developer's request, 30/11/2026: « Plateforme », « Votants », « Note » at
+/// the top of its columns) of IMDb's and TMDb's ratings of a title or an episode ([name]), then,
+/// for a movie or a show ([title]), those of the other sites (Trakt, Letterboxd, Rotten Tomatoes,
+/// Metacritic, MyAnimeList; MDBList, asked only now, on their own scales). Only the logo names the
+/// site, the number of votes is written alone (« – » when it isn't known); a press on a site opens
+/// the title's page there (not on a TV). [tmdbUrl]:
 /// the TMDb page of an episode. A sheet on a phone (above the tab bar), a window elsewhere (with
 /// « Fermer », focused for the remote).
 Future<void> showAllRatings(
@@ -141,13 +142,16 @@ class _AllRatings extends ConsumerWidget {
           style: VxText.body(14 * s, color: VxColors.textSecondary),
         ),
         SizedBox(height: 12 * s),
+        // No browser on a TV: no links, no column for their icon.
+        _RatingsTableHeader(scale: s, links: !DeviceInfo.isTv),
+        const Divider(height: 1, color: VxColors.line),
         for (final (i, site) in sites.indexed) ...[
           if (i > 0) const Divider(height: 1, color: VxColors.line),
           _RatingRow(
             site: site,
             rating: ratings[site] ?? found[site],
             scale: s,
-            // No browser on a TV.
+            links: !DeviceInfo.isTv,
             url: DeviceInfo.isTv ? null : _urlOf(site, ratings[site] ?? found[site]),
           ),
         ],
@@ -175,15 +179,71 @@ class _AllRatings extends ConsumerWidget {
   }
 }
 
-/// A site: its logo (the only thing naming it), its number of votes (« – » when it isn't known)
-/// and its rating on its own scale (« 8,8 / 10 », « 79 / 100 »), or « Pas de note » when it doesn't
-/// rate the title. With [url], a press opens the title's page on the site.
+/// The columns of « Notes »: the same widths in the header and in every row, so they line up.
+abstract final class _RatingsColumns {
+  /// The site's logo.
+  static double site(double s) => 104 * s;
+
+  /// The rating and its scale, on the right of the votes.
+  static double rating(double s) => 80 * s;
+
+  /// The icon of the link to the site.
+  static double link(double s) => 22 * s;
+
+  /// Between two columns.
+  static double gap(double s) => 10 * s;
+
+  /// On each side of a row (its focus ring).
+  static double inset(double s) => 6 * s;
+}
+
+/// The top of the table: « PLATEFORME », « VOTANTS », « NOTE ».
+class _RatingsTableHeader extends StatelessWidget {
+  const _RatingsTableHeader({required this.scale, required this.links});
+
+  final double scale;
+  final bool links;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = scale;
+    final style = VxText.body(
+      12 * s,
+      weight: FontWeight.w600,
+      color: VxColors.textMuted,
+    ).copyWith(letterSpacing: 0.6);
+    return ExcludeSemantics(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(_RatingsColumns.inset(s), 4 * s, _RatingsColumns.inset(s), 8 * s),
+        child: Row(
+          children: [
+            SizedBox(width: _RatingsColumns.site(s), child: Text('PLATEFORME', style: style)),
+            SizedBox(width: _RatingsColumns.gap(s)),
+            Expanded(child: Text('VOTANTS', style: style)),
+            SizedBox(width: _RatingsColumns.gap(s)),
+            SizedBox(
+              width: _RatingsColumns.rating(s),
+              child: Text('NOTE', textAlign: TextAlign.right, style: style),
+            ),
+            if (links) SizedBox(width: _RatingsColumns.link(s)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A site: its logo (the only thing naming it), its number of votes alone (« – » when it isn't
+/// known) and its rating on its own scale (« 8,8 / 10 », « 79 / 100 »), « – » when it doesn't rate
+/// the title. With [url], a press opens the title's page on the site. [links]: the table has a
+/// column for the links' icon.
 class _RatingRow extends ConsumerWidget {
-  const _RatingRow({required this.site, required this.rating, required this.scale, this.url});
+  const _RatingRow({required this.site, required this.rating, required this.scale, required this.links, this.url});
 
   final RatingSite site;
   final SiteRating? rating;
   final double scale;
+  final bool links;
   final String? url;
 
   Future<void> _open(BuildContext context, WidgetRef ref, String url) async {
@@ -198,7 +258,7 @@ class _RatingRow extends ConsumerWidget {
     final s = scale;
     final rating = this.rating;
     final url = this.url;
-    final votes = rating == null ? null : (rating.votes > 0 ? formatVotes(rating.votes) : '–');
+    final votes = rating == null || rating.votes <= 0 ? '–' : formatCount(rating.votes);
     final row = Semantics(
       container: true,
       label: rating == null
@@ -207,38 +267,55 @@ class _RatingRow extends ConsumerWidget {
                 '${rating.votes > 0 ? ', ${formatVotes(rating.votes)}' : ''}',
       excludeSemantics: true,
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 12 * s, horizontal: url == null ? 0 : 6 * s),
+        padding: EdgeInsets.symmetric(vertical: 12 * s, horizontal: _RatingsColumns.inset(s)),
         child: Row(
           children: [
             SizedBox(
-              width: 104 * s,
+              width: _RatingsColumns.site(s),
               child: Align(alignment: Alignment.centerLeft, child: RatingLogo(site, size: 20 * s)),
             ),
-            SizedBox(width: 12 * s),
+            SizedBox(width: _RatingsColumns.gap(s)),
             Expanded(
               child: Text(
-                rating == null ? 'Pas de note' : votes!,
+                votes,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: VxText.body(13 * s, color: VxColors.textSecondary),
+                style: VxText.body(14 * s, color: VxColors.textSecondary),
               ),
             ),
-            SizedBox(width: 12 * s),
-            if (rating == null)
-              Text('–', style: VxText.title(20 * s, color: VxColors.textSecondary))
-            else
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: site.format(rating.value), style: VxText.title(20 * s)),
-                    TextSpan(text: ' / ${site.scale}', style: VxText.body(13 * s, color: VxColors.textSecondary)),
-                  ],
-                ),
+            SizedBox(width: _RatingsColumns.gap(s)),
+            SizedBox(
+              width: _RatingsColumns.rating(s),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: rating == null
+                    ? Text('–', style: VxText.title(20 * s, color: VxColors.textSecondary))
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(text: site.format(rating.value), style: VxText.title(20 * s)),
+                              TextSpan(
+                                text: ' / ${site.scale}',
+                                style: VxText.body(13 * s, color: VxColors.textSecondary),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
               ),
-            if (url != null) ...[
-              SizedBox(width: 10 * s),
-              Icon(Icons.open_in_new_rounded, size: 16 * s, color: VxColors.textMuted),
-            ],
+            ),
+            if (links)
+              SizedBox(
+                width: _RatingsColumns.link(s),
+                child: url == null
+                    ? null
+                    : Align(
+                        alignment: Alignment.centerRight,
+                        child: Icon(Icons.open_in_new_rounded, size: 16 * s, color: VxColors.textMuted),
+                      ),
+              ),
           ],
         ),
       ),

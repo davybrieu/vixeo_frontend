@@ -33,7 +33,7 @@ import 'social_repository.dart';
 
 /// « Profil » (tab): the signed-in account's single profile (`ProfileView`). At the top right
 /// « Partager le profil », « Notifications » and « ⋮ » (a drop-down: « Modifier mon profil »,
-/// « Paramètres », « Comptes bloqués et masqués »,
+/// « Paramètres », « Comptes bloqués », « Comptes masqués »,
 /// « Se déconnecter »); then its avatar, name, @username, following, followers, bio
 /// and networks (changed in « Modifier mon profil »); then its figures (time watched, titles and
 /// episodes watched, reviews, « À voir ») and five tabs: « Activité », « Listes », « Avis »,
@@ -260,10 +260,11 @@ Future<void> _showMyMenu(BuildContext anchor, WidgetRef ref, int profileId) {
         'Paramètres',
         () => phone ? anchor.push('/settings') : anchor.go('/settings'),
       ),
+      vxMenuItem(Icons.block_rounded, 'Comptes bloqués', () => anchor.push(HiddenAccountsScreen.blockedLocation)),
       vxMenuItem(
-        Icons.block_rounded,
-        'Comptes bloqués et masqués',
-        () => anchor.push(HiddenAccountsScreen.location),
+        Icons.visibility_off_outlined,
+        'Comptes masqués',
+        () => anchor.push(HiddenAccountsScreen.mutedLocation),
       ),
       vxMenuItem(
         Icons.logout_rounded,

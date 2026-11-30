@@ -19,6 +19,7 @@ import '../auth/session.dart';
 import '../network/actions.dart' show report;
 import '../network/network.dart' show ReportSubject;
 import '../social/profile_view.dart' show AccountTile;
+import 'message_info.dart';
 import 'messages.dart';
 import 'widgets.dart';
 
@@ -26,7 +27,9 @@ import 'widgets.dart';
 /// the top (the older ones load when scrolling up), a box to write and to send a photo or a video.
 /// A request received is answered first (« Accepter » / « Refuser »). Read again when the API says
 /// it changed (Reverb) and marked read as it is shown. A press on a photo opens it; a long press
-/// (or the menu key) on a message: « Copier le texte », « Supprimer pour tout le monde » (mine).
+/// (or the menu key) on a message: « Infos » (mine: when it was delivered and read,
+/// [showMessageInfo]), « Copier le texte », « Supprimer pour tout le monde » (mine), « Signaler le
+/// message » (another member's).
 class ConversationScreen extends ConsumerStatefulWidget {
   const ConversationScreen({super.key, required this.id});
 
@@ -142,6 +145,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       context,
       title: 'Message',
       options: [
+        // Mine: when it was delivered and read (by each member of a group).
+        if (mine) ('info', 'Infos'),
         if (message.body.trim().isNotEmpty) ('copy', 'Copier le texte'),
         if (mine) ('delete', 'Supprimer pour tout le monde'),
         // Another member's message: to the moderation (docs/moderation.md).
@@ -151,6 +156,13 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     );
     if (!mounted) return;
     switch (choice) {
+      case ('info',):
+        await showMessageInfo(
+          context,
+          conversation: widget.id,
+          message: message,
+          group: ref.read(conversationProvider(widget.id)).value?.page.isGroup ?? false,
+        );
       case ('copy',):
         await Clipboard.setData(ClipboardData(text: message.body));
         if (mounted) showVxSnack(context, 'Texte copié');

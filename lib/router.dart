@@ -219,7 +219,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             redirect: (context, state) => socialOnly(context, state) ?? (idOf(state) == null ? '/home' : null),
             builder: (_, state) => ListEditorScreen(id: idOf(state)!),
           ),
-          GoRoute(path: HiddenAccountsScreen.location, redirect: socialOnly, builder: (_, _) => const HiddenAccountsScreen()),
+          GoRoute(
+            path: HiddenAccountsScreen.blockedLocation,
+            redirect: socialOnly,
+            builder: (_, _) => const HiddenAccountsScreen(blocked: true),
+          ),
+          GoRoute(
+            path: HiddenAccountsScreen.mutedLocation,
+            redirect: socialOnly,
+            builder: (_, _) => const HiddenAccountsScreen(blocked: false),
+          ),
           // My lists and my year (the « Listes » and « Vus » tabs of my page).
           GoRoute(path: '/profile/lists', redirect: socialOnly, builder: (_, _) => const ProfileListsScreen()),
           GoRoute(

@@ -203,6 +203,10 @@ String messageDay(DateTime at, DateTime now) {
   return '${day[0].toUpperCase()}${day.substring(1)}';
 }
 
+/// « Aujourd’hui à 14:05 », « Hier à 09:12 », « Lundi 24 novembre à 18:40 »: when a message was
+/// sent, delivered or read (« Infos » of a message).
+String receiptTime(DateTime at, DateTime now) => '${messageDay(at, now)} à ${hourMinute(at)}';
+
 /// « 12 Mo », « 850 Ko »: the size of an attachment.
 String fileSize(int bytes) {
   const mega = 1024 * 1024;
