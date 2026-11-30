@@ -661,7 +661,9 @@ lib/
     remplace aussi le lecteur, par la page de note (retour : la fiche).
   - **Premier lancement** (`OnboardingScreen`, `/welcome`, ouvert après l'authentification quand
     `onboarded` est faux ; pas sur TV) : noter des titres connus, puis des comptes à suivre ;
-    « Passer » à tout moment (`PUT /profiles/{id}` `onboarded: true`).
+    « Passer » à tout moment (`PUT /profiles/{id}` `onboarded: true`). Un nouveau compte a
+    `onboarded` faux (l'API ne le marque pas fait à l'inscription) : la page revient à chaque
+    lancement tant qu'elle n'est ni finie ni passée (confirmé par le développeur, 30/11/2026).
   - **Signaler, bloquer, masquer** partout (profil, avis, liste, commentaire, message : `report`,
     raisons de `GET /social/report-reasons`) ; « ⋮ » de la page « Profil » → **« Comptes bloqués et
     masqués »** (`HiddenAccountsScreen`, `/profile/hidden-accounts` ; plus dans « Paramètres », demande

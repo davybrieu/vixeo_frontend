@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Adds the licences of what is bundled without being a package (fonts, crypto-js, the Lucide
-/// popcorn icon) to the "Licences" page (`showLicensePage`), next to the packages' ones that
-/// Flutter collects itself.
+/// Adds the licences of what is bundled without being a package (the fonts, the Lucide popcorn
+/// icon) to the "Licences" page (« Paramètres » → « À propos », `showLicensePage`), next to the
+/// packages' ones that Flutter collects itself.
 void registerBundledLicenses() {
   LicenseRegistry.addLicense(() async* {
     for (final family in const ['Sora', 'Inter']) {
