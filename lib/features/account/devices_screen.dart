@@ -14,7 +14,7 @@ import 'info_page.dart';
 
 final devicesProvider = FutureProvider.autoDispose<List<Device>>((ref) => ref.read(authRepositoryProvider).devices());
 
-/// "Appareils connectés" (`/profil/appareils`): every device signed in to the account, and a way
+/// "Appareils connectés" (`/profile/devices`): every device signed in to the account, and a way
 /// to sign one out (a lost phone, an old TV…).
 class DevicesScreen extends ConsumerWidget {
   const DevicesScreen({super.key});
@@ -50,7 +50,7 @@ class DevicesScreen extends ConsumerWidget {
 
     return InfoPage(
       title: 'Appareils connectés',
-      fallback: '/profil',
+      fallback: '/profile',
       children: [
         const InfoIntro(
           'Chaque appareil reste connecté 180 jours. Déconnectez ceux que vous n’utilisez plus ou que vous ne '

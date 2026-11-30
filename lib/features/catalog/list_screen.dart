@@ -25,7 +25,7 @@ class TitleListScreen extends ConsumerWidget {
   final String? title;
 
   static String location(MediaType type, String list, String title) =>
-      '/liste/${type.name}/$list?titre=${Uri.encodeQueryComponent(title)}';
+      '/browse/${type.name}/$list?title=${Uri.encodeQueryComponent(title)}';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,7 +44,7 @@ class RecommendationsScreen extends StatelessWidget {
   final MediaType type;
   final int id;
 
-  static String location(MediaType type, int id) => '/titre/${type.name}/$id/recommandations';
+  static String location(MediaType type, int id) => '/title/${type.name}/$id/recommendations';
 
   @override
   Widget build(BuildContext context) => _SeeAllPage(
@@ -61,7 +61,7 @@ class PersonTitlesScreen extends StatelessWidget {
   final PersonCreditsType sort;
 
   static String location(int id, PersonCreditsType sort) =>
-      '/personne/$id/${sort == PersonCreditsType.movie ? 'films' : 'series'}';
+      '/person/$id/${sort == PersonCreditsType.movie ? 'movies' : 'shows'}';
 
   @override
   Widget build(BuildContext context) => _SeeAllPage(
@@ -81,12 +81,12 @@ class CreditsScreen extends ConsumerWidget {
   final MediaType type;
   final int id;
 
-  /// « Équipe technique » (`/titre/:type/:id/equipe`), else « Distribution »
-  /// (`/titre/:type/:id/distribution`).
+  /// « Équipe technique » (`/title/:type/:id/crew`), else « Distribution »
+  /// (`/title/:type/:id/cast`).
   final bool crew;
 
   static String location(MediaType type, int id, {bool crew = false}) =>
-      '/titre/${type.name}/$id/${crew ? 'equipe' : 'distribution'}';
+      '/title/${type.name}/$id/${crew ? 'crew' : 'cast'}';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

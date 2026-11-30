@@ -13,7 +13,7 @@ import 'description_screen.dart';
 import 'models.dart';
 import 'widgets.dart';
 
-String personPath(int id) => '/personne/$id';
+String personPath(int id) => '/person/$id';
 
 /// Actor / director page: photo, biography, best-known titles and filmography.
 class PersonScreen extends ConsumerWidget {

@@ -134,8 +134,8 @@ class ProfileScreen extends ConsumerWidget {
         bio: profile.bio ?? social?.bio,
         followers: social?.followersCount,
         following: social?.followingCount,
-        onFollowers: () => context.push('/profil/social/abonnes'),
-        onFollowing: () => context.push('/profil/social/abonnements'),
+        onFollowers: () => context.push('/profile/social/followers'),
+        onFollowing: () => context.push('/profile/social/following'),
       ),
       stats: ProfileStats(
         stats: _stats(
@@ -179,7 +179,7 @@ class ProfileScreen extends ConsumerWidget {
               reviews: reviews,
               mine: true,
               emptyMessage: 'Notez un film, une série ou un épisode depuis sa fiche : votre avis apparaîtra ici.',
-              onSeeAll: () => context.push('/avis'),
+              onSeeAll: () => context.push('/reviews'),
               count: reviewsPage.value?.totalResults,
             ),
           ],
@@ -195,7 +195,7 @@ class ProfileScreen extends ConsumerWidget {
               emptyTitle: 'Aucun J’aime',
               emptyMessage:
                   'Aimez des films et des séries avec le cœur de leur fiche : ils apparaîtront ici.',
-              onSeeAll: () => context.push('/profil/social/aimes'),
+              onSeeAll: () => context.push('/profile/social/liked'),
               count: library.value?.liked.length,
             ),
           ],
@@ -212,7 +212,7 @@ class ProfileScreen extends ConsumerWidget {
                     icon: Icons.insights_rounded,
                     kind: VxButtonKind.secondary,
                     dense: true,
-                    onPressed: () => context.push(profileSectionLocation(null, 'bilan')),
+                    onPressed: () => context.push(profileSectionLocation(null, 'year-review')),
                   ),
                 ),
               ),
@@ -223,7 +223,7 @@ class ProfileScreen extends ConsumerWidget {
               emptyIcon: Icons.visibility_outlined,
               emptyTitle: 'Aucun titre vu',
               emptyMessage: 'Les films et les séries que vous marquez comme vus, ou que vous notez, apparaîtront ici.',
-              onSeeAll: () => context.push('/profil/social/vus'),
+              onSeeAll: () => context.push('/profile/social/watched'),
               count: library.value?.watched.length,
             ),
           ],
@@ -261,7 +261,7 @@ Future<void> _showMyMenu(BuildContext anchor, WidgetRef ref, int profileId) {
       vxMenuItem(
         Icons.settings_outlined,
         'Paramètres',
-        () => phone ? anchor.push('/parametres') : anchor.go('/parametres'),
+        () => phone ? anchor.push('/settings') : anchor.go('/settings'),
       ),
       vxMenuItem(
         Icons.block_rounded,
@@ -278,7 +278,7 @@ Future<void> _showMyMenu(BuildContext anchor, WidgetRef ref, int profileId) {
   );
 }
 
-/// A member's page (`/membre/:username`): the same page as mine (`ProfileView`), with the same
+/// A member's page (`/member/:username`): the same page as mine (`ProfileView`), with the same
 /// tabs (« Activité », « Listes », « Avis », « Aimés », « Vus »), « Suivre » and, at the top right,
 /// « Partager le profil » and « ⋮ ». My own page opened from a list has no button in its header.
 class PublicProfileScreen extends ConsumerWidget {
@@ -288,7 +288,7 @@ class PublicProfileScreen extends ConsumerWidget {
 
   /// Where a member's titles, reviews or accounts open: `a-voir`, `aimes`, `vus`, `personnes`,
   /// `avis`, `abonnes`, `abonnements`.
-  String _section(String section) => '/membre/${Uri.encodeComponent(username)}/$section';
+  String _section(String section) => '/member/${Uri.encodeComponent(username)}/$section';
 
   /// Opens the conversation with the member (a request when there was none).
   Future<void> _write(BuildContext context, WidgetRef ref, String username) async {
@@ -319,7 +319,7 @@ class PublicProfileScreen extends ConsumerWidget {
                   action: VxButton(
                     label: 'Retour',
                     autofocus: true,
-                    onPressed: () => context.canPop() ? context.pop() : context.go('/accueil'),
+                    onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
                   ),
                 )
               : const Center(child: CircularProgressIndicator()),
@@ -389,8 +389,8 @@ class PublicProfileScreen extends ConsumerWidget {
           bio: social.bio,
           followers: social.followersCount,
           following: social.followingCount,
-          onFollowers: canView ? () => context.push(_section('abonnes')) : null,
-          onFollowing: canView ? () => context.push(_section('abonnements')) : null,
+          onFollowers: canView ? () => context.push(_section('followers')) : null,
+          onFollowing: canView ? () => context.push(_section('following')) : null,
           action: social.isSelf ? null : _FollowButton(profile: social),
         ),
         stats: ProfileStats(
@@ -451,7 +451,7 @@ class PublicProfileScreen extends ConsumerWidget {
             reviews: reviews,
             mine: false,
             emptyMessage: 'Ses notes et ses commentaires apparaîtront ici.',
-            onSeeAll: () => context.push(_section('avis')),
+            onSeeAll: () => context.push(_section('reviews')),
             count: reviewsPage.value?.totalResults,
           ),
         ],
@@ -466,7 +466,7 @@ class PublicProfileScreen extends ConsumerWidget {
             emptyIcon: Icons.favorite_border_rounded,
             emptyTitle: 'Aucun J’aime',
             emptyMessage: 'Les films et les séries qu’il aime apparaîtront ici.',
-            onSeeAll: () => context.push(_section('aimes')),
+            onSeeAll: () => context.push(_section('liked')),
             count: likedPage.value?.totalResults,
           ),
         ],
@@ -483,7 +483,7 @@ class PublicProfileScreen extends ConsumerWidget {
                   icon: Icons.insights_rounded,
                   kind: VxButtonKind.secondary,
                   dense: true,
-                  onPressed: () => context.push(profileSectionLocation(username, 'bilan')),
+                  onPressed: () => context.push(profileSectionLocation(username, 'year-review')),
                 ),
               ),
             ),
@@ -494,7 +494,7 @@ class PublicProfileScreen extends ConsumerWidget {
             emptyIcon: Icons.visibility_outlined,
             emptyTitle: 'Aucun titre vu',
             emptyMessage: 'Les films et les séries qu’il a vus apparaîtront ici.',
-            onSeeAll: () => context.push(_section('vus')),
+            onSeeAll: () => context.push(_section('watched')),
             count: watchedPage.value?.totalResults,
           ),
         ],
@@ -627,7 +627,7 @@ class _FollowButtonState extends ConsumerState<_FollowButton> {
         dense: true,
         autofocus: true,
         onPressed: () => context.go(
-          '/connexion?redirect=${Uri.encodeComponent(AccountTile.location(widget.profile.username))}',
+          '/sign-in?redirect=${Uri.encodeComponent(AccountTile.location(widget.profile.username))}',
         ),
       );
     }
@@ -641,8 +641,8 @@ class _FollowButtonState extends ConsumerState<_FollowButton> {
 }
 
 /// The whole « À voir », J'aime, titles watched, reviews, followers or followed
-/// profiles of a member (`/membre/:username/a-voir`…) or of the active profile
-/// (`/profil/social/aimes`…; mine « À voir » is `/listes/a-voir`, my reviews `/avis`). The titles
+/// profiles of a member (`/member/:username/watchlist`…) or of the active profile
+/// (`/profile/social/liked`…; mine « À voir » is `/lists/watchlist`, my reviews `/reviews`). The titles
 /// and the reviews are the pages of « À voir » and « Mes avis » (`MyListScreen`, `ReviewsScreen`:
 /// search, filters, order); followers and followed profiles: back button, title and the members
 /// (`AccountTile`). Another section: « Page
@@ -664,12 +664,12 @@ class SocialCollectionScreen extends ConsumerWidget {
     final handle = username ?? active?.username;
     final mine = handle == null || handle == active?.username;
     final kind = switch (section) {
-      'avis' when !mine => _Kind.reviews,
-      'a-voir' when !mine => _Kind.toWatch,
-      'aimes' => _Kind.liked,
-      'vus' => _Kind.watched,
-      'abonnes' => _Kind.followers,
-      'abonnements' => _Kind.following,
+      'reviews' when !mine => _Kind.reviews,
+      'watchlist' when !mine => _Kind.toWatch,
+      'liked' => _Kind.liked,
+      'watched' => _Kind.watched,
+      'followers' => _Kind.followers,
+      'following' => _Kind.following,
       _ => null,
     };
     switch (kind) {

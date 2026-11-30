@@ -140,7 +140,7 @@ Future<void> showListMenu(BuildContext context, WidgetRef ref, SocialList list) 
     if (!DeviceInfo.isTv && (list.items?.isNotEmpty ?? list.itemsCount > 0))
       sheetAction(Icons.image_outlined, 'Partager en image', () => openStory(context, StoryContent.list(list))),
     if (list.isMine) ...[
-      sheetAction(Icons.edit_outlined, 'Modifier la liste', () => context.push('/listes/${list.id}/modifier')),
+      sheetAction(Icons.edit_outlined, 'Modifier la liste', () => context.push('/lists/${list.id}/edit')),
       sheetAction(Icons.delete_outline_rounded, 'Supprimer la liste', () => deleteList(context, ref, list), danger: true),
     ] else
       sheetAction(Icons.flag_outlined, 'Signaler la liste', () => report(context, ref, ReportSubject.list, list.id), danger: true),
@@ -164,8 +164,8 @@ Future<void> deleteList(BuildContext context, WidgetRef ref, SocialList list) as
     ref.invalidate(memberListsProvider);
     ref.invalidate(feedProvider);
     showVxSnackOn(messenger, 'Liste supprimée', icon: Icons.delete_outline_rounded);
-    if (context.mounted && GoRouterState.of(context).uri.path.startsWith('/listes/${list.id}')) {
-      context.canPop() ? context.pop() : context.go('/profil');
+    if (context.mounted && GoRouterState.of(context).uri.path.startsWith('/lists/${list.id}')) {
+      context.canPop() ? context.pop() : context.go('/profile');
     }
   } on ApiException catch (e) {
     showVxSnackOn(messenger, e.message, icon: Icons.error_outline_rounded);
@@ -491,8 +491,8 @@ class _AddToListSheetState extends ConsumerState<_AddToListSheet> {
 
 /// Where a new list opens: a template's title, a title already in it.
 String newListLocation({String? title, String? item}) {
-  final query = {'titre': ?title, 'item': ?item};
-  return Uri(path: '/listes/nouvelle', queryParameters: query.isEmpty ? null : query).toString();
+  final query = {'title': ?title, 'item': ?item};
+  return Uri(path: '/lists/new', queryParameters: query.isEmpty ? null : query).toString();
 }
 
 /// « Envoyer à un ami »: a conversation or a member, then the card is sent in the messaging.

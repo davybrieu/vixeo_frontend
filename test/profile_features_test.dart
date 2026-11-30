@@ -237,7 +237,7 @@ void main() {
 
     // A phone held sideways: everything is visible, with smaller icons than the usual 52.
     tester.view.physicalSize = const Size(700, 440);
-    await tester.pumpWidget(app(const AppShell(location: '/recherche', child: SizedBox()), liveTv: true));
+    await tester.pumpWidget(app(const AppShell(location: '/search', child: SizedBox()), liveTv: true));
     await tester.pump();
     expect(tester.takeException(), isNull);
     for (final label in labels) {
@@ -261,7 +261,7 @@ void main() {
     addTearDown(tester.view.reset);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 800);
-    await tester.pumpWidget(app(const AppShell(location: '/recherche', child: SizedBox())));
+    await tester.pumpWidget(app(const AppShell(location: '/search', child: SizedBox())));
     await tester.pump();
 
     expect(find.byTooltip('Chaînes TV'), findsNothing);

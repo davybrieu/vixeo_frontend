@@ -93,14 +93,14 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       icon: Icons.person_outline_rounded,
                       title: 'Compte',
                       subtitle: 'Adresse e-mail, mot de passe et vos données.',
-                      onPressed: () => context.push('/profil/compte'),
+                      onPressed: () => context.push('/profile/account'),
                     ),
                     _SettingsTile(
                       scale: s,
                       icon: Icons.devices_rounded,
                       title: 'Appareils',
                       subtitle: 'Voir et déconnecter les appareils liés à ce compte.',
-                      onPressed: () => context.push('/profil/appareils'),
+                      onPressed: () => context.push('/profile/devices'),
                     ),
                     if (!DeviceInfo.isTv)
                       _SettingsTile(
@@ -122,7 +122,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       icon: Icons.tune_rounded,
                       title: 'Paramètres',
                       subtitle: 'No spoil, langues, lecture automatique, note à la fin.',
-                      onPressed: () => context.push('/profil/parametres'),
+                      onPressed: () => context.push('/profile/preferences'),
                     ),
                     // The home rows: their order, shown or hidden (developer's request,
                     // 30/11/2026: here, no button on the home page any more).

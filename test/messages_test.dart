@@ -120,7 +120,7 @@ Future<_FakeMessages> _pump(WidgetTester tester, Widget home, {ConversationPage?
     routes: [
       GoRoute(path: '/', builder: (_, _) => Scaffold(body: home)),
       GoRoute(path: '/messages/:id', builder: (_, state) => other('Conversation ${state.pathParameters['id']}')),
-      GoRoute(path: '/membre/:username', builder: (_, state) => other('Membre ${state.pathParameters['username']}')),
+      GoRoute(path: '/member/:username', builder: (_, state) => other('Membre ${state.pathParameters['username']}')),
     ],
   );
   addTearDown(router.dispose);

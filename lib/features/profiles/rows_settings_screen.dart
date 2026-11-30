@@ -21,8 +21,8 @@ class RowsSettingsScreen extends ConsumerWidget {
 
   final RowsPage page;
 
-  static const homeLocation = '/profil/rangees/accueil';
-  static const channelsLocation = '/profil/rangees/chaines-tv';
+  static const homeLocation = '/profile/rows/home';
+  static const channelsLocation = '/profile/rows/tv-channels';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,7 +46,7 @@ class RowsSettingsScreen extends ConsumerWidget {
 
     return InfoPage(
       title: home ? 'Rangées de l’accueil' : 'Catégories des chaînes TV',
-      fallback: '/profil',
+      fallback: '/profile',
       children: [
         InfoIntro(
           home

@@ -16,7 +16,7 @@ import '../social/profile_view.dart' show AccountTile;
 import 'messages.dart';
 import 'widgets.dart';
 
-/// « Nouveau groupe » (`/messages/nouveau-groupe`): its name and its members, found by their
+/// « Nouveau groupe » (`/messages/new-group`): its name and its members, found by their
 /// @username; the profile creating it runs it. Then its conversation opens (in place of this page).
 class NewGroupScreen extends ConsumerStatefulWidget {
   const NewGroupScreen({super.key});
@@ -114,7 +114,7 @@ class _NewGroupScreenState extends ConsumerState<NewGroupScreen> {
   }
 }
 
-/// « Gérer le groupe » (`/messages/:id/groupe`): its name and its members; its admins rename it, add
+/// « Gérer le groupe » (`/messages/:id/group`): its name and its members; its admins rename it, add
 /// and remove members and hand it over; anyone leaves it.
 class GroupSettingsScreen extends ConsumerStatefulWidget {
   const GroupSettingsScreen({super.key, required this.id});

@@ -34,7 +34,7 @@ class TitleShortcuts extends ConsumerWidget {
   const TitleShortcuts({super.key, required this.title});
   final TitleDetails title;
 
-  String _location(String section) => '/titre/${title.type.name}/${title.id}/$section?titre=${Uri.encodeComponent(title.title)}';
+  String _location(String section) => '/title/${title.type.name}/${title.id}/$section?title=${Uri.encodeComponent(title.title)}';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -73,7 +73,7 @@ class TitleShortcuts extends ConsumerWidget {
             preview: providers.isLoading
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                 : _ProviderIcons(items: providerList),
-            onTap: () => context.push(_location('ou-regarder'))),
+            onTap: () => context.push(_location('where-to-watch'))),
           // The video itself, no page nor window before it.
           if (trailer != null)
             _ShortcutRow(label: 'Voir la bande-annonce',
@@ -97,7 +97,7 @@ class TitleShortcuts extends ConsumerWidget {
                     initial: ProfileHeader.initialOf(friend.profile.name),
                     size: layout.size(28, tv: 40), radius: layout.size(14, tv: 20))),
             ]),
-            onTap: () => context.push(_location('vus'))),
+            onTap: () => context.push(_location('watched-by'))),
         ]),
       ),
     );

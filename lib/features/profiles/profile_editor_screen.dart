@@ -36,9 +36,9 @@ class ProfileEditorScreen extends ConsumerStatefulWidget {
   final bool onboarding;
   final String? registrationTicket;
 
-  static String registrationLocation(String ticket) => '/inscription/profil?ticket=${Uri.encodeComponent(ticket)}';
+  static String registrationLocation(String ticket) => '/sign-up/profile?ticket=${Uri.encodeComponent(ticket)}';
 
-  static String editLocation(int id) => '/profils/modifier/$id';
+  static String editLocation(int id) => '/profiles/edit/$id';
 
   @override
   ConsumerState<ProfileEditorScreen> createState() => _ProfileEditorScreenState();
@@ -192,7 +192,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
         );
         await ref.read(sessionProvider.notifier).signInWithToken(created.token, created.user);
         if (!mounted) return;
-        context.go('/bienvenue');
+        context.go('/welcome');
         return;
       }
       final page = _pageFields(profile);
@@ -226,7 +226,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
       if (!mounted) return;
       showVxSnack(context, widget.onboarding ? 'Profil créé' : 'Modifications enregistrées', icon: Icons.check_circle_outline_rounded);
       if (widget.onboarding) {
-        context.go('/bienvenue');
+        context.go('/welcome');
       } else {
         context.pop(true);
       }
@@ -270,7 +270,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
     if (profile == null) {
       return InfoPage(
         title: title,
-        fallback: '/profil',
+        fallback: '/profile',
         children: [
           if (profiles.isLoading)
             const Center(child: CircularProgressIndicator())
@@ -286,7 +286,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
 
     return InfoPage(
       title: title,
-      fallback: '/profil',
+      fallback: '/profile',
       children: [
         VxCard(
           child: Column(

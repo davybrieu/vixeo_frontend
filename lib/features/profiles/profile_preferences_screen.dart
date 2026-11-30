@@ -16,13 +16,13 @@ import 'settings_rows.dart';
 class ProfilePreferencesScreen extends ConsumerWidget {
   const ProfilePreferencesScreen({super.key, this.setting});
 
-  static const location = '/profil/parametres';
+  static const location = '/profile/preferences';
 
   /// « Désactiver dans les paramètres » of the rating proposed after watching: this page, with
   /// the focus on « Proposer de noter à la fin ».
-  static const rateAfterWatchingLocation = '$location?reglage=noter';
+  static const rateAfterWatchingLocation = '$location?setting=rate';
 
-  /// The setting to put forward (`?reglage=noter`): it has the focus on arrival.
+  /// The setting to put forward (`?setting=rate`): it has the focus on arrival.
   final String? setting;
 
   @override
@@ -73,7 +73,7 @@ class ProfilePreferencesScreen extends ConsumerWidget {
 
     return InfoPage(
       title: 'Paramètres',
-      fallback: '/profil',
+      fallback: '/profile',
       children: [
         const InfoIntro(
           'Personnalisez l’affichage et la lecture de votre profil. Ces préférences sont synchronisées entre vos appareils.',
@@ -84,7 +84,7 @@ class ProfilePreferencesScreen extends ConsumerWidget {
           children: [
             SettingsSwitchRow(
               label: 'Activer No spoil',
-              autofocus: setting != 'noter',
+              autofocus: setting != 'rate',
               detail: 'Masquer les informations et images des épisodes avant leur sélection.',
               value: noSpoiler,
               onChanged: (value) => saveProfile(
@@ -122,7 +122,7 @@ class ProfilePreferencesScreen extends ConsumerWidget {
               label: 'Proposer de noter à la fin',
               detail: 'À la fin d’un film ou d’un épisode, Vixeo propose de le noter et d’écrire un avis.',
               value: profile.rateAfterWatching,
-              autofocus: setting == 'noter',
+              autofocus: setting == 'rate',
               onChanged: (value) => saveProfile(
                 context,
                 {'rate_after_watching': value},

@@ -18,7 +18,7 @@ import '../ratings/rating_view.dart';
 import 'models.dart';
 import 'person_screen.dart';
 
-String titlePath(MediaType type, int id) => '/titre/${type.name}/$id';
+String titlePath(MediaType type, int id) => '/title/${type.name}/$id';
 
 /// Title card: the vertical poster (2:3; the only format since 25/11/2026, developer's request:
 /// the poster already shows the title, no logo to load). On phones, under the image: the name on one line, then the year on the left and the

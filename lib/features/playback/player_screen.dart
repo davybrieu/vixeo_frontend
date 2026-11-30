@@ -570,7 +570,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/accueil');
+      context.go('/home');
     }
   }
 
@@ -821,7 +821,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   }
 
   void _goToEpisode(int season, int episode) {
-    context.go('/lecture/tv/${widget.id}?saison=$season&episode=$episode');
+    context.go('/play/tv/${widget.id}?season=$season&episode=$episode');
   }
 
   String _format(Duration d) {

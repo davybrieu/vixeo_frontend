@@ -20,10 +20,10 @@ import '../tv/channel_screen.dart';
 import 'library.dart';
 
 /// The titles a profile keeps: « À voir » (the default, « Ma liste » until 23/11/2026: the synced
-/// favorites, first among the lists, `/listes/a-voir`), « J'aime » ❤ or « Vus » ([collection]),
+/// favorites, first among the lists, `/lists/watchlist`), « J'aime » ❤ or « Vus » ([collection]),
 /// with the search field, the filters (type, genre, years) and the order of the search page, plus
 /// « Note » and « Mieux notés » on the rating each card shows (IMDb's, else TMDb's), applied here.
-/// With [username], another member's (their profile page, `/membre/:username/a-voir`…), the same
+/// With [username], another member's (their profile page, `/member/:username/watchlist`…), the same
 /// page without the channels. Only my « À voir » has the channels.
 class MyListScreen extends ConsumerStatefulWidget {
   const MyListScreen({super.key, this.username, this.collection = TitleCollection.toWatch});

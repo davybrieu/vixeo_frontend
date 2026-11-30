@@ -177,7 +177,7 @@ final titleCommentsRepositoryProvider = Provider<TitleCommentsRepository>(
   (ref) => TitleCommentsRepository(ref.read(apiClientProvider)),
 );
 
-/// The comment opened by `/commentaires/:id`, with what it answers.
+/// The comment opened by `/comments/:id`, with what it answers.
 final titleCommentThreadProvider = FutureProvider.autoDispose.family<TitleCommentThread, int>((ref, id) {
   // Another profile signed in: asked again.
   ref.watch(sessionProvider.select((s) => s.profile?.id));

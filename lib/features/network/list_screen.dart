@@ -16,7 +16,7 @@ import 'share_image.dart';
 import 'title_picker.dart';
 import 'widgets.dart';
 
-/// A list (`/listes/:id`, vixeo_backend/docs/social.md): its title, its author, its description,
+/// A list (`/lists/:id`, vixeo_backend/docs/social.md): its title, its author, its description,
 /// its titles in the order its author chose (numbered: a « Top 10 » is a list like the others),
 /// « J'aime », then its comments. Mine: « Modifier » (title, description, order).
 class ListDetailsScreen extends ConsumerStatefulWidget {
@@ -113,7 +113,7 @@ class _ListDetailsScreenState extends ConsumerState<ListDetailsScreen> {
   }
 }
 
-/// « Nouvelle liste » or « Modifier la liste » (`/listes/nouvelle`, `/listes/:id/modifier`): title
+/// « Nouvelle liste » or « Modifier la liste » (`/lists/new`, `/lists/:id/edit`): title
 /// (or a ready-made one: « Top 10 de 2026 »…), description, and the titles in order, the first one
 /// numbered 1 (« monter », « descendre », « retirer » buttons rather than drag and drop: they work
 /// with a remote). [item] (`movie:550`): a title to start with (« Ajouter à une liste » →
@@ -125,9 +125,9 @@ class ListEditorScreen extends ConsumerStatefulWidget {
   final String? title;
   final String? item;
 
-  static const newLocation = '/listes/nouvelle';
+  static const newLocation = '/lists/new';
 
-  static String editLocation(int id) => '/listes/$id/modifier';
+  static String editLocation(int id) => '/lists/$id/edit';
 
   @override
   ConsumerState<ListEditorScreen> createState() => _ListEditorScreenState();

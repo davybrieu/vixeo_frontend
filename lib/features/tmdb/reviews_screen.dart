@@ -33,8 +33,8 @@ enum ReviewSort {
   final String label;
 }
 
-/// "Mes avis" (`/avis`, opened from the profile page): the profile's ratings and comments. With [username], « Ses avis »: another member's reviews (their profile page,
-/// `/membre/:username/reviews`), read only. A search field (title, episode, comment) and, as on the
+/// "Mes avis" (`/reviews`, opened from the profile page): the profile's ratings and comments. With [username], « Ses avis »: another member's reviews (their profile page,
+/// `/member/:username/reviews`), read only. A search field (title, episode, comment) and, as on the
 /// search page, filters (Tout by default, Films, Séries, Épisodes, years, rating) and an order (the
 /// most recent first by default). Each of my reviews opens « Mon avis » (`ReviewScreen`), where it
 /// is changed or removed: no button on the list; a member's opens the title.

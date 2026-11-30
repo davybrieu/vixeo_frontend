@@ -24,10 +24,10 @@ import 'widgets.dart';
 // The parts of a profile page that belong to the social network (vixeo_backend/docs/social.md):
 // the « Activité » and « Listes » tabs.
 
-/// Where a profile's lists and year open: mine under `/profil`, a member's under
-/// `/membre/:username`.
+/// Where a profile's lists and year open: mine under `/profile`, a member's under
+/// `/member/:username`.
 String profileSectionLocation(String? username, String section, {Map<String, String>? query}) => Uri(
-  path: username == null ? '/profil/$section' : '/membre/${Uri.encodeComponent(username)}/$section',
+  path: username == null ? '/profile/$section' : '/member/${Uri.encodeComponent(username)}/$section',
   queryParameters: query,
 ).toString();
 
@@ -49,9 +49,9 @@ class WatchlistCard extends ConsumerWidget {
 
   static const name = 'À voir';
 
-  static const location = '/listes/a-voir';
+  static const location = '/lists/watchlist';
 
-  static String memberLocation(String username) => '/membre/${Uri.encodeComponent(username)}/a-voir';
+  static String memberLocation(String username) => '/member/${Uri.encodeComponent(username)}/watchlist';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -144,7 +144,7 @@ class ProfileListsSection extends ConsumerWidget {
         SectionHeader(
           title,
           onSeeAll: (value?.length ?? 0) > shown || (page?.hasMore ?? false)
-              ? () => context.push(profileSectionLocation(mine ? null : username, 'listes'))
+              ? () => context.push(profileSectionLocation(mine ? null : username, 'lists'))
               : null,
           count: page?.totalResults,
         ),

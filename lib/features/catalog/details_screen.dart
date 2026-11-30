@@ -61,8 +61,8 @@ class DetailsScreen extends ConsumerWidget {
 
 void _play(BuildContext context, TitleDetails title, {int? season, int? episode}) {
   final type = title.type == MediaType.movie ? 'movie' : 'tv';
-  final path = '/lecture/$type/${title.id}';
-  final query = (season != null && episode != null) ? '?saison=$season&episode=$episode' : '';
+  final path = '/play/$type/${title.id}';
+  final query = (season != null && episode != null) ? '?season=$season&episode=$episode' : '';
   context.push('$path$query');
 }
 
@@ -85,7 +85,7 @@ class _BackButton extends StatelessWidget {
       child: VxFocusable(
         borderRadius: 22,
         semanticLabel: 'Retour',
-        onPressed: () => context.canPop() ? context.pop() : context.go('/accueil'),
+        onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
         child: Container(
           width: 44,
           height: 44,
@@ -1114,7 +1114,7 @@ class _LargeBack extends StatelessWidget {
     return VxFocusable(
       borderRadius: layout.tv(24),
       semanticLabel: 'Retour',
-      onPressed: () => context.canPop() ? context.pop() : context.go('/accueil'),
+      onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
       child: Container(
         height: heightOf(layout),
         padding: EdgeInsets.symmetric(horizontal: layout.tv(18)),

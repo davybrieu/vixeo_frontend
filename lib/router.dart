@@ -69,14 +69,14 @@ final routerProvider = Provider<GoRouter>((ref) {
   Page<void> tab(GoRouterState state, Widget child) => MaterialPage<void>(key: state.pageKey, child: child);
   Widget guarded(String location, Widget child) => BackNavigationGuard(location: location, child: child);
   // Live TV is hidden for now (core/features.dart): its pages lead to the home page.
-  String? liveTvOnly(BuildContext context, GoRouterState state) => ref.read(liveTvProvider) ? null : '/accueil';
+  String? liveTvOnly(BuildContext context, GoRouterState state) => ref.read(liveTvProvider) ? null : '/home';
   // The social network: not for a child's profile.
   String? socialOnly(BuildContext context, GoRouterState state) =>
-      socialAvailable(ref.read(sessionProvider)) ? null : '/accueil';
+      socialAvailable(ref.read(sessionProvider)) ? null : '/home';
   int? idOf(GoRouterState state) => int.tryParse(state.pathParameters['id'] ?? '');
 
   return GoRouter(
-    initialLocation: '/accueil',
+    initialLocation: '/home',
     refreshListenable: refresh,
     redirect: (context, state) {
       final session = ref.read(sessionProvider);
@@ -85,62 +85,63 @@ final routerProvider = Provider<GoRouter>((ref) {
       final member = memberOfLink(state.uri.path, unknownPage: state.fullPath == profileLinkPath);
       if (member != null) {
         final mine = member.toLowerCase() == session.profile?.username?.toLowerCase();
-        return mine ? '/profil' : '/membre/${Uri.encodeComponent(member)}';
+        return mine ? '/profile' : '/member/${Uri.encodeComponent(member)}';
       }
       final location = state.matchedLocation;
-      const authPages = {'/connexion', EmailLoginScreen.location, '/inscription', '/inscription/profil'};
+      const authPages = {'/sign-in', EmailLoginScreen.location, '/sign-up', '/sign-up/profile'};
       if (session.status == SessionStatus.restoring || session.status == SessionStatus.unreachable) {
-        if (location != '/demarrage') {
+        if (location != '/splash') {
           if (!authPages.contains(location)) pending = state.uri.toString();
-          return '/demarrage';
+          return '/splash';
         }
         return null;
       }
       if (session.status == SessionStatus.signedOut) {
         if (authPages.contains(location)) return null;
-        if (location != '/demarrage') pending = state.uri.toString();
+        if (location != '/splash') pending = state.uri.toString();
         final target = pending;
         return target == null
-            ? '/connexion'
-            : '/connexion?redirect=${Uri.encodeComponent(target)}';
+            ? '/sign-in'
+            : '/sign-in?redirect=${Uri.encodeComponent(target)}';
       }
       // Approving a TV code needs an account, not a profile.
       if (location == '/tv') return null;
-      if (pending != null && pending!.startsWith('/tv')) {
+      // `/tv` itself (maybe with a query), not `/tv-channels`.
+      if (pending != null && (pending == '/tv' || pending!.startsWith('/tv?'))) {
         final target = pending;
         pending = null;
         return target;
       }
       final profile = session.profile;
       if (profile != null && !profile.registrationCompleted) {
-        final setupPath = '/profils/modifier/${profile.id}';
-        if (location != setupPath || state.uri.queryParameters['inscription'] != '1') {
-          return '$setupPath?inscription=1';
+        final setupPath = '/profiles/edit/${profile.id}';
+        if (location != setupPath || state.uri.queryParameters['signup'] != '1') {
+          return '$setupPath?signup=1';
         }
         return null;
       }
-      if (state.uri.queryParameters['inscription'] == '1' && location.startsWith('/profils/modifier/')) {
-        return OnboardingScreen.needed(session) ? OnboardingScreen.location : '/accueil';
+      if (state.uri.queryParameters['signup'] == '1' && location.startsWith('/profiles/edit/')) {
+        return OnboardingScreen.needed(session) ? OnboardingScreen.location : '/home';
       }
-      if (authPages.contains(location) || location == '/profils' || location == '/demarrage') {
+      if (authPages.contains(location) || location == '/profiles' || location == '/splash') {
         // Finish authentication and continue to onboarding or the requested destination.
-        final target = pending ?? (OnboardingScreen.needed(session) ? OnboardingScreen.location : '/accueil');
+        final target = pending ?? (OnboardingScreen.needed(session) ? OnboardingScreen.location : '/home');
         pending = null;
         return target;
       }
       return null;
     },
     routes: [
-      GoRoute(path: '/demarrage', builder: (_, state) => guarded(state.uri.path, const SplashScreen())),
+      GoRoute(path: '/splash', builder: (_, state) => guarded(state.uri.path, const SplashScreen())),
       // The welcome page (« Continuer avec Google / Apple / l’e-mail »), then the e-mail form.
-      GoRoute(path: '/connexion', builder: (_, state) => guarded(state.uri.path, const LoginScreen())),
+      GoRoute(path: '/sign-in', builder: (_, state) => guarded(state.uri.path, const LoginScreen())),
       GoRoute(
         path: EmailLoginScreen.location,
         builder: (_, state) => guarded(state.uri.path, const EmailLoginScreen()),
       ),
-      GoRoute(path: '/inscription', redirect: (_, _) => EmailLoginScreen.location),
+      GoRoute(path: '/sign-up', redirect: (_, _) => EmailLoginScreen.location),
       GoRoute(
-        path: '/inscription/profil',
+        path: '/sign-up/profile',
         redirect: (_, state) => (state.uri.queryParameters['ticket'] ?? '').isEmpty ? EmailLoginScreen.location : null,
         builder: (_, state) => ProfileEditorScreen(
           profileId: 0,
@@ -148,55 +149,55 @@ final routerProvider = Provider<GoRouter>((ref) {
           registrationTicket: state.uri.queryParameters['ticket'],
         ),
       ),
-      GoRoute(path: '/profils', redirect: (_, _) => '/accueil'),
+      GoRoute(path: '/profiles', redirect: (_, _) => '/home'),
       GoRoute(
-        path: '/profils/modifier/:id',
+        path: '/profiles/edit/:id',
         builder: (_, state) => ProfileEditorScreen(
           profileId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
-          onboarding: state.uri.queryParameters['inscription'] == '1',
+          onboarding: state.uri.queryParameters['signup'] == '1',
         ),
       ),
       ShellRoute(
         builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
         routes: [
-          GoRoute(path: '/accueil', pageBuilder: (_, state) => tab(state, const HomeScreen())),
-          GoRoute(path: '/sorties', pageBuilder: (_, state) => tab(state, const WeeklyReleasesScreen())),
+          GoRoute(path: '/home', pageBuilder: (_, state) => tab(state, const HomeScreen())),
+          GoRoute(path: '/releases', pageBuilder: (_, state) => tab(state, const WeeklyReleasesScreen())),
           // The "Films" and "Séries" pages were removed: their former addresses lead to the home page.
           GoRoute(
-            path: '/chaines-tv',
+            path: '/tv-channels',
             redirect: liveTvOnly,
             pageBuilder: (_, state) => tab(state, const TvChannelsScreen()),
           ),
           // Every channel of a category: the round arrow of a row of the « Chaînes TV » page.
           GoRoute(
-            path: '/chaines-tv/categorie/:id',
+            path: '/tv-channels/category/:id',
             redirect: liveTvOnly,
             builder: (_, state) => TvCategoryScreen(
               categoryId: state.pathParameters['id'] ?? '',
-              title: state.uri.queryParameters['titre'],
+              title: state.uri.queryParameters['title'],
             ),
           ),
           GoRoute(
-            path: '/recherche',
+            path: '/search',
             pageBuilder: (_, state) => tab(state, SearchScreen(initialType: state.extra as MediaType?)),
           ),
           // "Mes avis": the profile's ratings and comments (vixeo_backend/docs/avis.md).
-          GoRoute(path: '/avis', pageBuilder: (_, state) => tab(state, const ReviewsScreen())),
+          GoRoute(path: '/reviews', pageBuilder: (_, state) => tab(state, const ReviewsScreen())),
           // A review as a publication, with its comments (vixeo_backend/docs/social.md).
           GoRoute(
-            path: '/avis/:id',
-            redirect: (context, state) => socialOnly(context, state) ?? (idOf(state) == null ? '/avis' : null),
+            path: '/reviews/:id',
+            redirect: (context, state) => socialOnly(context, state) ?? (idOf(state) == null ? '/reviews' : null),
             builder: (_, state) => ReviewThreadScreen(id: idOf(state)!),
           ),
-          // A comment on a title with what it answers and its replies (`/commentaires/12`).
+          // A comment on a title with what it answers and its replies (`/comments/12`).
           GoRoute(
-            path: '/commentaires/:id',
-            redirect: (_, state) => idOf(state) == null ? '/accueil' : null,
+            path: '/comments/:id',
+            redirect: (_, state) => idOf(state) == null ? '/home' : null,
             builder: (_, state) => CommentThreadScreen(id: idOf(state)!),
           ),
-          // "Mon avis": one review, to change or remove (/avis/tv/1399?saison=1&episode=2 for an episode).
+          // "Mon avis": one review, to change or remove (/reviews/tv/1399?season=1&episode=2 for an episode).
           GoRoute(
-            path: '/avis/:type/:id',
+            path: '/reviews/:type/:id',
             builder: (_, state) =>
                 ReviewScreen(
                   target: ReviewScreen.targetOf(state.pathParameters, state.uri.queryParameters),
@@ -208,7 +209,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           // child's profile). Opened from the bell of the profile page (not in the navigation).
           GoRoute(
             path: InboxScreen.location,
-            redirect: (_, _) => socialAvailable(ref.read(sessionProvider)) ? null : '/accueil',
+            redirect: (_, _) => socialAvailable(ref.read(sessionProvider)) ? null : '/home',
             builder: (_, _) => const InboxScreen(),
           ),
           // « Fil d'actualité »: what the members did (phones, tablets, computers).
@@ -224,83 +225,83 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: ListEditorScreen.newLocation,
             redirect: socialOnly,
             builder: (_, state) => ListEditorScreen(
-              title: state.uri.queryParameters['titre'],
+              title: state.uri.queryParameters['title'],
               item: state.uri.queryParameters['item'],
             ),
           ),
           GoRoute(
-            path: '/listes/:id',
-            redirect: (context, state) => socialOnly(context, state) ?? (idOf(state) == null ? '/accueil' : null),
+            path: '/lists/:id',
+            redirect: (context, state) => socialOnly(context, state) ?? (idOf(state) == null ? '/home' : null),
             builder: (_, state) => ListDetailsScreen(id: idOf(state)!),
           ),
           GoRoute(
-            path: '/listes/:id/modifier',
-            redirect: (context, state) => socialOnly(context, state) ?? (idOf(state) == null ? '/accueil' : null),
+            path: '/lists/:id/edit',
+            redirect: (context, state) => socialOnly(context, state) ?? (idOf(state) == null ? '/home' : null),
             builder: (_, state) => ListEditorScreen(id: idOf(state)!),
           ),
           GoRoute(path: HiddenAccountsScreen.location, redirect: socialOnly, builder: (_, _) => const HiddenAccountsScreen()),
           // My lists and my year (the « Listes » and « Vus » tabs of my page).
-          GoRoute(path: '/profil/listes', redirect: socialOnly, builder: (_, _) => const ProfileListsScreen()),
+          GoRoute(path: '/profile/lists', redirect: socialOnly, builder: (_, _) => const ProfileListsScreen()),
           GoRoute(
-            path: '/profil/bilan',
+            path: '/profile/year-review',
             redirect: socialOnly,
-            builder: (_, state) => YearStatsScreen(year: int.tryParse(state.uri.queryParameters['annee'] ?? '')),
+            builder: (_, state) => YearStatsScreen(year: int.tryParse(state.uri.queryParameters['year'] ?? '')),
           ),
-          GoRoute(path: '/profil', pageBuilder: (_, state) => tab(state, const ProfileScreen())),
+          GoRoute(path: '/profile', pageBuilder: (_, state) => tab(state, const ProfileScreen())),
           // « Messages » (vixeo_backend/docs/messagerie.md): not for a child's profile.
           GoRoute(
             path: ConversationsScreen.location,
-            redirect: (_, _) => socialAvailable(ref.read(sessionProvider)) ? null : '/accueil',
+            redirect: (_, _) => socialAvailable(ref.read(sessionProvider)) ? null : '/home',
             pageBuilder: (_, state) => tab(state, const ConversationsScreen()),
           ),
           // Before /messages/:id, which would take « nouveau-groupe » for an id.
           GoRoute(
             path: newGroupLocation,
-            redirect: (_, _) => socialAvailable(ref.read(sessionProvider)) ? null : '/accueil',
+            redirect: (_, _) => socialAvailable(ref.read(sessionProvider)) ? null : '/home',
             builder: (_, _) => const NewGroupScreen(),
           ),
           GoRoute(
             path: '/messages/:id',
             redirect: (_, state) => !socialAvailable(ref.read(sessionProvider))
-                ? '/accueil'
+                ? '/home'
                 : int.tryParse(state.pathParameters['id'] ?? '') == null
                 ? ConversationsScreen.location
                 : null,
             builder: (_, state) => ConversationScreen(id: int.parse(state.pathParameters['id']!)),
           ),
           GoRoute(
-            path: '/messages/:id/groupe',
+            path: '/messages/:id/group',
             redirect: (_, state) => !socialAvailable(ref.read(sessionProvider))
-                ? '/accueil'
+                ? '/home'
                 : int.tryParse(state.pathParameters['id'] ?? '') == null
                 ? ConversationsScreen.location
                 : null,
             builder: (_, state) => GroupSettingsScreen(id: int.parse(state.pathParameters['id']!)),
           ),
-          GoRoute(path: '/parametres', pageBuilder: (_, state) => tab(state, const ProfileSettingsScreen())),
-          GoRoute(path: '/membre/:username', builder: (_, state) => PublicProfileScreen(username: state.pathParameters['username'] ?? '')),
+          GoRoute(path: '/settings', pageBuilder: (_, state) => tab(state, const ProfileSettingsScreen())),
+          GoRoute(path: '/member/:username', builder: (_, state) => PublicProfileScreen(username: state.pathParameters['username'] ?? '')),
           GoRoute(
-            path: '/membre/:username/listes',
+            path: '/member/:username/lists',
             redirect: socialOnly,
             builder: (_, state) => ProfileListsScreen(username: state.pathParameters['username']),
           ),
           GoRoute(
-            path: '/membre/:username/bilan',
+            path: '/member/:username/year-review',
             redirect: socialOnly,
             builder: (_, state) => YearStatsScreen(
               username: state.pathParameters['username'],
-              year: int.tryParse(state.uri.queryParameters['annee'] ?? ''),
+              year: int.tryParse(state.uri.queryParameters['year'] ?? ''),
             ),
           ),
-          GoRoute(path: '/membre/:username/:section', builder: (_, state) => SocialCollectionScreen(
+          GoRoute(path: '/member/:username/:section', builder: (_, state) => SocialCollectionScreen(
             username: state.pathParameters['username'], section: state.pathParameters['section'] ?? '',
           )),
-          GoRoute(path: '/profil/social/:section', builder: (_, state) => SocialCollectionScreen(
+          GoRoute(path: '/profile/social/:section', builder: (_, state) => SocialCollectionScreen(
             section: state.pathParameters['section'] ?? '',
           )),
           GoRoute(
             path: ProfilePreferencesScreen.location,
-            builder: (_, state) => ProfilePreferencesScreen(setting: state.uri.queryParameters['reglage']),
+            builder: (_, state) => ProfilePreferencesScreen(setting: state.uri.queryParameters['setting']),
           ),
           // Order and visibility of the rows of the home page and of the « Chaînes TV » page.
           GoRoute(
@@ -312,23 +313,23 @@ final routerProvider = Provider<GoRouter>((ref) {
             redirect: liveTvOnly,
             builder: (_, _) => const RowsSettingsScreen(page: RowsPage.channels),
           ),
-          GoRoute(path: '/profil/compte', builder: (_, _) => const AccountScreen()),
-          GoRoute(path: '/profil/appareils', builder: (_, _) => const DevicesScreen()),
+          GoRoute(path: '/profile/account', builder: (_, _) => const AccountScreen()),
+          GoRoute(path: '/profile/devices', builder: (_, _) => const DevicesScreen()),
           GoRoute(path: NotificationsScreen.location, builder: (_, _) => const NotificationsScreen()),
           GoRoute(
-            path: '/personne/:id',
+            path: '/person/:id',
             builder: (_, state) => PersonScreen(id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0),
           ),
           // « Voir tout » of a person's films or series.
           GoRoute(
-            path: '/personne/:id/films',
+            path: '/person/:id/movies',
             builder: (_, state) => PersonTitlesScreen(
               id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
               sort: PersonCreditsType.movie,
             ),
           ),
           GoRoute(
-            path: '/personne/:id/series',
+            path: '/person/:id/shows',
             builder: (_, state) => PersonTitlesScreen(
               id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
               sort: PersonCreditsType.tv,
@@ -342,48 +343,48 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           // A live channel's page (like a title page): its programme guide and « Regarder ».
           GoRoute(
-            path: '/chaine/:id',
+            path: '/channel/:id',
             redirect: liveTvOnly,
             builder: (_, state) => ChannelScreen(
               id: state.pathParameters['id'] ?? '',
               initial: state.extra is TvChannel ? state.extra as TvChannel : null,
             ),
           ),
-          // "Voir tout" of a home row: /liste/movie/trending?titre=Films%20du%20moment.
+          // "Voir tout" of a home row: /browse/movie/trending?title=Films%20du%20moment.
           GoRoute(
-            path: '/liste/:type/:list',
+            path: '/browse/:type/:list',
             builder: (_, state) => TitleListScreen(
               type: MediaType.parse(state.pathParameters['type']),
               list: state.pathParameters['list'] ?? '',
-              title: state.uri.queryParameters['titre'],
+              title: state.uri.queryParameters['title'],
             ),
           ),
           // The whole summary or biography (« Lire la suite »): its text comes with the route.
           GoRoute(
             path: DescriptionScreen.location,
-            redirect: (_, state) => DescriptionScreen.fromExtra(state.extra) == null ? '/accueil' : null,
+            redirect: (_, state) => DescriptionScreen.fromExtra(state.extra) == null ? '/home' : null,
             builder: (_, state) => DescriptionScreen.fromExtra(state.extra)!,
           ),
           GoRoute(
-            path: '/titre/:type/:id/ou-regarder',
+            path: '/title/:type/:id/where-to-watch',
             builder: (_, state) => TitleInfoScreen(type: MediaType.parse(state.pathParameters['type']), id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0, section: TitleInfoSection.providers),
           ),
           // « Commentaires » of a title, as on Twitter (vixeo_backend/docs/social.md).
           GoRoute(
-            path: '/titre/:type/:id/commentaires',
+            path: '/title/:type/:id/comments',
             builder: (_, state) => TitleCommentsScreen(
               type: MediaType.parse(state.pathParameters['type']),
               id: idOf(state) ?? 0,
-              title: state.uri.queryParameters['titre'],
+              title: state.uri.queryParameters['title'],
             ),
           ),
           GoRoute(
-            path: '/titre/:type/:id/vus',
+            path: '/title/:type/:id/watched-by',
             redirect: socialOnly,
             builder: (_, state) => TitleInfoScreen(type: MediaType.parse(state.pathParameters['type']), id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0, section: TitleInfoSection.watchedBy),
           ),
           GoRoute(
-            path: '/titre/:type/:id',
+            path: '/title/:type/:id',
             builder: (_, state) => DetailsScreen(
               type: MediaType.parse(state.pathParameters['type']),
               id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
@@ -391,7 +392,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           // « Voir tout » of a title page: every recommendation, everyone of the credits.
           GoRoute(
-            path: '/titre/:type/:id/recommandations',
+            path: '/title/:type/:id/recommendations',
             builder: (_, state) => RecommendationsScreen(
               type: MediaType.parse(state.pathParameters['type']),
               id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
@@ -399,37 +400,37 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           // « Avis populaires » of a title page: every review of the title.
           GoRoute(
-            path: '/titre/:type/:id/avis',
+            path: '/title/:type/:id/reviews',
             redirect: (context, state) =>
-                socialOnly(context, state) == null ? null : '/titre/${state.pathParameters['type']}/${state.pathParameters['id']}',
+                socialOnly(context, state) == null ? null : '/title/${state.pathParameters['type']}/${state.pathParameters['id']}',
             builder: (_, state) => TitleReviewsScreen(
               type: MediaType.parse(state.pathParameters['type']),
               id: idOf(state) ?? 0,
-              title: state.uri.queryParameters['titre'],
+              title: state.uri.queryParameters['title'],
             ),
           ),
           // « Affiches, arrière-plans, logos » of a title: a profile's choice.
           GoRoute(
-            path: '/titre/:type/:id/images',
+            path: '/title/:type/:id/images',
             redirect: (_, state) => ref.read(sessionProvider).profile == null
-                ? '/titre/${state.pathParameters['type']}/${state.pathParameters['id']}'
+                ? '/title/${state.pathParameters['type']}/${state.pathParameters['id']}'
                 : null,
             builder: (_, state) => ArtworkScreen(
               type: MediaType.parse(state.pathParameters['type']),
               id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
-              initialKind: ArtworkKind.fromSlug(state.uri.queryParameters['sorte']),
+              initialKind: ArtworkKind.fromSlug(state.uri.queryParameters['kind']),
             ),
           ),
           // « Voir tout » of « Distribution » and « Équipe technique ».
           GoRoute(
-            path: '/titre/:type/:id/distribution',
+            path: '/title/:type/:id/cast',
             builder: (_, state) => CreditsScreen(
               type: MediaType.parse(state.pathParameters['type']),
               id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
             ),
           ),
           GoRoute(
-            path: '/titre/:type/:id/equipe',
+            path: '/title/:type/:id/crew',
             builder: (_, state) => CreditsScreen(
               type: MediaType.parse(state.pathParameters['type']),
               id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
@@ -441,17 +442,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       // The first launch of a profile with social features (no navigation).
       GoRoute(
         path: OnboardingScreen.location,
-        redirect: (_, _) => socialAvailable(ref.read(sessionProvider)) ? null : '/accueil',
+        redirect: (_, _) => socialAvailable(ref.read(sessionProvider)) ? null : '/home',
         builder: (_, state) => guarded(state.uri.path, const OnboardingScreen()),
       ),
       GoRoute(
-        path: '/lecture/:type/:id',
+        path: '/play/:type/:id',
         builder: (_, state) => guarded(
           state.uri.path,
           PlayerScreen(
             type: MediaType.parse(state.pathParameters['type']),
             id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
-            season: int.tryParse(state.uri.queryParameters['saison'] ?? ''),
+            season: int.tryParse(state.uri.queryParameters['season'] ?? ''),
             episode: int.tryParse(state.uri.queryParameters['episode'] ?? ''),
           ),
         ),
@@ -512,7 +513,7 @@ const profileLinkPath = '/:username';
 /// developer's request, 21/11/2026), opened by Android in the app. The top-level redirect sends a
 /// username to the profile ([memberOfLink]); anything else that lands here goes home. Usernames are
 /// never a page of the app (the API reserves them: vixeo_backend `Usernames::RESERVED`).
-GoRoute profileLinkRoute() => GoRoute(path: profileLinkPath, redirect: (_, _) => '/accueil');
+GoRoute profileLinkRoute() => GoRoute(path: profileLinkPath, redirect: (_, _) => '/home');
 
 /// The username of a profile's link, `/lea`, when [unknownPage] (the path matched
 /// [profileLinkRoute], no page of the app); null for any other path.

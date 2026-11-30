@@ -49,7 +49,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final user = ref.watch(sessionProvider.select((s) => s.user));
     return InfoPage(
       title: 'Mon compte',
-      fallback: '/profil',
+      fallback: '/profile',
       children: [
         InfoSection(
           title: 'Adresse e-mail',

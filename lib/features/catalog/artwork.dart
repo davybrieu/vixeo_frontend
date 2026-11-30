@@ -8,13 +8,13 @@ import 'models.dart';
 /// vixeo_backend/docs/images-des-titres.md): a profile chooses the images of a title among
 /// TMDb's, and the API then gives them to this profile wherever the title appears.
 enum ArtworkKind {
-  poster('Affiches', 'poster', 'posters', 'Affiche', 'affiche'),
-  backdrop('Arrière-plans', 'backdrop', 'backdrops', 'Arrière-plan', 'arriere-plan'),
+  poster('Affiches', 'poster', 'posters', 'Affiche', 'poster'),
+  backdrop('Arrière-plans', 'backdrop', 'backdrops', 'Arrière-plan', 'backdrop'),
   logo('Logos', 'logo', 'logos', 'Logo', 'logo');
 
   const ArtworkKind(this.label, this.field, this.listKey, this.one, this.slug);
 
-  /// In the page's address: `/titre/movie/550/images?sorte=arriere-plan`.
+  /// In the page's address: `/title/movie/550/images?kind=backdrop`.
   final String slug;
 
   static ArtworkKind fromSlug(String? slug) =>

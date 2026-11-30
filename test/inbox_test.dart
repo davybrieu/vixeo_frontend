@@ -141,14 +141,14 @@ Future<({_FakeInbox inbox, _FakeSocial social, ProviderContainer container})> _p
   final router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, _) => const Scaffold(body: InboxScreen())),
-      GoRoute(path: '/membre/:username', builder: (_, state) => page('Membre ${state.pathParameters['username']}')),
-      GoRoute(path: '/titre/:type/:id', builder: (_, state) => page('Fiche ${state.pathParameters['id']}')),
-      GoRoute(path: '/avis/:id', builder: (_, state) => page('Avis ${state.pathParameters['id']}')),
+      GoRoute(path: '/member/:username', builder: (_, state) => page('Membre ${state.pathParameters['username']}')),
+      GoRoute(path: '/title/:type/:id', builder: (_, state) => page('Fiche ${state.pathParameters['id']}')),
+      GoRoute(path: '/reviews/:id', builder: (_, state) => page('Avis ${state.pathParameters['id']}')),
       GoRoute(
-        path: '/avis/:type/:id',
+        path: '/reviews/:type/:id',
         builder: (_, state) => page('Avis ${state.pathParameters['type']} ${state.pathParameters['id']}'),
       ),
-      GoRoute(path: '/listes/:id', builder: (_, state) => page('Liste ${state.pathParameters['id']}')),
+      GoRoute(path: '/lists/:id', builder: (_, state) => page('Liste ${state.pathParameters['id']}')),
     ],
   );
   addTearDown(router.dispose);
@@ -190,7 +190,7 @@ Widget _shell(Profile profile) => ProviderScope(
   ],
   child: MaterialApp(
     theme: buildVixeoTheme(),
-    home: const AppShell(location: '/recherche', child: SizedBox()),
+    home: const AppShell(location: '/search', child: SizedBox()),
   ),
 );
 
@@ -236,7 +236,7 @@ void main() {
   });
 
   testWidgets('a notification opens my review or the member; an episode, its show', (tester) async {
-    // My review with its comments (`/avis/31`).
+    // My review with its comments (`/reviews/31`).
     await _pumpInbox(tester);
     await tester.tap(find.text('Max aime votre avis sur Fight Club.'));
     await tester.pumpAndSettle();
@@ -382,9 +382,9 @@ void main() {
       });
       expect(activity.type, ActivityType.reviewLike);
       expect(activity.message, 'aime votre avis sur Les Hautes Terres · S1 · É2.');
-      // The review with its comments (`/avis/:id`).
-      expect(activity.path, '/avis/31');
-      expect(Activity.fromJson({'id': 2, 'type': 'follow', 'actor': {'id': 7, 'username': 'max'}}).path, '/membre/max');
+      // The review with its comments (`/reviews/:id`).
+      expect(activity.path, '/reviews/31');
+      expect(Activity.fromJson({'id': 2, 'type': 'follow', 'actor': {'id': 7, 'username': 'max'}}).path, '/member/max');
       expect(Activity.fromJson({'id': 3, 'type': 'new_thing', 'actor': {'id': 7}}).type, ActivityType.unknown);
 
       // The social network (23/11/2026): comments, a liked list, the moderation.
@@ -396,7 +396,7 @@ void main() {
         'comment': {'id': 5, 'body': 'Tellement d’accord !', 'contains_spoilers': false},
       });
       expect(comment.message, 'a commenté votre avis sur Fight Club : « Tellement d’accord ! »');
-      expect(comment.path, '/avis/31');
+      expect(comment.path, '/reviews/31');
       final spoiler = Activity.fromJson({
         'id': 5,
         'type': 'list_comment',
@@ -405,7 +405,7 @@ void main() {
         'comment': {'id': 6, 'body': 'La fin !', 'contains_spoilers': true},
       });
       expect(spoiler.message, 'a commenté votre liste « Mon top 10 ».');
-      expect(spoiler.path, '/listes/3');
+      expect(spoiler.path, '/lists/3');
       final liked = Activity.fromJson({
         'id': 6,
         'type': 'list_like',

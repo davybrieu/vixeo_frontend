@@ -134,25 +134,34 @@ lib/
 - **État** : Riverpod 3 (`Provider`, `FutureProvider.family`, `Notifier`, `AsyncNotifier`), sans
   génération de code. La session charge automatiquement l'unique profil du compte ; les données
   sont synchronisées pour cette identité, sans sélection ni filtrage par âge.
+- **Routes en anglais** (demande du développeur, 30/11/2026) : toute adresse de l'appli (chemins
+  de go_router, sections, paramètres de requête et leurs valeurs) est **en anglais**, en minuscules,
+  mots séparés par des tirets : `/home`, `/search`, `/title/:type/:id/where-to-watch`,
+  `/member/:username/followers`, `/profile/year-review?year=2026`, `/reviews/tv/1399?season=1&episode=2`,
+  `?title=`, `?kind=backdrop`. Les textes de l'interface restent en français. Toutes les adresses
+  françaises ont été renommées le 30/11/2026 (ni redirection ni alias, voir ci-dessous), de même
+  que les liens publics (`vixeo.app/member/pseudo`, `vixeo.app/title/movie/550`, filtres
+  `pathPrefix` du manifeste Android) et les chemins des notifications envoyés par l'API. Une
+  nouvelle page d'un seul mot est à réserver côté API (`Usernames::RESERVED`).
 - **Jamais d'ancienne adresse** (demande du développeur, 23/11/2026) : quand une page change
   d'adresse ou disparaît, l'ancienne adresse est supprimée (ni redirection ni alias) ; supprimés
   le 23/11/2026 : `/@pseudo`, `/films`, `/series`, `/tv-live`, `/profils/gestion`,
   `/profil/avatar`, `/profil/controle-parental`, `/profil/code-pin`, `/profil/connexions`,
   `/profil/tmdb`, `/profil/notes`, `/profil/social/favoris`.
 - **Navigation** : go_router. La connexion est la page d'entrée ; le routeur redirige vers
-  `/connexion` tant qu'on n'est pas connecté, puis vers `/accueil` après authentification.
+  `/sign-in` tant qu'on n'est pas connecté, puis vers `/home` après authentification.
   Le routeur n'écoute que le statut de connexion et la présence du profil unique : modifier le profil
   (avatar…) ne doit pas reconstruire les pages. Exception : `/tv` (« Connecter une TV ») ne
   demande pas de profil ; ouvert sans être connecté, il est mémorisé et rouvert juste après la
   connexion.
-  `/connexion/email` et `/inscription` sont les pages de connexion et d'inscription.
-- **Page d'accueil (connexion)** (`/connexion`, `LoginScreen`, demande du développeur, 25/11/2026,
+  `/sign-in/email` et `/sign-up` sont les pages de connexion et d'inscription.
+- **Page d'accueil (connexion)** (`/sign-in`, `LoginScreen`, demande du développeur, 25/11/2026,
   d'après une autre appli de films) : fond sombre éclairé de vert, logo en haut, accroche au
   milieu (« Regardez vos films et vos séries / Partagez vos avis avec la communauté »), en bas
   trois grands boutons arrondis : **« Continuer avec Google »** (blanc, « G » officiel),
   **« Continuer avec Apple »** et **« Continuer avec l’e-mail »** (`EmailLoginScreen`,
-  `/connexion/email` : adresse e-mail, envoi d'un lien à usage unique (15 min), « Créer un compte » ;
-  Retour : l'accueil ; l'inscription revient à `/connexion/email`),
+  `/sign-in/email` : adresse e-mail, envoi d'un lien à usage unique (15 min), « Créer un compte » ;
+  Retour : l'accueil ; l'inscription revient à `/sign-in/email`),
   puis « Vixeo ne reçoit de Google ou d’Apple que votre nom et votre adresse e-mail. » ;
   « Continuer en invité » en haut à droite. **Pas de ligne « vous acceptez nos Conditions… »** :
   ni conditions d'utilisation ni politique de confidentialité de l'appli pour l'instant. Grand
@@ -185,7 +194,7 @@ lib/
   (`core/features.dart`, faux par défaut ; `--dart-define=LIVE_TV=true` la réaffiche) retire
   l'onglet et l'entrée du rail « Chaînes TV », le type et la section « Chaînes TV » de la
   recherche (aucune chaîne demandée), « Chaînes TV » de « À voir » et la tuile « Catégories des
-  chaînes TV » des paramètres ; `/chaines-tv…`, `/chaine/:id` et `/profil/rangees/chaines-tv`
+  chaînes TV » des paramètres ; `/tv-channels…`, `/channel/:id` et `/profile/rows/tv-channels`
   mènent à l'accueil (`liveTvOnly`, `router.dart`). Le code et l'API de la TV restent ; les tests
   des chaînes la réaffichent avec `liveTvProvider.overrideWithValue(true)`.
 - **TV en direct** (`features/tv`, API : `vixeo_backend/docs/tv-direct.md`) : **pas de page « TV »
@@ -201,7 +210,7 @@ lib/
   domaine (`/tv/logo/{hash}` : l'API relaie l'image du fournisseur sans la stocker, gardée 7 jours
   par l'appli) ; `http://` passé en `https://` par
   `TvChannel.fromJson` ; sans logo, une icône ; **toucher une chaîne ouvre sa page**
-  (`ChannelScreen`, `/chaine/:id`, `openChannel`, demande du développeur ; comme une fiche film /
+  (`ChannelScreen`, `/channel/:id`, `openChannel`, demande du développeur ; comme une fiche film /
   série) : logo, nom, catégorie,
   « EN DIRECT », « Regarder » (focus à l'arrivée), « En ce moment » (titre,
   heures, barre de progression, résumé) et le **programme** (EPG, `/tv/channels/{id}/epg`,
@@ -301,11 +310,11 @@ lib/
   `windows/runner/resources/app_icon.ico` (tirée de `brand/icons/icon-rounded.svg`).
 - **Chargement au démarrage** (demande du développeur : un seul chargement) : un seul
   chargement : `AppLoading` (`core/widgets/app_loading.dart`, logo + cercle), affiché par
-  l'écran de démarrage (`/demarrage`), pendant que la session et le profil unique se chargent et par
+  l'écran de démarrage (`/splash`), pendant que la session et le profil unique se chargent et par
   `AppShell` au premier chargement de l'accueil (sans la navigation, une seule fois par lancement).
   La carte TV de la connexion montre une forme vide, pas de cercle, en attendant son code. Ne pas
   ajouter d'autre indicateur au démarrage. Test : `test/app_loading_test.dart`.
-- **Mon compte** (`/profil/compte`, `AccountScreen`, « Paramètres » → « Compte » ; API :
+- **Mon compte** (`/profile/account`, `AccountScreen`, « Paramètres » → « Compte » ; API :
   `vixeo_backend/docs/compte.md`) : adresse e-mail de connexion et modification sans mot de passe,
   « Vos données » (export par e-mail), « Supprimer le compte » (confirmation simple depuis la session).
   Aucun écran de mot de passe, mot de passe oublié ou changement de mot de passe. Test :
@@ -333,7 +342,7 @@ lib/
   - seul ce qui se presse prend le focus (`VxFocusable` sans `onPressed` ni `onLongPress` : non
     focalisable ; `InfoSection` est du texte simple) ;
   - touche Retour (`BackNavigationGuard`) : d'une sous-page vers l'accueil (ou vers la page
-    d'accueil de la connexion depuis `/connexion/email`, et vers `/connexion/email` depuis
+    d'accueil de la connexion depuis `/sign-in/email`, et vers `/sign-in/email` depuis
     l'inscription) ; depuis l'accueil, la connexion ou
     confirmation avant de quitter l'appli depuis l'accueil ou la connexion ; sur TV, Retour pendant la saisie
     d'un champ de texte ne fait que quitter le champ (ce qui ferme le clavier), sans changer de
@@ -394,7 +403,7 @@ lib/
   page de profil, pages de listes… Ne pas écrire d'autre message de liste vide.
 - **Rangées de l'accueil : « Voir tout »** (demande du développeur) : à droite du titre de chaque
   rangée, un bouton rond à flèche (`SectionHeader(onSeeAll:)`) ouvre la liste entière
-  (`TitleListScreen`, `catalog/list_screen.dart`, `/liste/:type/:list?titre=…`) : bouton retour,
+  (`TitleListScreen`, `catalog/list_screen.dart`, `/browse/:type/:list?title=…`) : bouton retour,
   titre de la rangée, grille qui charge la page suivante en arrivant à la fin (`PagedGrid`, le
   même que la recherche ; API `/catalog/{type}/lists/{list}`, `titleListProvider`).
 - **Nombre à gauche de « Voir tout »** (demande du développeur, 30/11/2026) :
@@ -405,10 +414,10 @@ lib/
   quand l'API ne le donne pas.
 - **« Voir tout » de la fiche et de la page d'une personne** (demande du développeur,
   20/11/2026) : le même bouton rond sur « Vous pourriez aussi aimer »
-  (`RecommendationsScreen`, `/titre/:type/:id/recommandations`, paginé,
+  (`RecommendationsScreen`, `/title/:type/:id/recommendations`, paginé,
   `recommendationsProvider`), « Distribution » et « Équipe technique » (`CreditsScreen`,
-  `/titre/:type/:id/distribution` et `/equipe`, grille de `PersonCard`), « Connu pour » et
-  « Filmographie » (`PersonTitlesScreen`, `/personne/:id/connu-pour` et `/filmographie`, tous les
+  `/title/:type/:id/cast` et `/crew`, grille de `PersonCard`), « Connu pour » et
+  « Filmographie » (`PersonTitlesScreen`, `/person/:id/movies` et `/person/:id/shows`, tous les
   titres, `personCreditsProvider`). Mêmes pages que « Voir tout » de l'accueil (`_SeeAllPage` :
   retour, titre, grille `PagedGrid` : **20 d'abord, les suivants en défilant**, voir « Pages de
   20 »). **La filmographie est une rangée horizontale** comme les autres (`PosterRow`, les 20
@@ -427,17 +436,17 @@ lib/
   **20 titres à la fois**, au fil du défilement. Une recherche, un filtre ou un tri que l'API ne
   fait pas lit toutes les pages, **l'une après l'autre** (20 par requête). Tests :
   `test/see_all_test.dart`, `test/profile_screen_test.dart`, `test/tmdb_test.dart`.
-- **Page « Chaînes TV »** (`/chaines-tv`, `TvChannelsScreen` ; demande du développeur : comme
+- **Page « Chaînes TV »** (`/tv-channels`, `TvChannelsScreen` ; demande du développeur : comme
   l'accueil) : une **rangée par catégorie** (`channelCategorySections`, `tvChannelRowsProvider` :
   catégories et chaînes demandées une fois, 24 chaînes par rangée, catégorie vide masquée), avec
   le bouton rond « Voir tout » qui ouvre toute la catégorie (`TvCategoryScreen`,
-  `/chaines-tv/categorie/:id?titre=…` : bouton retour, nom de la catégorie, grille
+  `/tv-channels/category/:id?title=…` : bouton retour, nom de la catégorie, grille
   `ChannelSearchResults`). **Ni champ de recherche ni filtre de catégorie sur cette page**
   (supprimés, demande du développeur) : on cherche une chaîne dans la recherche. Toutes les
   catégories qui ont des chaînes ont leur rangée.
 - **Rangées à trier et masquer** (demande du développeur) : « Paramètres » → « Rangées de
-  l’accueil » (`/profil/rangees/accueil`) et « Catégories des chaînes TV »
-  (`/profil/rangees/chaines-tv`), même page `RowsSettingsScreen` : chaque rangée a « monter »,
+  l’accueil » (`/profile/rows/home`) et « Catégories des chaînes TV »
+  (`/profile/rows/tv-channels`), même page `RowsSettingsScreen` : chaque rangée a « monter »,
   « descendre » (des boutons, pas de glisser-déposer : ils marchent à la télécommande) et
   « afficher / masquer », plus « Réinitialiser ». Réglage `RowPreferences` (ordre + rangées
   masquées, par clé : `Section.key` pour l'accueil, id de catégorie pour les chaînes), **gardé sur
@@ -490,7 +499,7 @@ lib/
   par profil sur l'appareil, `social` de `PUT /push/device`), canal Android `social`. Tests :
   `test/profile_screen_test.dart`, `test/notifications_test.dart`, `test/inbox_test.dart`.
 - **Notifications** (`features/notifications`, « Paramètres » → « Notifications »,
-  `/profil/notifications` ; API : `vixeo_backend/docs/notifications.md` ; demande du développeur :
+  `/profile/notifications` ; API : `vixeo_backend/docs/notifications.md` ; demande du développeur :
   **un serveur de push**, l'appli ne programme rien) : **Firebase Cloud Messaging**
   (`firebase_messaging`, `PushMessaging` / `FirebasePushMessaging`). Firebase est configuré par
   les ressources Android écrites au build depuis les secrets `FIREBASE_*` (`build.gradle.kts`,
@@ -553,8 +562,8 @@ lib/
   message : « Copier le texte », « Supprimer pour tout le monde » (le mien) ; en bas, le champ,
   le trombone (photo / vidéo, `file_picker`, 100 Mo au plus ; pas avant l'acceptation d'une
   demande) et « Envoyer » ; une demande reçue : « Accepter » / « Refuser » à la place. Groupes :
-  `NewGroupScreen` (`/messages/nouveau-groupe` : nom, membres cherchés et choisis) et
-  `GroupSettingsScreen` (`/messages/:id/groupe`, `InfoPage` : nom, membres, transmettre
+  `NewGroupScreen` (`/messages/new-group` : nom, membres cherchés et choisis) et
+  `GroupSettingsScreen` (`/messages/:id/group`, `InfoPage` : nom, membres, transmettre
   l'administration, retirer, ajouter, « Quitter le groupe »). Page d'un membre : bouton rond
   « Envoyer un message » à côté du bouton principal (`ProfileHeader(onMessage:)`). État :
   `ConversationController` (`conversationProvider(id)`, relu à chaque changement annoncé, messages
@@ -578,7 +587,7 @@ lib/
     après « Chaînes TV ». **Pas de « Fil d'actualité » ni de « Messages » sur TV** (la TV sert à
     regarder ; ce qui aide à choisir est sur la fiche).
   - **« Fil d'actualité »** (renommé de « Fil » le 23/11/2026, demande du développeur ;
-    `FeedScreen`, adresse `/fil`) : il montre **les avis, les titres vus, les J'aime et les listes**
+    `FeedScreen`, adresse `/feed`) : il montre **les avis, les titres vus, les J'aime et les listes**
     (demande du développeur, 23/11/2026) ; **deux onglets** (`VxTabs`, `core/widgets/tabs.dart`) :
     **« Pour toi », par défaut** (`feedProvider(FeedTab.forYou)`, `GET /social/feed/for-you?page=` :
     avis et listes de tout le réseau, titres vus et aimés des comptes suivis, classés par l'API) et
@@ -588,19 +597,19 @@ lib/
     suivis) ; la page suivante en arrivant à la fin ; « Comptes à suivre » (`SuggestionCard`,
     `GET /social/suggestions`, « 82 % de goûts en commun ») après le 3ᵉ élément, ou seuls quand
     l'onglet est vide. Pas de bouton « Messages » (il a son onglet).
-  - **Avis** : un avis a sa page (`ReviewThreadScreen`, `/avis/:id`) avec ses **commentaires**
+  - **Avis** : un avis a sa page (`ReviewThreadScreen`, `/reviews/:id`) avec ses **commentaires**
     (`CommentsSection` : « Contient des spoilers » `SpoilerSwitch`, « Publier » ; lus seulement
     sur TV) ; un avis ou un commentaire avec spoilers est caché derrière « Contient des spoilers ·
     Afficher » (`SpoilerText`), sauf pour son auteur ; la page de note a aussi
     « Contient des spoilers » (`MyRating.spoilers`, `contains_spoilers`). « Avis » sur la fiche :
-    « Voir tout » → `TitleReviewsScreen` (`/titre/:type/:id/avis`, Populaires / Récents).
+    « Voir tout » → `TitleReviewsScreen` (`/title/:type/:id/reviews`, Populaires / Récents).
   - **Listes** (demande du développeur, 23/11/2026 : « À voir » et les listes fusionnées) :
     **« À voir »** (anciennement « À voir » : le groupe `favorite` de la synchro,
     `LibraryState.toWatch`) est **la première des listes**, **jamais supprimée**, sans titre ni
     description à choisir, triée par date d'ajout (`WatchlistCard`, `profile_sections.dart` ; page
-    `MyListScreen`, **`/listes/a-voir`**, celle d'un membre `/membre/:username/a-voir` ; « À voir »
-    des chaînes TV aussi). Les autres listes (`ListDetailsScreen`, `/listes/:id` ;
-    `ListEditorScreen`, `/listes/nouvelle?item=movie:550`, `/listes/:id/modifier`) : **un titre et
+    `MyListScreen`, **`/lists/watchlist`**, celle d'un membre `/member/:username/watchlist` ; « À voir »
+    des chaînes TV aussi). Les autres listes (`ListDetailsScreen`, `/lists/:id` ;
+    `ListEditorScreen`, `/lists/new?item=movie:550`, `/lists/:id/edit`) : **un titre et
     une description**, jusqu'à 100 titres **dans l'ordre choisi**, numérotés (idées : « Top 10 de
     2026 »… ; **plus de type « top 10 » / « liste »** : un « Top 10 » est une liste comme les
     autres), titres choisis par `pickTitle` et rangés avec « monter » / « descendre » / « retirer »
@@ -628,18 +637,18 @@ lib/
     favoris »** (supprimé le 23/11/2026, et `pinned_titles` côté API) ; un membre : « ⋮ » (liste
     déroulante `showVxMenu` : masquer du fil, bloquer, signaler : `showMemberMenu`) et « 82 % de goûts en commun »
     (`ProfileHeader(compatibility:)`).
-    **Bilan de l'année** (`YearStatsScreen`, `/profil/bilan?annee=2026` : chiffres, mois, genres,
+    **Bilan de l'année** (`YearStatsScreen`, `/profile/year-review?year=2026` : chiffres, mois, genres,
     mieux notés, série de l'année) ; **« Partager en image »** d'un avis, d'une liste ou de l'année
     (`StoryScreen`, format story 1080 × 1920 : feuille de partage d'Android, dossier
     Téléchargements sur Windows ; pas sur TV).
   - **Commentaires d'un film ou d'une série, comme sur Twitter** (demande du développeur,
     30/11/2026 ; `title_comments.dart`, `title_comments_screen.dart`) : « Commentaires » sous le
     résumé de la fiche (avec leur nombre, `TitleSocial.commentsCount` ; « Avis » est la ligne
-    suivante) ouvre `TitleCommentsScreen` (`/titre/:type/:id/commentaires?titre=`) : le champ
+    suivante) ouvre `TitleCommentsScreen` (`/title/:type/:id/comments?title=`) : le champ
     (`CommentComposer`, 500 caractères, spoilers, « Publier » ; pas sur TV), « Populaires » /
     « Récents », les commentaires 20 par 20 (`TitleCommentPost` : auteur, texte, « Répondre » avec le
     nombre de réponses, cœur avec le nombre de J'aime, « … » : supprimer le mien ou signaler,
-    `ReportSubject.titleComment`). Un appui ouvre le fil (`CommentThreadScreen`, `/commentaires/:id`) :
+    `ReportSubject.titleComment`). Un appui ouvre le fil (`CommentThreadScreen`, `/comments/:id`) :
     le titre, les commentaires auxquels il répond, le commentaire, ses réponses et, en bas,
     « Répondre à … ». Notifications `title_comment_reply` / `title_comment_like` (ouvrent le fil).
     Test : `test/title_comments_test.dart`.
@@ -651,19 +660,20 @@ lib/
     **« Proposer de noter à la fin »** (« Paramètres du profil » → « Après la lecture »,
     `rate_after_watching`, activé par défaut) et n'a pas encore noté le titre, une carte
     (`RateAfterWatchingCard`) : « Noter », « Plus tard » et le lien **« Désactiver dans les
-    paramètres »**, qui remplace le lecteur par `/profil/parametres?reglage=noter`
+    paramètres »**, qui remplace le lecteur par `/profile/preferences?setting=rate`
     (`ProfilePreferencesScreen.rateAfterWatchingLocation` : le réglage a le focus). « Noter »
     remplace aussi le lecteur, par la page de note (retour : la fiche).
-  - **Premier lancement** (`OnboardingScreen`, `/bienvenue`, ouvert après l'authentification quand
+  - **Premier lancement** (`OnboardingScreen`, `/welcome`, ouvert après l'authentification quand
     `onboarded` est faux ; pas sur TV) : noter des titres connus, puis des comptes à suivre ;
     « Passer » à tout moment (`PUT /profiles/{id}` `onboarded: true`).
   - **Signaler, bloquer, masquer** partout (profil, avis, liste, commentaire, message : `report`,
     raisons de `GET /social/report-reasons`) ; « ⋮ » de la page « Profil » → **« Comptes bloqués et
-    masqués »** (`HiddenAccountsScreen`, `/profil/comptes-masques` ; plus dans « Paramètres », demande
+    masqués »** (`HiddenAccountsScreen`, `/profile/hidden-accounts` ; plus dans « Paramètres », demande
     du développeur, 25/11/2026). Notifications : `review_comment`,
     `list_like`, `list_comment`, `moderation` (« Modération »).
-  - Mots d'une page de l'appli réservés côté API (`Usernames::RESERVED`) : `fil`, `listes`,
-    `bienvenue`, `messages`, `description`, `journal`, `bilan`. Tests : `test/network_test.dart`,
+  - Mots d'une page de l'appli réservés côté API (`Usernames::RESERVED`) : `home`, `feed`,
+    `lists`, `welcome`, `messages`, `description`, `search`, `reviews`, `profile`, `settings`…
+    (anciens mots français gardés). Tests : `test/network_test.dart`,
     `test/profile_screen_test.dart`.
 - **Résumé et biographie** (`DescriptionLink`, `catalog/description_screen.dart`) : sur la fiche et
   la page d'une personne, les 5 premières lignes puis, **seulement si le texte est plus long**,
@@ -695,8 +705,8 @@ lib/
   `LibraryState.followedPeople`). Alertes : « Ajouté à vos J’aime », « Retiré de vos J’aime »,
   « Vous suivez … », « Vous ne suivez plus … ». Page « Profil », onglet « Aimés » : « Mes J’aime »
   (grille d'affiches) et « Personnes suivies » (`ProfilePeopleSection`, photos rondes
-  `PersonCard`) ; « Voir tout » : `/profil/social/aimes` (`MyListScreen(collection:
-  TitleCollection.liked)`, recherche et filtres de « À voir ») et `/profil/social/personnes`
+  `PersonCard`) ; « Voir tout » : `/profile/social/liked` (`MyListScreen(collection:
+  TitleCollection.liked)`, recherche et filtres de « À voir ») et `/profile/social/people`
   (grille). Page d'un membre : « Ses J’aime » et « Personnes suivies » (`socialLikedProvider`,
   `socialPeopleProvider`, API `/social/profiles/{username}/liked` et `/people`). Tests : `test/profile_features_test.dart`,
   `test/profile_screen_test.dart`, `test/models_test.dart`.
@@ -718,23 +728,23 @@ lib/
   21/11/2026**, demande du développeur) : étoile `RateEpisodeButton` en haut à droite de chaque
   carte d'épisode (rond sombre, « Noter l’épisode 3 »), badge « Ma note : 8/10 » après
   « Épisode 3 » (`seasonRatingsProvider`, une requête par saison), filtre « Épisodes » de
-  « Mes avis », adresse `/avis/tv/1399?saison=1&episode=2` (« Voir la série »). Bouton
+  « Mes avis », adresse `/reviews/tv/1399?season=1&episode=2` (« Voir la série »). Bouton
   « Noter » sur la fiche (film, série). **Noter se fait sur une page, jamais dans une fenêtre**
   (demande du développeur, 23/11/2026) : **« Noter » / « Mon avis »** (`ReviewScreen`,
-  `/avis/movie/550`, `editRating(context, target:, subject:)`, `RatingSubject` passé en `extra` :
+  `/reviews/movie/550`, `editRating(context, target:, subject:)`, `RatingSubject` passé en `extra` :
   titre, ligne, image, note connue ; sans lui, la page demande la note, `myRatingProvider`, et
   le titre) : `RatingForm` (`tmdb/rating_form.dart` : 10 étoiles par demi-points ; télécommande :
   ← →, chiffres, OK ; **commentaire facultatif**, « Contient des spoilers »), « Enregistrer » et,
   noté, « Supprimer » (confirmation) ; la page se ferme en rendant `(note,)`, `(null,)` ou rien.
   Fiche, épisodes, fin de lecture, premier lancement et « Mes avis » l'ouvrent. La page ne parle
-  pas de TMDb et le bouton s'appelle « Supprimer » (demande du développeur). **« Mes avis »** (`/avis`,
+  pas de TMDb et le bouton s'appelle « Supprimer » (demande du développeur). **« Mes avis »** (`/reviews`,
   `ReviewsScreen`, ouverte depuis la page « Profil » ; « Ses avis » pour un membre,
   `ReviewsScreen(username:)`) : en-tête commun avec recherche (titre, commentaire, sans
   accents ni casse) et, comme la recherche (demande du développeur), filtres Tout (par défaut) /
   Films / Séries, « Années », « Note » (note de l'avis ; tous deux au curseur à deux poignées) et « Tri » (`ReviewSort` : plus
   récents par défaut, plus anciens, meilleures / moins bonnes notes, titre), « Réinitialiser ». Chaque avis montre ses étoiles (`StarRow`) et **aucun bouton** (demande
-  du développeur) : un appui ouvre « Mon avis » (`ReviewScreen`, `/avis/movie/550`,
-  `/avis/tv/1399`), où l'on change les étoiles et le commentaire (`RatingForm`,
+  du développeur) : un appui ouvre « Mon avis » (`ReviewScreen`, `/reviews/movie/550`,
+  `/reviews/tv/1399`), où l'on change les étoiles et le commentaire (`RatingForm`,
   la même page que « Noter », `RatingSubject.of(item)`) ; « Enregistrer » et « Supprimer »
   (confirmation) ramènent à la liste, « Voir la fiche » ouvre le titre. Les avis arrivent 20 par
   20 en défilant (`myReviewsProvider` : type et tri par l'API ; recherche, années, note et tri par
@@ -828,7 +838,7 @@ lib/
   les autres, une fois chacun avec **leurs métiers en français** : « Réalisation, Scénario »,
   « Musique »… ; `TitleDetails.crew`, `crew` de l'API, les plus importants d'abord, création d'une
   série en tête), 20 chacune, chacune avec son « Voir tout » (`CreditsScreen`,
-  `/titre/:type/:id/distribution` et `/titre/:type/:id/equipe`, `titleCreditsProvider` /
+  `/title/:type/:id/cast` et `/title/:type/:id/crew`, `titleCreditsProvider` /
   `titleCrewProvider`, API `credits` et `credits?group=crew`). Pas de ligne « Avec … · Réalisation :
   … » sous le résumé (demande du développeur). Les cartes de personnes passent toutes par
   `PersonCard` (`catalog/widgets.dart`, fiche et recherche) : nom et rôle sur deux lignes au plus,
@@ -843,7 +853,7 @@ lib/
   la fiche : l'image sans texte
   (`textless_backdrop_url`, via `TitleDetails.background(size)`), sinon `backdrop_url`. Le lecteur
   d'écran lit toujours le nom.
-- **Paramètres du profil** (`/profil/parametres`, `ProfilePreferencesScreen`, API :
+- **Paramètres du profil** (`/profile/preferences`, `ProfilePreferencesScreen`, API :
   `vixeo_backend/docs/lecture.md`) : langue audio préférée (null = version originale), langue des
   sous-titres (null = désactivés ; noms dans `profiles/languages.dart`, mêmes codes que l'API) et
   « Passer automatiquement » le générique de début, le résumé, le générique de fin, l'aperçu
@@ -854,15 +864,15 @@ lib/
   30/11/2026 ; pas de bouton « Envoyer à un ami » à côté de « Noter ») : « Partager » (`_ShareButton`,
   pas sur TV) ouvre une liste déroulante : « Partager via… » (feuille de partage d'Android,
   `LinkSharer.hasShareSheet`), « Envoyer à un ami » (messagerie, `recommendToFriend`) et « Copier le
-  lien » (`TitleDetails.link` : `share_url` de l'API, `vixeo.app/titre/{type}/{id}`, ouvert par
-  l'appli Android : `pathPrefix="/titre/"` du manifeste). « Personnaliser » (icône palette) est
+  lien » (`TitleDetails.link` : `share_url` de l'API, `vixeo.app/title/{type}/{id}`, ouvert par
+  l'appli Android : `pathPrefix="/title/"` du manifeste). « Personnaliser » (icône palette) est
   l'ancien « ⋮ » ci-dessous. Tests : `test/tmdb_test.dart`.
 - **Affiches, arrière-plans et logos** (demande du développeur, 25/11/2026, d'après une autre appli
   de films ; API : `vixeo_backend/docs/images-des-titres.md`) : le **« ⋮ » en haut à droite de la
   fiche** (devenu « Personnaliser », 30/11/2026) (connecté avec un profil ; plus de bouton rond « Affiches, arrière-plans et logos »,
   demande du développeur, 25/11/2026 : `_TitleMenuButton`, liste déroulante `showVxMenu`) propose
   « Changer l’affiche », « Changer l’arrière-plan », « Changer le logo », qui ouvrent chacun leur
-  onglet de `ArtworkScreen` (`/titre/:type/:id/images?sorte=affiche|arriere-plan|logo`,
+  onglet de `ArtworkScreen` (`/title/:type/:id/images?kind=poster|backdrop|logo`,
   `ArtworkKind.slug`, `catalog/artwork_screen.dart`) : en-tête au nom de l'onglet, `VxTabs`
   Affiches / Arrière-plans / Logos, grille (`imageGridDelegate`) avec **« Par défaut »** (l'image de
   TMDb) en premier puis les images de TMDb (`titleImagesProvider`, `GET /catalog/{type}/{id}/images`) ;
@@ -961,8 +971,8 @@ lib/
   la photo : cadre 3:1, PNG 1 500 × 500), envoyée à l'enregistrement (`uploadProfileCover`,
   `POST /profiles/{id}/cover` ; retrait : `DELETE`). `cover` / `coverUrl` dans `Profile` et
   `SocialProfile`. Tests : `test/covers_test.dart`, `test/profiles_screen_test.dart`.
-- **Pages de profil** (demande du développeur) : « Profil » (onglet `/profil`, `ProfileScreen`)
-  et la page d'un membre (`/membre/:username`, `PublicProfileScreen`) sont **la même page** :
+- **Pages de profil** (demande du développeur) : « Profil » (onglet `/profile`, `ProfileScreen`)
+  et la page d'un membre (`/member/:username`, `PublicProfileScreen`) sont **la même page** :
   le composant `ProfileView` (`features/social/profile_view.dart`) et ses morceaux
   `ProfileHeader`, `ProfileStats`, `ProfileTitlesSection`, `ProfileReviewsSection`,
   `ProfileSectionMessage` / `ProfileSectionLoading`. **Modifier la page = modifier ce fichier**
@@ -977,8 +987,8 @@ lib/
   déroulante** sous le bouton (`showVxMenu`, `core/widgets/menu.dart` : une route transparente
   placée à côté du bouton, alignée à droite, au-dessus faute de place ; lignes `VxFocusable`, la
   première a le focus ; Retour ou un appui à côté la ferme) : **« Modifier mon profil »**
-  (`/profils/modifier/:id`), **« Paramètres »** (`/parametres`),
-  **« Comptes bloqués et masqués »** (`/profil/comptes-masques`), **« Se déconnecter »** (rouge).
+  (`/profiles/edit/:id`), **« Paramètres »** (`/settings`),
+  **« Comptes bloqués et masqués »** (`/profile/hidden-accounts`), **« Se déconnecter »** (rouge).
   **En-tête aligné à gauche** : l'avatar à gauche, à moitié sur la couverture (anneau de la
   couleur de la page) et, à sa droite sous la couverture, les boutons d'un membre (« Envoyer un
   message » rond, puis « Suivre » / « Ne plus suivre », focus à l'arrivée ; invité : « Se connecter
@@ -996,10 +1006,10 @@ lib/
   cartes et le bord de la troisième) ; tablette et TV : ils se partagent la largeur de la colonne
   (rien à faire défiler à la télécommande). Puis les cinq onglets (voir « Page de profil » du réseau social :
   Activité, Listes, Avis, Aimés, Vus ; grilles d'une seule requête `titlesByIdProvider` via
-  `withCatalogDetails`) ; le bouton rond « Voir tout » ouvre `/listes/a-voir`, `/avis`,
-  `/profil/social/aimes|vus|personnes` (le mien) ou `/membre/:username/a-voir|avis|aimes|vus|
-  personnes|abonnes|abonnements` (**adresses en français seulement**, plus de `list`, `liked`,
-  `reviews`… : une autre section affiche « Page introuvable ») : **les mêmes pages** « À voir »,
+  `withCatalogDetails`) ; le bouton rond « Voir tout » ouvre `/lists/watchlist`, `/reviews`,
+  `/profile/social/liked|watched|people` (le mien) ou `/member/:username/watchlist|reviews|liked|
+  watched|people|followers|following` (**adresses en anglais**, demande du développeur,
+  30/11/2026 ; une autre section affiche « Page introuvable ») : **les mêmes pages** « À voir »,
   J'aime, titres vus (`MyListScreen(username:, collection:)`, sans les chaînes) et « Ses avis »
   (`ReviewsScreen(username:)`), avec recherche, filtres et tri (demande du développeur) ;
   `SocialCollectionScreen` n'affiche lui-même que les abonnés / abonnements et les personnes. Ouvertes par-dessus une autre page, elles ont le bouton retour de
@@ -1022,9 +1032,9 @@ lib/
   site avec l'empreinte du certificat de release, `flutter_deeplinking_enabled`) : alias
   `.ProfileLinkActivity` du manifeste (`pathAdvancedPattern="/[A-Za-z0-9_]+"`, **Android 12 et
   plus** seulement, `values-v31/bools.xml` : avant, l'attribut serait ignoré et toutes les pages du
-  site s'ouvriraient dans l'appli ; ces versions ouvrent la page du site), plus `/membre/pseudo`, la
+  site s'ouvriraient dans l'appli ; ces versions ouvrent la page du site), plus `/member/pseudo`, la
   page de l'appli (filtre `pathPrefix`, toutes versions, utilisée par « Ouvrir dans Vixeo » du site).
-  Le routeur en fait `/membre/pseudo` (`memberOfLink`), ou `/profil` pour mon propre profil :
+  Le routeur en fait `/member/pseudo` (`memberOfLink`), ou `/profile` pour mon propre profil :
   `/pseudo` est **la dernière route** (`profileLinkRoute`, `profileLinkPath`), donc seulement un
   mot qui n'est aucune page de l'appli (l'API réserve ces mots : `Usernames::RESERVED`, à compléter
   pour toute nouvelle page d'un seul mot). Test : `test/profile_screen_test.dart`.
@@ -1063,7 +1073,7 @@ lib/
 - Fait : connexion (e-mail, Google et Apple dans un navigateur), inscription, session persistante (jeton chiffré), connexion TV par code
   (tapé dans l'appli du téléphone), profil unique résolu automatiquement après la connexion, accueil (carrousel / grande image, « Continuer à regarder », rangées),
   fiche film et série (saisons, épisodes avec date de diffusion, distribution, recommandations,
-  bande-annonce, « À voir » et listes, Vu, avis sur le film et la série), page personne (`/personne/:id` : biographie, « Connu pour », filmographie ; ouverte depuis
+  bande-annonce, « À voir » et listes, Vu, avis sur le film et la série), page personne (`/person/:id` : biographie, « Connu pour », filmographie ; ouverte depuis
   la distribution et la recherche), recherche (filtres type / genre / années, tri, grande image
   sur grand écran, résultats groupés, recherches récentes synchronisées), notes IMDb (jeux de
   données importés par l'API) sinon TMDb, avec leurs votants (« Notes »), sur les titres et les épisodes,

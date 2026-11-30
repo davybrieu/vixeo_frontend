@@ -14,7 +14,7 @@ import 'session.dart';
 import 'social_sign_in.dart';
 import '../profiles/profile_editor_screen.dart';
 
-/// Entry page of the app (`/connexion`), like the other film apps' (developer's request,
+/// Entry page of the app (`/sign-in`), like the other film apps' (developer's request,
 /// 25/11/2026): the logo, a tagline, then « Continuer avec Google », « Continuer avec Apple » and
 /// « Continuer avec l’e-mail ». Google and Apple sign in in a browser (social_sign_in.dart); not on
 /// a TV, which signs in with a code ([TvCodeCard], also on a large screen).
@@ -359,7 +359,7 @@ class _WelcomeBackground extends StatelessWidget {
 /// Connexion par code à usage unique envoyé par e-mail.
 class EmailLoginScreen extends ConsumerStatefulWidget {
   const EmailLoginScreen({super.key});
-  static const location = '/connexion/email';
+  static const location = '/sign-in/email';
   @override
   ConsumerState<EmailLoginScreen> createState() => _EmailLoginScreenState();
 }
@@ -433,7 +433,7 @@ class _EmailLoginScreenState extends ConsumerState<EmailLoginScreen> {
         leading: IconButton(
           tooltip: 'Retour',
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.go('/connexion'),
+          onPressed: () => context.go('/sign-in'),
         ),
         title: const VxLogo(size: 20),
         centerTitle: true,

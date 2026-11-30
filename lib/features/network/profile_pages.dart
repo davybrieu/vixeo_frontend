@@ -23,7 +23,7 @@ import 'widgets.dart';
 /// The active profile's username, or [username].
 String? _who(WidgetRef ref, String? username) => username ?? ref.watch(sessionProvider).profile?.username;
 
-/// Every list of a profile (`/profil/listes`, `/membre/:username/listes`): « À voir » first (it
+/// Every list of a profile (`/profile/lists`, `/member/:username/lists`): « À voir » first (it
 /// can't be deleted), then the others, 20 at a time (the next ones as the page scrolls).
 class ProfileListsScreen extends ConsumerWidget {
   const ProfileListsScreen({super.key, this.username});
@@ -82,7 +82,7 @@ class ProfileListsScreen extends ConsumerWidget {
   }
 }
 
-/// « Bilan de l'année » (`/profil/bilan?annee=2026`, `/membre/:username/bilan`): titles watched,
+/// « Bilan de l'année » (`/profile/year-review?year=2026`, `/member/:username/year-review`): titles watched,
 /// hours, months, genres, best rated, the most watched show. Mine: « Partager mon année » (an
 /// image, see share_image.dart).
 class YearStatsScreen extends ConsumerStatefulWidget {

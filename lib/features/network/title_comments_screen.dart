@@ -23,8 +23,8 @@ import 'title_comments.dart';
 import 'widgets.dart';
 
 // Comments on a movie or a TV show, as on Twitter (developer's request, 30/11/2026;
-// vixeo_backend/docs/social.md): « Commentaires » of a title page (`/titre/:type/:id/commentaires`),
-// then the thread of a comment (`/commentaires/:id`): what it answers, the comment, its replies and
+// vixeo_backend/docs/social.md): « Commentaires » of a title page (`/title/:type/:id/comments`),
+// then the thread of a comment (`/comments/:id`): what it answers, the comment, its replies and
 // the field to answer. A press on a comment opens its thread; the heart is a J'aime. On a TV they
 // are read (and liked) only: no field to write.
 
@@ -45,8 +45,8 @@ class TitleCommentsScreen extends ConsumerStatefulWidget {
   final String? title;
 
   static String location(MediaType type, int id, {String? title}) => Uri(
-    path: '/titre/${type.name}/$id/commentaires',
-    queryParameters: {'titre': ?title},
+    path: '/title/${type.name}/$id/comments',
+    queryParameters: {'title': ?title},
   ).toString();
 
   @override
@@ -203,7 +203,7 @@ class _TitleCommentsScreenState extends ConsumerState<TitleCommentsScreen> {
   }
 }
 
-/// The thread of a comment (`/commentaires/:id`): its title, the comments it answers (the first
+/// The thread of a comment (`/comments/:id`): its title, the comments it answers (the first
 /// one first, joined by a line), the comment, then its replies (the oldest first, 20 at a time) and,
 /// at the bottom, the field to answer it.
 class CommentThreadScreen extends ConsumerWidget {
@@ -211,7 +211,7 @@ class CommentThreadScreen extends ConsumerWidget {
 
   final int id;
 
-  static String location(int id) => '/commentaires/$id';
+  static String location(int id) => '/comments/$id';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

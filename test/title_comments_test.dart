@@ -108,18 +108,18 @@ Future<void> _pump(WidgetTester tester, _FakeComments comments, String location)
     initialLocation: location,
     routes: [
       GoRoute(
-        path: '/titre/:type/:id/commentaires',
+        path: '/title/:type/:id/comments',
         builder: (_, state) => TitleCommentsScreen(
           type: MediaType.parse(state.pathParameters['type']),
           id: int.parse(state.pathParameters['id']!),
-          title: state.uri.queryParameters['titre'],
+          title: state.uri.queryParameters['title'],
         ),
       ),
       GoRoute(
-        path: '/commentaires/:id',
+        path: '/comments/:id',
         builder: (_, state) => CommentThreadScreen(id: int.parse(state.pathParameters['id']!)),
       ),
-      GoRoute(path: '/titre/:type/:id', builder: (_, state) => Text('Fiche ${state.pathParameters['id']}')),
+      GoRoute(path: '/title/:type/:id', builder: (_, state) => Text('Fiche ${state.pathParameters['id']}')),
     ],
   );
   await tester.pumpWidget(
@@ -173,7 +173,7 @@ void main() {
     expect(reply.type, ActivityType.titleCommentReply);
     expect(reply.message, 'a répondu à votre commentaire sur Fight Club : « Tellement d’accord. »');
     // Its thread opens.
-    expect(reply.path, '/commentaires/12');
+    expect(reply.path, '/comments/12');
     final like = Activity.fromJson({
       'id': 9,
       'type': 'title_comment_like',
@@ -181,12 +181,12 @@ void main() {
       'title_comment': {'id': 4, 'type': 'movie', 'tmdb_id': 550, 'title': 'Fight Club', 'body': 'Un classique.'},
     });
     expect(like.message, 'aime votre commentaire sur Fight Club.');
-    expect(like.path, '/commentaires/4');
+    expect(like.path, '/comments/4');
   });
 
   testWidgets('« Commentaires » of a title: write one, like one, sort them', (tester) async {
     final comments = _FakeComments();
-    await _pump(tester, comments, '/titre/movie/550/commentaires?titre=Fight%20Club');
+    await _pump(tester, comments, '/title/movie/550/comments?title=Fight%20Club');
 
     expect(find.text('Commentaires'), findsOneWidget);
     expect(find.text('Fight Club'), findsOneWidget);
@@ -220,7 +220,7 @@ void main() {
     tester,
   ) async {
     final comments = _FakeComments();
-    await _pump(tester, comments, '/titre/movie/550/commentaires');
+    await _pump(tester, comments, '/title/movie/550/comments');
 
     await tester.tap(find.text('Le twist final, quel choc.'));
     await tester.pumpAndSettle();
@@ -240,7 +240,7 @@ void main() {
 
   testWidgets('a reply shows the comment it answers above it', (tester) async {
     final comments = _FakeComments();
-    await _pump(tester, comments, '/commentaires/3');
+    await _pump(tester, comments, '/comments/3');
 
     expect(comments.calls, containsAllInOrder(['thread 3', 'replies 3']));
     final answered = find.text('Le twist final, quel choc.');

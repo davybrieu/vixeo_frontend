@@ -65,7 +65,7 @@ class RatingSubject {
 Future<(MyRating?,)?> editRating(BuildContext context, {required RatingTarget target, required RatingSubject subject}) =>
     context.push<(MyRating?,)>(ReviewScreen.location(target), extra: subject);
 
-/// « Noter » / « Mon avis » (`/avis/movie/550`, `/avis/tv/1399?saison=1&episode=2`): the page where a
+/// « Noter » / « Mon avis » (`/reviews/movie/550`, `/reviews/tv/1399?season=1&episode=2`): the page where a
 /// movie, a TV show or an episode is rated (developer's request, 23/11/2026: a page, not a
 /// dialog), from the title page, an episode, the end of playback, the first launch or « Mes
 /// avis »: the title, then its stars, its comment and « Contient des spoilers », « Enregistrer »
@@ -81,13 +81,13 @@ class ReviewScreen extends ConsumerStatefulWidget {
 
   /// Where the review of [target] opens.
   static String location(RatingTarget target) => target.isEpisode
-      ? '/avis/tv/${target.id}?saison=${target.season}&episode=${target.episode}'
-      : '/avis/${target.type.name}/${target.id}';
+      ? '/reviews/tv/${target.id}?season=${target.season}&episode=${target.episode}'
+      : '/reviews/${target.type.name}/${target.id}';
 
   /// The review a location names (route parameters).
   static RatingTarget targetOf(Map<String, String> path, Map<String, String> query) {
     final id = int.tryParse(path['id'] ?? '') ?? 0;
-    final season = int.tryParse(query['saison'] ?? '');
+    final season = int.tryParse(query['season'] ?? '');
     final episode = int.tryParse(query['episode'] ?? '');
     return season != null && episode != null
         ? RatingTarget.episode(id, season, episode)
@@ -102,7 +102,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   bool _saving = false;
   bool _removing = false;
 
-  void _leave([(MyRating?,)? result]) => context.canPop() ? context.pop(result) : context.go('/avis');
+  void _leave([(MyRating?,)? result]) => context.canPop() ? context.pop(result) : context.go('/reviews');
 
   Future<void> _save(MyRating? current, MyRating rating) async {
     if (rating == current) return _leave();
@@ -170,7 +170,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
     return InfoPage(
       title: rating.hasValue && current == null ? 'Noter' : 'Mon avis',
-      fallback: '/avis',
+      fallback: '/reviews',
       children: [
         VxCard(
           child: _ReviewTitle(
@@ -266,7 +266,7 @@ class _ReviewTitle extends StatelessWidget {
             icon: Icons.info_outline_rounded,
             kind: VxButtonKind.secondary,
             dense: true,
-            onPressed: () => context.push('/titre/${target.type.name}/${target.id}'),
+            onPressed: () => context.push('/title/${target.type.name}/${target.id}'),
           ),
         ],
       ],

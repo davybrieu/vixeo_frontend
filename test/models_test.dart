@@ -306,7 +306,7 @@ void main() {
       'cast_count': 412,
       'crew_count': 37,
       'recommended_count': 400,
-      'share_url': 'https://vixeo.app/titre/tv/1399',
+      'share_url': 'https://vixeo.app/title/tv/1399',
       'seasons': [
         {'id': 2, 'season_number': 1, 'name': 'Saison 1', 'episode_count': 10, 'poster_url': 'https://image.tmdb.org/t/p/w342/s1.jpg'},
       ],
@@ -314,12 +314,12 @@ void main() {
     expect(page.castCount, 412);
     expect(page.crewCount, 37);
     expect(page.recommendedCount, 400);
-    expect(page.link, 'https://vixeo.app/titre/tv/1399');
+    expect(page.link, 'https://vixeo.app/title/tv/1399');
     expect(page.seasons.single.posterUrl, 'https://image.tmdb.org/t/p/w342/s1.jpg');
     // An older API: no count, a link made here.
     final older = TitleDetails.fromJson({'id': 550, 'type': 'movie', 'title': 'Fight Club'});
     expect(older.castCount, isNull);
-    expect(older.link, 'https://vixeo.app/titre/movie/550');
+    expect(older.link, 'https://vixeo.app/title/movie/550');
 
     final section = Section.fromJson({'key': 'movie_trending', 'title': 'Films tendance', 'type': 'movie', 'list': 'trending', 'items': [], 'total': 1000});
     expect(section.total, 1000);

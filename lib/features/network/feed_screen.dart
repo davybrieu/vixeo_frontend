@@ -21,7 +21,7 @@ import '../social/social_repository.dart';
 import 'network.dart';
 import 'widgets.dart';
 
-/// « Fil d'actualité » (`/fil`, renamed from « Fil » on 23/11/2026; in the navigation of phones,
+/// « Fil d'actualité » (`/feed`, renamed from « Fil » on 23/11/2026; in the navigation of phones,
 /// tablets and computers; not on a TV, nor for a child's profile;
 /// vixeo_backend/docs/social.md), in two tabs (developer's request, 23/11/2026): **« Pour toi »**,
 /// the default (reviews and lists of the whole network, and what the followed members watched and
@@ -37,7 +37,7 @@ import 'widgets.dart';
 class FeedScreen extends ConsumerStatefulWidget {
   const FeedScreen({super.key});
 
-  static const location = '/fil';
+  static const location = '/feed';
 
   @override
   ConsumerState<FeedScreen> createState() => _FeedScreenState();

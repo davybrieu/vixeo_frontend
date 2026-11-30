@@ -644,8 +644,8 @@ class TitleDetails {
 
   String get syncId => '${type.name}:$id';
 
-  /// The link « Partager » sends: `vixeo.app/titre/movie/550`, opened by the Android app.
-  String get link => shareUrl ?? 'https://vixeo.app/titre/${type.name}/$id';
+  /// The link « Partager » sends: `vixeo.app/title/movie/550`, opened by the Android app.
+  String get link => shareUrl ?? 'https://vixeo.app/title/${type.name}/$id';
 
   /// A show's status in French (« En cours », « Terminée »…); null for a movie or an unknown one.
   String? get statusLabel => type != MediaType.tv

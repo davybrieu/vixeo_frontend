@@ -115,7 +115,7 @@ class TvCategoryScreen extends StatelessWidget {
   final String? title;
 
   static String location(String categoryId, String title) =>
-      '/chaines-tv/categorie/${Uri.encodeComponent(categoryId)}?titre=${Uri.encodeQueryComponent(title)}';
+      '/tv-channels/category/${Uri.encodeComponent(categoryId)}?title=${Uri.encodeQueryComponent(title)}';
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +137,7 @@ class TvCategoryScreen extends StatelessWidget {
                     borderRadius: 22 * s,
                     semanticLabel: 'Retour',
                     autofocus: layout.isLarge,
-                    onPressed: () => context.canPop() ? context.pop() : context.go('/chaines-tv'),
+                    onPressed: () => context.canPop() ? context.pop() : context.go('/tv-channels'),
                     child: Container(
                       width: 44 * s,
                       height: 44 * s,

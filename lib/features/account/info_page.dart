@@ -15,7 +15,7 @@ double uiScale(BuildContext context) {
 /// Page of the account and legal screens: title bar, readable width, TV sizes.
 /// Opened directly (web link, no history), the back button goes to [fallback].
 class InfoPage extends StatelessWidget {
-  const InfoPage({super.key, required this.title, required this.children, this.fallback = '/connexion'});
+  const InfoPage({super.key, required this.title, required this.children, this.fallback = '/sign-in'});
 
   final String title;
   final List<Widget> children;

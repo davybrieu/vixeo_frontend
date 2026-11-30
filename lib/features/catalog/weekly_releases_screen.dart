@@ -303,7 +303,7 @@ class _WeeklyReleasesScreenState extends ConsumerState<WeeklyReleasesScreen> {
       margin: const EdgeInsets.only(bottom: 9),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: item.tmdbId > 0 ? () => context.push('/titre/${item.navigationType}/${item.tmdbId}') : null,
+        onTap: item.tmdbId > 0 ? () => context.push('/title/${item.navigationType}/${item.tmdbId}') : null,
         child: Padding(
           padding: const EdgeInsets.all(9),
           child: Row(

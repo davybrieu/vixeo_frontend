@@ -132,7 +132,7 @@ void main() {
           builder: (_, _) => const Scaffold(body: ChannelRow(channels: [tf1])),
         ),
         GoRoute(
-          path: '/chaine/:id',
+          path: '/channel/:id',
           builder: (_, state) => Scaffold(body: Text('page ${state.pathParameters['id']} ${state.extra is TvChannel}')),
         ),
       ],
@@ -154,7 +154,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final router = GoRouter(
-      initialLocation: '/chaine/tf1',
+      initialLocation: '/channel/tf1',
       routes: [
         // Like AppShell on a large screen: a rail beside the pages.
         ShellRoute(
@@ -168,7 +168,7 @@ void main() {
           ),
           routes: [
             GoRoute(
-              path: '/chaine/:id',
+              path: '/channel/:id',
               builder: (_, _) => const ChannelScreen(id: 'tf1', initial: tf1),
             ),
           ],

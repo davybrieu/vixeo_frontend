@@ -133,12 +133,12 @@ class Activity {
   /// The page a press opens: my review (with its comments), my list, otherwise the member's page.
   String get path => switch (type) {
     ActivityType.reviewLike || ActivityType.reviewComment when review != null =>
-      review!.reviewId != null ? '/avis/${review!.reviewId}' : ReviewScreen.location(review!.target),
-    ActivityType.listLike || ActivityType.listComment when list != null => '/listes/${list!.id}',
+      review!.reviewId != null ? '/reviews/${review!.reviewId}' : ReviewScreen.location(review!.target),
+    ActivityType.listLike || ActivityType.listComment when list != null => '/lists/${list!.id}',
     ActivityType.titleCommentReply || ActivityType.titleCommentLike when titleComment != null =>
-      '/commentaires/${titleComment!.id}',
+      '/comments/${titleComment!.id}',
     ActivityType.moderation => '/notifications',
-    _ => '/membre/${Uri.encodeComponent(actor.username)}',
+    _ => '/member/${Uri.encodeComponent(actor.username)}',
   };
 }
 

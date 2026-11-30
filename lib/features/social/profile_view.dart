@@ -25,7 +25,7 @@ import 'social_links.dart';
 import 'social_repository.dart';
 
 // The page of a profile, the same for mine (« Profil » tab, `ProfileScreen`) and for another
-// member's (`/membre/:username`, `PublicProfileScreen`). Each screen gives its data (its own
+// member's (`/member/:username`, `PublicProfileScreen`). Each screen gives its data (its own
 // providers) and its button; the layout, the sizes and the sections are here only.
 //
 // Flutter: these are widgets with parameters, like Vue components with props. A screen builds
@@ -811,7 +811,7 @@ class AccountTile extends StatelessWidget {
   final bool autofocus;
 
   /// Where a member's page opens.
-  static String location(String username) => '/membre/${Uri.encodeComponent(username)}';
+  static String location(String username) => '/member/${Uri.encodeComponent(username)}';
 
   @override
   Widget build(BuildContext context) {

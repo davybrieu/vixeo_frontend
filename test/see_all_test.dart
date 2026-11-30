@@ -60,42 +60,42 @@ Future<void> _pump(WidgetTester tester, String start, {List<Override> overrides 
     initialLocation: start,
     routes: [
       GoRoute(
-        path: '/titre/:type/:id',
+        path: '/title/:type/:id',
         builder: (_, state) => DetailsScreen(
           type: MediaType.parse(state.pathParameters['type']),
           id: int.parse(state.pathParameters['id']!),
         ),
       ),
       GoRoute(
-        path: '/titre/:type/:id/recommandations',
+        path: '/title/:type/:id/recommendations',
         builder: (_, state) => RecommendationsScreen(
           type: MediaType.parse(state.pathParameters['type']),
           id: int.parse(state.pathParameters['id']!),
         ),
       ),
       GoRoute(
-        path: '/titre/:type/:id/distribution',
+        path: '/title/:type/:id/cast',
         builder: (_, state) => CreditsScreen(
           type: MediaType.parse(state.pathParameters['type']),
           id: int.parse(state.pathParameters['id']!),
         ),
       ),
       GoRoute(
-        path: '/titre/:type/:id/equipe',
+        path: '/title/:type/:id/crew',
         builder: (_, state) => CreditsScreen(
           type: MediaType.parse(state.pathParameters['type']),
           id: int.parse(state.pathParameters['id']!),
           crew: true,
         ),
       ),
-      GoRoute(path: '/personne/:id', builder: (_, state) => PersonScreen(id: int.parse(state.pathParameters['id']!))),
+      GoRoute(path: '/person/:id', builder: (_, state) => PersonScreen(id: int.parse(state.pathParameters['id']!))),
       GoRoute(
-        path: '/personne/:id/films',
+        path: '/person/:id/movies',
         builder: (_, state) =>
             PersonTitlesScreen(id: int.parse(state.pathParameters['id']!), sort: PersonCreditsType.movie),
       ),
       GoRoute(
-        path: '/personne/:id/series',
+        path: '/person/:id/shows',
         builder: (_, state) =>
             PersonTitlesScreen(id: int.parse(state.pathParameters['id']!), sort: PersonCreditsType.tv),
       ),
@@ -121,7 +121,7 @@ void main() {
     final asked = <(MediaType, int, int)>[];
     await _pump(
       tester,
-      '/titre/movie/550',
+      '/title/movie/550',
       overrides: [
         recommendationsProvider.overrideWith((ref, key) async {
           asked.add(key);
@@ -145,7 +145,7 @@ void main() {
     final asked = <int>[];
     await _pump(
       tester,
-      '/titre/movie/550',
+      '/title/movie/550',
       overrides: [
         // Two pages of 20: 20 actors, then 6 more.
         titleCreditsProvider.overrideWith((ref, key) async {
@@ -184,7 +184,7 @@ void main() {
     final asked = <int>[];
     await _pump(
       tester,
-      '/titre/movie/550',
+      '/title/movie/550',
       overrides: [
         titleCrewProvider.overrideWith((ref, key) async {
           asked.add(key.$3);
@@ -210,7 +210,7 @@ void main() {
   });
 
   testWidgets('person page: movies and series are separate horizontal rows', (tester) async {
-    await _pump(tester, '/personne/287');
+    await _pump(tester, '/person/287');
 
     await tester.scrollUntilVisible(find.text('Séries'), 200, scrollable: _pageScroll);
     await tester.pumpAndSettle();
@@ -237,13 +237,13 @@ void main() {
       }),
     ];
 
-    await _pump(tester, '/personne/287', overrides: overrides);
+    await _pump(tester, '/person/287', overrides: overrides);
     await tester.tap(_pressable('Voir tout : Films'));
     await tester.pumpAndSettle();
     expect(find.text('Films'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp(r'^Film 3')), findsOneWidget);
 
-    await _pump(tester, '/personne/287', overrides: overrides);
+    await _pump(tester, '/person/287', overrides: overrides);
     final seeAll = _pressable('Voir tout : Séries');
     await tester.scrollUntilVisible(seeAll, 200, scrollable: _pageScroll);
     await tester.tap(seeAll);

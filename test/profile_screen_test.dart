@@ -189,15 +189,15 @@ Future<void> _pump(WidgetTester tester) async {
   final router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, _) => const Scaffold(body: ProfileScreen())),
-      GoRoute(path: '/listes/a-voir', builder: (_, _) => page('Page À voir')),
-      GoRoute(path: '/listes/:id', builder: (_, state) => page('Liste ${state.pathParameters['id']}')),
-      GoRoute(path: '/titre/:type/:id', builder: (_, state) => page('Fiche ${state.pathParameters['id']}')),
-      GoRoute(path: '/avis', builder: (_, _) => page('Page Mes avis')),
-      GoRoute(path: '/parametres', builder: (_, _) => page('Page Paramètres')),
+      GoRoute(path: '/lists/watchlist', builder: (_, _) => page('Page À voir')),
+      GoRoute(path: '/lists/:id', builder: (_, state) => page('Liste ${state.pathParameters['id']}')),
+      GoRoute(path: '/title/:type/:id', builder: (_, state) => page('Fiche ${state.pathParameters['id']}')),
+      GoRoute(path: '/reviews', builder: (_, _) => page('Page Mes avis')),
+      GoRoute(path: '/settings', builder: (_, _) => page('Page Paramètres')),
       GoRoute(path: '/notifications', builder: (_, _) => page('Page Notifications')),
-      GoRoute(path: '/profils/modifier/:id', builder: (_, state) => page('Modifier ${state.pathParameters['id']}')),
-      GoRoute(path: '/profil/comptes-masques', builder: (_, _) => page('Page Comptes masqués')),
-      GoRoute(path: '/profil/social/:section', builder: (_, state) => page('Page ${state.pathParameters['section']}')),
+      GoRoute(path: '/profiles/edit/:id', builder: (_, state) => page('Modifier ${state.pathParameters['id']}')),
+      GoRoute(path: '/profile/hidden-accounts', builder: (_, _) => page('Page Comptes masqués')),
+      GoRoute(path: '/profile/social/:section', builder: (_, state) => page('Page ${state.pathParameters['section']}')),
     ],
   );
   await tester.pumpWidget(
@@ -372,20 +372,20 @@ void main() {
     await _tab(tester, 'Aimés');
     await tester.tap(_pressable('Voir tout : Mes J’aime'));
     await tester.pumpAndSettle();
-    expect(find.text('Page aimes'), findsOneWidget);
+    expect(find.text('Page liked'), findsOneWidget);
 
     await _pump(tester);
     await _tab(tester, 'Vus');
     await tester.tap(_pressable('Voir tout : Mes titres vus'));
     await tester.pumpAndSettle();
-    expect(find.text('Page vus'), findsOneWidget);
+    expect(find.text('Page watched'), findsOneWidget);
   });
 
   testWidgets('followers open their list', (tester) async {
     await _pump(tester);
     await tester.tap(_pressable('12 abonnés'));
     await tester.pumpAndSettle();
-    expect(find.text('Page abonnes'), findsOneWidget);
+    expect(find.text('Page followers'), findsOneWidget);
   });
 
   testWidgets('a member\'s page: the same page and tabs, and « Suivre »', (tester) async {
@@ -428,13 +428,13 @@ void main() {
     await _tab(tester, 'Listes');
     await tester.tap(_pressable('À voir, 1 titre'));
     await tester.pumpAndSettle();
-    expect(find.text('Page a-voir'), findsOneWidget);
+    expect(find.text('Page watchlist'), findsOneWidget);
 
     await _pumpMember(tester);
     await _tab(tester, 'Vus');
     await tester.tap(_pressable('Voir tout : Ses titres vus'));
     await tester.pumpAndSettle();
-    expect(find.text('Page vus'), findsOneWidget);
+    expect(find.text('Page watched'), findsOneWidget);
   });
 
   testWidgets('account search: avatar, name and @username, no follower count', (tester) async {
@@ -711,22 +711,22 @@ void main() {
     expect(memberOfLink('/Max_9', unknownPage: true), 'Max_9');
     // No other address (old ones are not kept).
     expect(memberOfLink('/@lea', unknownPage: true), isNull);
-    expect(memberOfLink('/membre/lea'), isNull);
-    expect(memberOfLink('/accueil'), isNull);
+    expect(memberOfLink('/member/lea'), isNull);
+    expect(memberOfLink('/home'), isNull);
   });
 
   testWidgets('www.vixeo.app/lea opens the profile; the app\'s own pages stay theirs', (tester) async {
     // The same redirect and last route as the app's router (router.dart).
     final router = GoRouter(
-      initialLocation: '/recherche',
+      initialLocation: '/search',
       redirect: (_, state) {
         final member = memberOfLink(state.uri.path, unknownPage: state.fullPath == profileLinkPath);
-        return member == null ? null : '/membre/$member';
+        return member == null ? null : '/member/$member';
       },
       routes: [
-        GoRoute(path: '/accueil', builder: (_, _) => const Text('Accueil')),
-        GoRoute(path: '/recherche', builder: (_, _) => const Text('Recherche')),
-        GoRoute(path: '/membre/:username', builder: (_, state) => Text('Membre ${state.pathParameters['username']}')),
+        GoRoute(path: '/home', builder: (_, _) => const Text('Accueil')),
+        GoRoute(path: '/search', builder: (_, _) => const Text('Recherche')),
+        GoRoute(path: '/member/:username', builder: (_, state) => Text('Membre ${state.pathParameters['username']}')),
         profileLinkRoute(),
       ],
     );
@@ -738,7 +738,7 @@ void main() {
     router.go('/lea');
     await tester.pumpAndSettle();
     expect(find.text('Membre lea'), findsOneWidget);
-    router.go('/recherche');
+    router.go('/search');
     await tester.pumpAndSettle();
     expect(find.text('Recherche'), findsOneWidget);
     // Not a username: home.
@@ -934,9 +934,9 @@ Future<_FakeSocial> _pumpMember(
   final router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, _) => const PublicProfileScreen(username: 'max')),
-      GoRoute(path: '/membre/:username/:section', builder: (_, state) => page('Page ${state.pathParameters['section']}')),
-      GoRoute(path: '/titre/:type/:id', builder: (_, state) => page('Fiche ${state.pathParameters['id']}')),
-      GoRoute(path: '/listes/:id', builder: (_, state) => page('Liste ${state.pathParameters['id']}')),
+      GoRoute(path: '/member/:username/:section', builder: (_, state) => page('Page ${state.pathParameters['section']}')),
+      GoRoute(path: '/title/:type/:id', builder: (_, state) => page('Fiche ${state.pathParameters['id']}')),
+      GoRoute(path: '/lists/:id', builder: (_, state) => page('Liste ${state.pathParameters['id']}')),
     ],
   );
   await tester.pumpWidget(

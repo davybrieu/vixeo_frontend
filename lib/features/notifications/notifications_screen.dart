@@ -18,7 +18,7 @@ import 'system_notifications.dart';
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
-  static const location = '/profil/notifications';
+  static const location = '/profile/notifications';
 
   @override
   ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -119,7 +119,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     if (availability.value == PushAvailability.unsupported || !_notifications.supported) {
       return const InfoPage(
         title: 'Notifications',
-        fallback: '/parametres',
+        fallback: '/settings',
         children: [InfoIntro('Les notifications sont disponibles dans l’appli Android.')],
       );
     }
@@ -131,7 +131,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
     return InfoPage(
       title: 'Notifications',
-      fallback: '/parametres',
+      fallback: '/settings',
       children: [
         if (windows) const InfoIntro('Sur Windows, les notifications arrivent tant que Vixeo est ouvert.'),
         // Why not (two different fixes): this version of the app has no Firebase configuration (a

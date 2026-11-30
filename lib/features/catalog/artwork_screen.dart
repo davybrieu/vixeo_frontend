@@ -14,7 +14,7 @@ import 'artwork.dart';
 import 'models.dart';
 import 'widgets.dart';
 
-/// « Affiches, arrière-plans, logos » of a title (`/titre/:type/:id/images?sorte=…`; developer's
+/// « Affiches, arrière-plans, logos » of a title (`/title/:type/:id/images?kind=…`; developer's
 /// request, 25/11/2026, after another film app; opened by the « ⋮ » of the title page: « Changer
 /// l’affiche », « … l’arrière-plan », « … le logo », each on its tab): three tabs, « Par défaut »
 /// (TMDb's) first, then TMDb's images; the chosen one has a green ring. A tap keeps it at once, and
@@ -29,7 +29,7 @@ class ArtworkScreen extends ConsumerStatefulWidget {
   final ArtworkKind initialKind;
 
   static String location(MediaType type, int id, {ArtworkKind kind = ArtworkKind.poster}) =>
-      '/titre/${type.name}/$id/images${kind == ArtworkKind.poster ? '' : '?sorte=${kind.slug}'}';
+      '/title/${type.name}/$id/images${kind == ArtworkKind.poster ? '' : '?kind=${kind.slug}'}';
 
   @override
   ConsumerState<ArtworkScreen> createState() => _ArtworkScreenState();

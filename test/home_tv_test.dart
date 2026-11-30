@@ -150,7 +150,7 @@ void main() {
           path: '/',
           builder: (_, _) => const Scaffold(body: HomeScreen()),
         ),
-        GoRoute(path: '/titre/:type/:id', builder: (_, state) => Text('Fiche ${state.pathParameters['id']}')),
+        GoRoute(path: '/title/:type/:id', builder: (_, state) => Text('Fiche ${state.pathParameters['id']}')),
       ],
     );
     await tester.pumpWidget(

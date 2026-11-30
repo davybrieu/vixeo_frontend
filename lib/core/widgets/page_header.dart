@@ -116,7 +116,7 @@ class VxBackButton extends StatelessWidget {
         } else if (router.canPop()) {
           router.pop();
         } else {
-          router.go('/accueil');
+          router.go('/home');
         }
       },
       child: Container(

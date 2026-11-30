@@ -17,7 +17,7 @@ import 'models.dart';
 import 'tv_repository.dart';
 
 /// Path of a channel page.
-String channelPath(String id) => '/chaine/${Uri.encodeComponent(id)}';
+String channelPath(String id) => '/channel/${Uri.encodeComponent(id)}';
 
 /// Opens the channel page (like a movie or TV show page), with the channel already known.
 void openChannel(BuildContext context, TvChannel channel) => context.push(channelPath(channel.id), extra: channel);
@@ -476,7 +476,7 @@ class _BackButton extends StatelessWidget {
     final button = VxFocusable(
       borderRadius: 22,
       semanticLabel: 'Retour',
-      onPressed: () => context.canPop() ? context.pop() : context.go('/accueil'),
+      onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
       child: Container(
         width: 44,
         height: 44,

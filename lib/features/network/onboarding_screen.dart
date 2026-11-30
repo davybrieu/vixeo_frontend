@@ -18,7 +18,7 @@ import 'feed_screen.dart' show SuggestionCard;
 import 'network.dart';
 import 'widgets.dart';
 
-/// The first launch of a new profile (`/bienvenue`, vixeo_backend/docs/social.md): rate a few
+/// The first launch of a new profile (`/welcome`, vixeo_backend/docs/social.md): rate a few
 /// titles already seen (they shape the suggestions and the « goûts en commun »), then accounts to
 /// follow. « Passer » at any time; once done or skipped, it never comes back (`onboarded`).
 /// Not on a TV, nor for a child's profile.
@@ -27,7 +27,7 @@ import 'widgets.dart';
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
-  static const location = '/bienvenue';
+  static const location = '/welcome';
 
   /// The router opens this page after « Qui regarde ? » when the profile hasn't seen it yet.
   static bool needed(SessionState session) =>
@@ -84,7 +84,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       }
     }
     ref.invalidate(feedProvider);
-    router.go('/accueil');
+    router.go('/home');
   }
 
   @override

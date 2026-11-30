@@ -155,7 +155,7 @@ class SharedCard {
         return SharedCard(
           kind: 'review',
           title: '${json['title'] as String? ?? ''}${episode == null ? '' : ' · S$season · É$episode'}',
-          path: '/avis/${json['review_id']}',
+          path: '/reviews/${json['review_id']}',
           subtitle: [
             if (by != null && by.isNotEmpty) 'Avis de @$by',
             if (value != null) '★ ${value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toStringAsFixed(1).replaceAll('.', ',')}/10',
@@ -168,7 +168,7 @@ class SharedCard {
         return SharedCard(
           kind: 'list',
           title: json['title'] as String? ?? '',
-          path: '/listes/${json['list_id']}',
+          path: '/lists/${json['list_id']}',
           subtitle: [
             'Liste',
             '$count ${count > 1 ? 'titres' : 'titre'}',
@@ -182,7 +182,7 @@ class SharedCard {
         return SharedCard(
           kind: 'title',
           title: json['title'] as String? ?? '',
-          path: '/titre/$type/${json['id']}',
+          path: '/title/$type/${json['id']}',
           subtitle: [type == 'tv' ? 'Série' : 'Film', if (year != null) '$year'].join(' · '),
           images: [if (json['poster_url'] case final String url) url],
         );
@@ -193,7 +193,7 @@ class SharedCard {
   final String kind;
   final String title;
 
-  /// The page it opens (`/titre/movie/550`, `/avis/12`, `/listes/3`).
+  /// The page it opens (`/title/movie/550`, `/reviews/12`, `/lists/3`).
   final String path;
   final String? subtitle;
 
@@ -663,7 +663,7 @@ Future<int> startConversation(WidgetRef ref, String username) =>
 String conversationLocation(int id) => '/messages/$id';
 
 /// « Gérer le groupe » of a group conversation.
-String groupSettingsLocation(int id) => '/messages/$id/groupe';
+String groupSettingsLocation(int id) => '/messages/$id/group';
 
 /// « Créer un groupe ».
-const newGroupLocation = '/messages/nouveau-groupe';
+const newGroupLocation = '/messages/new-group';

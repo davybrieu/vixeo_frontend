@@ -55,7 +55,7 @@ Widget _app(Widget home) => ProviderScope(
 );
 
 /// A page in the shell, as go_router places it (its own navigator, beside the rail).
-Widget _shell(Widget page, {String location = '/parametres'}) => AppShell(
+Widget _shell(Widget page, {String location = '/settings'}) => AppShell(
   location: location,
   child: Navigator(onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => Scaffold(body: page))),
 );
@@ -107,7 +107,7 @@ void main() {
 
     // Left: « Paramètres » (the page shown), not the item level with « Deuxième ».
     await _press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(_focused(), 'Navigation /parametres');
+    expect(_focused(), 'Navigation /settings');
 
     // Up and Down stay in the rail.
     for (var i = 0; i < 7; i++) {
@@ -127,18 +127,18 @@ void main() {
   testWidgets('Right from the rail before anything was focused in the page: its first element', (tester) async {
     _largeScreen(tester);
     await tester.pumpWidget(
-      _app(_shell(Column(children: [_button('Premier'), _button('Deuxième')]), location: '/recherche')),
+      _app(_shell(Column(children: [_button('Premier'), _button('Deuxième')]), location: '/search')),
     );
     await tester.pumpAndSettle();
     // The rail has the focus, nothing of the page had it.
     final railItem = tester
         .widget<Focus>(
-          find.byWidgetPredicate((w) => w is Focus && w.focusNode?.debugLabel == 'Navigation /recherche'),
+          find.byWidgetPredicate((w) => w is Focus && w.focusNode?.debugLabel == 'Navigation /search'),
         )
         .focusNode!;
     railItem.requestFocus();
     await tester.pump();
-    expect(_focused(), 'Navigation /recherche');
+    expect(_focused(), 'Navigation /search');
 
     await _press(tester, LogicalKeyboardKey.arrowRight);
     expect(_focused(), 'Premier');

@@ -316,7 +316,7 @@ void main() {
       socket.server('notification', {
         'title': 'Nouvel abonné',
         'body': 'Max (@max) vous suit.',
-        'path': '/membre/max',
+        'path': '/member/max',
         'channel': 'social',
         'tag': null,
         'image': null,
@@ -325,7 +325,7 @@ void main() {
 
       final shown = notifications.shown.single;
       expect(shown.title, 'Nouvel abonné');
-      expect(shown.path, '/membre/max');
+      expect(shown.path, '/member/max');
       expect(shown.channel, NotificationChannel.social);
       // The badge of « Notifications » is read again.
       expect(api.counts, 1);
@@ -412,7 +412,7 @@ void main() {
       expect(api.counts, 0);
 
       push.receivedController.add(
-        const PushNotification(title: 'Nouvel abonné', body: 'Max (@max) vous suit.', path: '/membre/max', channel: 'social'),
+        const PushNotification(title: 'Nouvel abonné', body: 'Max (@max) vous suit.', path: '/member/max', channel: 'social'),
       );
       await tester.pumpAndSettle();
 
@@ -429,7 +429,7 @@ void main() {
         const PushNotification(
           title: 'Lupin',
           body: '2 nouveaux épisodes de la saison 4 sont disponibles.',
-          path: '/titre/tv/100088',
+          path: '/title/tv/100088',
           channel: 'episodes',
         ),
       );
@@ -437,7 +437,7 @@ void main() {
 
       final shown = notifications.shown.single;
       expect(shown.title, 'Lupin');
-      expect(shown.path, '/titre/tv/100088');
+      expect(shown.path, '/title/tv/100088');
       expect(shown.channel, NotificationChannel.episodes);
     });
   });

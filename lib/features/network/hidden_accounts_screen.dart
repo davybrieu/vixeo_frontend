@@ -16,7 +16,7 @@ import 'widgets.dart';
 class HiddenAccountsScreen extends ConsumerStatefulWidget {
   const HiddenAccountsScreen({super.key});
 
-  static const location = '/profil/comptes-masques';
+  static const location = '/profile/hidden-accounts';
 
   @override
   ConsumerState<HiddenAccountsScreen> createState() => _HiddenAccountsScreenState();

@@ -227,11 +227,11 @@ Future<_FakeNetwork> _pump(WidgetTester tester, Widget home, {List<Override> ove
   final router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, _) => Scaffold(body: home)),
-      GoRoute(path: '/avis/:id', builder: (_, state) => page('Avis ${state.pathParameters['id']}')),
-      GoRoute(path: '/listes/:id', builder: (_, state) => page('Liste ${state.pathParameters['id']}')),
-      GoRoute(path: '/titre/:type/:id', builder: (_, state) => page('Fiche ${state.pathParameters['id']}')),
-      GoRoute(path: '/membre/:username', builder: (_, state) => page('Membre ${state.pathParameters['username']}')),
-      GoRoute(path: '/profil/parametres', builder: (_, state) => page('Paramètres ${state.uri.query}')),
+      GoRoute(path: '/reviews/:id', builder: (_, state) => page('Avis ${state.pathParameters['id']}')),
+      GoRoute(path: '/lists/:id', builder: (_, state) => page('Liste ${state.pathParameters['id']}')),
+      GoRoute(path: '/title/:type/:id', builder: (_, state) => page('Fiche ${state.pathParameters['id']}')),
+      GoRoute(path: '/member/:username', builder: (_, state) => page('Membre ${state.pathParameters['username']}')),
+      GoRoute(path: '/profile/preferences', builder: (_, state) => page('Paramètres ${state.uri.query}')),
     ],
   );
   addTearDown(router.dispose);
@@ -353,7 +353,7 @@ void main() {
         'year': 1999,
         'poster_url': 'https://image.tmdb.org/t/p/w342/f.jpg',
       });
-      expect(title.path, '/titre/movie/550');
+      expect(title.path, '/title/movie/550');
       expect(title.subtitle, 'Film · 1999');
       expect(title.images, hasLength(1));
 
@@ -367,12 +367,12 @@ void main() {
         'excerpt': 'Superbe.',
         'author': _max,
       });
-      expect(review.path, '/avis/31');
+      expect(review.path, '/reviews/31');
       expect(review.title, 'Les Hautes Terres · S1 · É2');
       expect(review.subtitle, 'Avis de @max · ★ 8,5/10');
 
       final list = SharedCard.fromJson(const {'type': 'list', 'list_id': 3, 'title': 'Top', 'items_count': 10});
-      expect(list.path, '/listes/3');
+      expect(list.path, '/lists/3');
       expect(list.subtitle, 'Liste · 10 titres');
 
       final message = ChatMessage.fromJson(const {
@@ -566,7 +566,7 @@ void main() {
     await tester.tap(_pressable('Ne plus proposer de noter : désactiver dans les paramètres'));
     await tester.pumpAndSettle();
     // « Paramètres du profil », on « Proposer de noter à la fin ».
-    expect(find.text('Paramètres reglage=noter'), findsOneWidget);
+    expect(find.text('Paramètres setting=rate'), findsOneWidget);
   });
 
   testWidgets('« Proposer de noter à la fin » can be turned off, and has the focus when asked', (tester) async {
@@ -580,7 +580,7 @@ void main() {
           authRepositoryProvider.overrideWithValue(auth),
           sessionProvider.overrideWith(_Session.new),
         ],
-        child: MaterialApp(theme: buildVixeoTheme(), home: const ProfilePreferencesScreen(setting: 'noter')),
+        child: MaterialApp(theme: buildVixeoTheme(), home: const ProfilePreferencesScreen(setting: 'rate')),
       ),
     );
     await tester.pumpAndSettle();

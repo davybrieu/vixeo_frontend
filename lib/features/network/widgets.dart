@@ -27,10 +27,10 @@ import 'network.dart';
 // the list or the title. Every interactive part goes through VxFocusable (remote).
 
 /// Where a review opens: its page, with its comments.
-String reviewLocation(int id) => '/avis/$id';
+String reviewLocation(int id) => '/reviews/$id';
 
 /// Where a list opens.
-String listLocation(int id) => '/listes/$id';
+String listLocation(int id) => '/lists/$id';
 
 /// A poster, rounded, at a given width (2:3).
 class PosterThumb extends StatelessWidget {

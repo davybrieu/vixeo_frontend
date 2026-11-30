@@ -46,24 +46,24 @@ const _feed = _Destination(
   Icons.dynamic_feed_rounded,
 );
 
-const _releases = _Destination('/sorties', 'Sorties', Icons.calendar_month_outlined, Icons.calendar_month_rounded);
+const _releases = _Destination('/releases', 'Sorties', Icons.calendar_month_outlined, Icons.calendar_month_rounded);
 
 /// Phone (developer's requests, 23/11/2026): Accueil · Fil · Recherche · Messages · Profil.
 /// « Messages » has its own tab (not in the feed); « Notifications » (developer's request,
 /// 25/11/2026) and « Paramètres » are buttons at the top of the profile page; a child's profile,
 /// without them, keeps the « Paramètres » tab.
 const _phoneTabs = [
-  _Destination('/accueil', 'Accueil', Icons.home_outlined, Icons.home_rounded),
+  _Destination('/home', 'Accueil', Icons.home_outlined, Icons.home_rounded),
   _releases,
-  _Destination('/chaines-tv', 'Chaînes TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
+  _Destination('/tv-channels', 'Chaînes TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
   _feed,
-  _Destination('/recherche', 'Recherche', Icons.search_rounded, Icons.search_rounded),
+  _Destination('/search', 'Recherche', Icons.search_rounded, Icons.search_rounded),
   _messages,
-  _Destination('/profil', 'Profil', Icons.account_circle_outlined, Icons.account_circle_rounded),
+  _Destination('/profile', 'Profil', Icons.account_circle_outlined, Icons.account_circle_rounded),
   _settings,
 ];
 
-const _settings = _Destination('/parametres', 'Paramètres', Icons.settings_outlined, Icons.settings_rounded);
+const _settings = _Destination('/settings', 'Paramètres', Icons.settings_outlined, Icons.settings_rounded);
 
 /// Extra bottom inset so list content clears the floating pill (pill ~50 + margins).
 const _phoneNavClearance = 66.0;
@@ -71,14 +71,14 @@ const _phoneNavClearance = 66.0;
 /// Tablet, computer: everything. TV: no « Fil » nor « Messages » (the TV is for watching; what helps
 /// choose is on the title pages). « Notifications »: a button of the profile page.
 const _railItems = [
-  _Destination('/accueil', 'Accueil', Icons.home_outlined, Icons.home_rounded),
+  _Destination('/home', 'Accueil', Icons.home_outlined, Icons.home_rounded),
   _releases,
-  _Destination('/chaines-tv', 'Chaînes TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
+  _Destination('/tv-channels', 'Chaînes TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
   _feed,
-  _Destination('/recherche', 'Recherche', Icons.search_rounded, Icons.search_rounded),
+  _Destination('/search', 'Recherche', Icons.search_rounded, Icons.search_rounded),
   _messages,
-  _Destination('/profil', 'Profil', Icons.person_outline_rounded, Icons.person_rounded),
-  _Destination('/parametres', 'Paramètres', Icons.settings_outlined, Icons.settings_rounded),
+  _Destination('/profile', 'Profil', Icons.person_outline_rounded, Icons.person_rounded),
+  _Destination('/settings', 'Paramètres', Icons.settings_outlined, Icons.settings_rounded),
 ];
 
 /// The home page was drawn once since the app started (see [AppShell.build]).
@@ -107,10 +107,10 @@ class AppShell extends ConsumerWidget {
         : const <String, int>{};
     final tv = DeviceInfo.isTv;
     bool shown(_Destination d) => switch (d.path) {
-      '/chaines-tv' => liveTv,
+      '/tv-channels' => liveTv,
       FeedScreen.location || ConversationsScreen.location => inbox && !tv,
       // A phone's « Paramètres » is on the profile page, except for a child's profile.
-      '/parametres' when layout.isPhone => !inbox,
+      '/settings' when layout.isPhone => !inbox,
       _ => true,
     };
     final phoneTabs = [for (final d in _phoneTabs) if (shown(d)) d];
@@ -121,7 +121,7 @@ class AppShell extends ConsumerWidget {
     // First load of the home page after the start: the start-up loading stays alone on screen,
     // without the navigation, until the home page can be drawn. Only once: coming back to the
     // home page later shows its own loading inside the navigation.
-    if (location == '/accueil' && !_homeShown) {
+    if (location == '/home' && !_homeShown) {
       final home = ref.watch(homeProvider);
       if (!home.hasValue && !home.hasError) {
         return watched(
@@ -136,15 +136,15 @@ class AppShell extends ConsumerWidget {
 
     if (layout.isPhone) {
       final navigationPages = {
-        '/accueil',
-        '/sorties',
-        '/chaines-tv',
+        '/home',
+        '/releases',
+        '/tv-channels',
         FeedScreen.location,
-        '/recherche',
+        '/search',
         ConversationsScreen.location,
-        '/profil',
+        '/profile',
         // A child's profile: « Paramètres » is a tab (no profile page to reach it from).
-        if (!inbox) '/parametres',
+        if (!inbox) '/settings',
       };
       final showNavigation = navigationPages.contains(location);
       final index = phoneTabs.indexWhere((d) => location == d.path);
@@ -398,7 +398,7 @@ class _RailState extends State<_Rail> {
             child: Column(
               children: [
                 VxFocusable(
-                  onPressed: () => context.go('/profil'),
+                  onPressed: () => context.go('/profile'),
                   borderRadius: size * 0.25,
                   onAccent: widget.profile?.avatar == null && widget.profile?.photoUrl == null,
                   semanticLabel: 'Mon profil (${widget.profile?.name ?? ''})',
@@ -525,7 +525,7 @@ class _PhoneNavigationBar extends StatelessWidget {
                           label: (badges[tabs[i].path] ?? 0) > 0
                               ? '${tabs[i].label}, ${badgeLabel(tabs[i].path, badges[tabs[i].path]!)}'
                               : tabs[i].label,
-                          child: tabs[i].path == '/profil'
+                          child: tabs[i].path == '/profile'
                               ? ProfileAvatar(profile: profile, size: 28, radius: 15)
                               : NavigationBadge(
                                   count: badges[tabs[i].path] ?? 0,

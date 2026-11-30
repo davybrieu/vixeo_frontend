@@ -18,9 +18,9 @@ import 'network.dart';
 import 'share_image.dart';
 import 'widgets.dart';
 
-/// A review and its comments (`/avis/:id`, vixeo_backend/docs/social.md): the title, the author,
+/// A review and its comments (`/reviews/:id`, vixeo_backend/docs/social.md): the title, the author,
 /// the stars and the whole comment (behind « Afficher » with spoilers), « J'aime », then the
-/// conversation. Mine: « Modifier mon avis » (« Mon avis », `/avis/movie/550`).
+/// conversation. Mine: « Modifier mon avis » (« Mon avis », `/reviews/movie/550`).
 class ReviewThreadScreen extends ConsumerStatefulWidget {
   const ReviewThreadScreen({super.key, required this.id});
 
@@ -149,7 +149,7 @@ class _ReviewThreadScreenState extends ConsumerState<ReviewThreadScreen> {
   }
 }
 
-/// Every review of a title (`/titre/:type/:id/avis`): the most liked first, or the most recent.
+/// Every review of a title (`/title/:type/:id/reviews`): the most liked first, or the most recent.
 class TitleReviewsScreen extends ConsumerStatefulWidget {
   const TitleReviewsScreen({super.key, required this.type, required this.id, this.title});
 
@@ -158,8 +158,8 @@ class TitleReviewsScreen extends ConsumerStatefulWidget {
   final String? title;
 
   static String location(MediaType type, int id, {String? title}) => Uri(
-    path: '/titre/${type.name}/$id/avis',
-    queryParameters: {'titre': ?title},
+    path: '/title/${type.name}/$id/reviews',
+    queryParameters: {'title': ?title},
   ).toString();
 
   @override

@@ -146,24 +146,24 @@ Future<void> pumpPage(
     routes: [
       GoRoute(path: '/', builder: (_, _) => page),
       GoRoute(
-        path: '/avis/:type/:id',
+        path: '/reviews/:type/:id',
         builder: (_, state) => ReviewScreen(
           target: ReviewScreen.targetOf(state.pathParameters, state.uri.queryParameters),
           subject: state.extra as RatingSubject?,
         ),
       ),
       GoRoute(
-        path: '/titre/:type/:id',
+        path: '/title/:type/:id',
         builder: (_, state) => Scaffold(body: Text('Fiche ${state.pathParameters['id']}')),
       ),
       GoRoute(
-        path: '/titre/:type/:id/commentaires',
+        path: '/title/:type/:id/comments',
         builder: (_, state) => Scaffold(body: Text('Commentaires ${state.pathParameters['id']}')),
       ),
       GoRoute(
-        path: '/titre/:type/:id/images',
+        path: '/title/:type/:id/images',
         builder: (_, state) => Scaffold(
-          body: Text('Images ${state.pathParameters['id']} ${state.uri.queryParameters['sorte'] ?? 'affiche'}'),
+          body: Text('Images ${state.pathParameters['id']} ${state.uri.queryParameters['kind'] ?? 'poster'}'),
         ),
       ),
     ],
@@ -349,7 +349,7 @@ void main() {
         tester,
         Builder(
           builder: (context) => Scaffold(
-            body: TextButton(onPressed: () => context.push('/avis/movie/3'), child: const Text('Ouvrir')),
+            body: TextButton(onPressed: () => context.push('/reviews/movie/3'), child: const Text('Ouvrir')),
           ),
         ),
         tmdb: tmdb,
@@ -552,7 +552,7 @@ void main() {
       expect(find.text('Envoyer à un ami'), findsOneWidget);
       await tester.tap(find.text('Copier le lien'));
       await tester.pumpAndSettle();
-      expect(copied, ['https://vixeo.app/titre/movie/3']);
+      expect(copied, ['https://vixeo.app/title/movie/3']);
       expect(find.text('Lien copié'), findsOneWidget);
     });
 
@@ -569,7 +569,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Partager via…'));
       await tester.pumpAndSettle();
-      expect(sharer.texts, ['Le Phare sur Vixeo\nhttps://vixeo.app/titre/movie/3']);
+      expect(sharer.texts, ['Le Phare sur Vixeo\nhttps://vixeo.app/title/movie/3']);
     });
 
     testWidgets('« Personnaliser » changes the poster, backdrop or logo; no images button any more', (tester) async {
@@ -588,7 +588,7 @@ void main() {
       // Each opens its tab.
       await tester.tap(find.text('Changer l’arrière-plan'));
       await tester.pumpAndSettle();
-      expect(find.text('Images 3 arriere-plan'), findsOneWidget);
+      expect(find.text('Images 3 backdrop'), findsOneWidget);
     });
 
     testWidgets('« Retour » and « Personnaliser » stay at the top while the page scrolls', (tester) async {
@@ -768,9 +768,9 @@ void main() {
     });
 
     test('a review has an address', () {
-      expect(ReviewScreen.location(dune.target), '/avis/movie/438631');
-      expect(ReviewScreen.location(episode.target), '/avis/tv/1399?saison=1&episode=2');
-      expect(ReviewScreen.targetOf({'type': 'tv', 'id': '1399'}, {'saison': '1', 'episode': '2'}), episode.target);
+      expect(ReviewScreen.location(dune.target), '/reviews/movie/438631');
+      expect(ReviewScreen.location(episode.target), '/reviews/tv/1399?season=1&episode=2');
+      expect(ReviewScreen.targetOf({'type': 'tv', 'id': '1399'}, {'season': '1', 'episode': '2'}), episode.target);
       expect(ReviewScreen.targetOf({'type': 'movie', 'id': '438631'}, {}), dune.target);
     });
 

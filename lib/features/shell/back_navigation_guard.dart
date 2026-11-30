@@ -6,7 +6,7 @@ import '../../core/device/layout.dart';
 
 /// Intercepts system Back (Android, TV remote) inside a route: from a sub-page, back to the
 /// entry page (Home, or sign-in before signing in); from an entry page, the exit confirmation.
-/// Without it, Back from the sign-in page went to /accueil, which redirects to /connexion: the
+/// Without it, Back from the sign-in page went to /home, which redirects to /sign-in: the
 /// app could not be left with Back.
 class BackNavigationGuard extends StatelessWidget {
   const BackNavigationGuard({super.key, required this.location, required this.child});
@@ -15,12 +15,12 @@ class BackNavigationGuard extends StatelessWidget {
   final Widget child;
 
   /// Pages Back leaves the app from (after confirmation).
-  static const _entryPages = {'/accueil', '/connexion', '/profils', '/demarrage'};
+  static const _entryPages = {'/home', '/sign-in', '/profiles', '/splash'};
 
   /// Sign-in pages, and where Back goes from them: the e-mail form, then the welcome page.
   static const _signInPages = {
-    '/connexion/email': '/connexion',
-    '/inscription': '/connexion/email',
+    '/sign-in/email': '/sign-in',
+    '/sign-up': '/sign-in/email',
   };
 
   /// Moves the focus off the text field being edited, if any: to the element under it, or to
@@ -51,7 +51,7 @@ class BackNavigationGuard extends StatelessWidget {
         if (DeviceInfo.isTv && leaveTextField()) return;
 
         if (!isEntry) {
-          context.go(_signInPages[path] ?? '/accueil');
+          context.go(_signInPages[path] ?? '/home');
           return;
         }
 

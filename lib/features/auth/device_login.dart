@@ -249,7 +249,7 @@ class _DeviceApproveScreenState extends ConsumerState<DeviceApproveScreen> {
         leading: IconButton(
           tooltip: 'Fermer',
           icon: const Icon(Icons.close_rounded),
-          onPressed: () => context.canPop() ? context.pop() : context.go('/accueil'),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
         ),
       ),
       body: Center(
@@ -328,7 +328,7 @@ class _DeviceApproveScreenState extends ConsumerState<DeviceApproveScreen> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
-                  VxButton(label: 'Terminé', expand: true, autofocus: true, onPressed: () => context.go('/accueil')),
+                  VxButton(label: 'Terminé', expand: true, autofocus: true, onPressed: () => context.go('/home')),
                 ],
               ),
             },

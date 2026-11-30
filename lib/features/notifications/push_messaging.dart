@@ -24,7 +24,7 @@ class PushNotification {
   final String title;
   final String body;
 
-  /// The page a tap opens (`data.path`), e.g. /titre/tv/1399.
+  /// The page a tap opens (`data.path`), e.g. /title/tv/1399.
   final String? path;
 
   /// Android channel given by the server (`episodes`, `general`, `social`).
