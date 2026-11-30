@@ -335,7 +335,7 @@ class TmdbRatings {
     }
     // « Mes avis » and the profile page: read again (the pages they show).
     _ref.invalidate(myReviewsProvider);
-    if (rating != null && _ref.exists(libraryProvider)) {
+    if (rating != null && _ref.read(libraryProvider.exists)) {
       // In the background: a failed read changes nothing to the saved review.
       unawaited(_ref.read(libraryProvider.notifier).refresh().catchError((Object _) {}));
     }

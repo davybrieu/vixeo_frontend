@@ -51,6 +51,8 @@ class SettingsGroup extends StatelessWidget {
   /// Corners of the group (and of the focus ring of its rows).
   static double radiusOf(Layout layout) => layout.size(VxRadius.card, tv: VxRadius.cardTv);
 
+  static bool _hasIcon(Widget row) => row is SettingsRow && row.icon != null;
+
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
@@ -84,9 +86,7 @@ class SettingsGroup extends StatelessWidget {
                   if (i > 0)
                     Padding(
                       // Under the name of the row below (after its icon), to the right edge.
-                      padding: EdgeInsets.only(
-                        left: inset + (row is SettingsRow && row.icon != null ? SettingsIcon.withGapOf(layout) : 0),
-                      ),
+                      padding: EdgeInsets.only(left: inset + (_hasIcon(row) ? SettingsIcon.withGapOf(layout) : 0)),
                       child: const SizedBox(height: 1, child: ColoredBox(color: VxColors.line)),
                     ),
                   row,
