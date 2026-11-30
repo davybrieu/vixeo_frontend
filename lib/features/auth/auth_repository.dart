@@ -48,16 +48,6 @@ class AuthRepository {
     );
   }
 
-  Future<String> requestEmailLink({
-    required String email,
-    required String redirectUri,
-    required String challenge,
-  }) async => (await _api.post('/auth/email/link', body: {
-    'email': email,
-    'redirect_uri': redirectUri,
-    'code_challenge': challenge,
-  }))['message'] as String? ?? '';
-
   Future<({String token, User user})> emailToken({
     required String code,
     required String verifier,

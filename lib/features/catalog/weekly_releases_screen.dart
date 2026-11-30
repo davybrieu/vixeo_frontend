@@ -2,10 +2,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'weekly_releases.dart';
+import '../../core/design.dart';
+import '../../core/device/layout.dart';
+import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/focusable.dart';
+import '../../core/widgets/page_header.dart';
+import '../search/filter_bar.dart' show FilterBar, FilterChipButton;
+import 'weekly_releases.dart';
 
-/// Weekly editorial calendar of worldwide movie, TV and episode releases.
+/// « Sorties » (tab, `/releases`): the movies, new series and episodes released in the world, one
+/// week at a time (API `/catalog/releases`, docs/sorties.md of the API). At the top, the week
+/// (« Semaine précédente », « Cette semaine », « Semaine suivante »), its days (a press goes to the
+/// day) and the type; then each day and its releases. A press on a release opens its title page.
 class WeeklyReleasesScreen extends ConsumerStatefulWidget {
   const WeeklyReleasesScreen({super.key});
 
@@ -14,345 +23,307 @@ class WeeklyReleasesScreen extends ConsumerStatefulWidget {
 }
 
 class _WeeklyReleasesScreenState extends ConsumerState<WeeklyReleasesScreen> {
-  static const _filters = [
-    ('all', 'Tout'),
-    ('movie', 'Films'),
-    ('tv', 'Séries'),
-    ('episode', 'Épisodes'),
+  static const _types = [('all', 'Tout'), ('movie', 'Films'), ('tv', 'Séries'), ('episode', 'Épisodes')];
+  static const _months = [
+    'janvier', 'février', 'mars', 'avril', 'mai', 'juin', //
+    'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
   ];
+  static const _weekdays = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 
-  late DateTime _weekStart;
+  late DateTime _weekStart = _monday(DateTime.now());
   String _type = 'all';
-  DateTime? _selectedDay;
-  final ScrollController _scroll = ScrollController();
-  final Map<String, GlobalKey> _dayKeys = {};
+  final _dayKeys = <String, GlobalKey>{};
 
-  @override
-  void initState() {
-    super.initState();
-    _weekStart = _monday(DateTime.now());
-    _selectedDay = DateTime.now();
-  }
+  /// Calendar days, not 24 h steps: a week that changes to or from summer time keeps its days.
+  static DateTime _plusDays(DateTime date, int days) => DateTime(date.year, date.month, date.day + days);
 
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  static DateTime _monday(DateTime date) =>
-      DateTime(date.year, date.month, date.day - date.weekday + 1);
+  static DateTime _monday(DateTime date) => _plusDays(date, 1 - date.weekday);
 
   static String _key(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
-  static String _month(DateTime date) {
-    const months = [
-      'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-      'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
-    ];
-    return months[date.month - 1];
-  }
+  static String _capitalized(String word) => '${word[0].toUpperCase()}${word.substring(1)}';
 
-  static String _weekday(DateTime date) {
-    const days = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-    return days[date.weekday - 1];
-  }
+  /// « Lun 30 », on a day's chip.
+  static String _short(DateTime date) => '${_capitalized(_weekdays[date.weekday - 1].substring(0, 3))} ${date.day}';
 
-  static String _dateLabel(DateTime date) =>
-      '${_weekday(date)[0].toUpperCase()}${_weekday(date).substring(1)} ${date.day} ${_month(date)}';
+  /// « Lundi 30 novembre », above a day's releases.
+  static String _long(DateTime date) =>
+      '${_capitalized(_weekdays[date.weekday - 1])} ${date.day} ${_months[date.month - 1]}';
 
   String get _period {
-    final end = _weekStart.add(const Duration(days: 6));
+    final end = _plusDays(_weekStart, 6);
     if (_weekStart.year != end.year) {
-      return '${_weekStart.day} ${_month(_weekStart)} ${_weekStart.year} – ${end.day} ${_month(end)} ${end.year}';
+      return 'Du ${_weekStart.day} ${_months[_weekStart.month - 1]} ${_weekStart.year} '
+          'au ${end.day} ${_months[end.month - 1]} ${end.year}';
     }
     if (_weekStart.month != end.month) {
-      return '${_weekStart.day} ${_month(_weekStart)} – ${end.day} ${_month(end)} ${end.year}';
+      return 'Du ${_weekStart.day} ${_months[_weekStart.month - 1]} au ${end.day} ${_months[end.month - 1]} ${end.year}';
     }
-    return '${_weekStart.day} – ${end.day} ${_month(end)} ${end.year}';
+    return 'Du ${_weekStart.day} au ${end.day} ${_months[end.month - 1]} ${end.year}';
   }
 
-  void _changeWeek(int amount) {
-    setState(() {
-      _weekStart = _weekStart.add(Duration(days: 7 * amount));
-      _selectedDay = _weekStart;
-    });
-  }
+  void _changeWeek(int weeks) => setState(() => _weekStart = _plusDays(_weekStart, 7 * weeks));
 
-  void _goToday() {
+  void _thisWeek() {
     final today = DateTime.now();
-    setState(() {
-      _weekStart = _monday(today);
-      _selectedDay = today;
-    });
+    setState(() => _weekStart = _monday(today));
     _scrollTo(today);
   }
 
+  /// Scrolls the list to [day] (its title at the top), once it is built.
   void _scrollTo(DateTime day) {
-    final key = _dayKeys[_key(day)];
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = key?.currentContext;
-      if (target != null) {
-        Scrollable.ensureVisible(
-          target,
-          duration: const Duration(milliseconds: 320),
-          curve: Curves.easeOutCubic,
-          alignment: 0.02,
-        );
-      }
+      final target = _dayKeys[_key(day)]?.currentContext;
+      if (target == null || !target.mounted) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        alignment: 0.02,
+      );
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final end = _weekStart.add(const Duration(days: 6));
-    final range = (from: _weekStart, to: end, type: _type);
+    final layout = Layout.of(context);
+    final range = (from: _weekStart, to: _plusDays(_weekStart, 6), type: _type);
     final releases = ref.watch(weeklyReleasesProvider(range));
-    final colors = Theme.of(context).colorScheme;
+    final today = _key(DateTime.now());
+    final days = [for (var i = 0; i < 7; i++) _plusDays(_weekStart, i)];
+    final thisWeek = days.any((day) => _key(day) == today);
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Sorties de la semaine', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-                        const SizedBox(height: 4),
-                        Text(_period, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Semaine précédente',
-                    onPressed: () => _changeWeek(-1),
-                    icon: const Icon(Icons.chevron_left_rounded),
-                  ),
-                  IconButton(
-                    tooltip: 'Semaine suivante',
-                    onPressed: () => _changeWeek(1),
-                    icon: const Icon(Icons.chevron_right_rounded),
-                  ),
-                  TextButton(onPressed: _goToday, child: const Text("Aujourd'hui")),
-                ],
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          VxPageHeader(
+            title: 'Sorties',
+            actions: [
+              VxIconAction(
+                icon: Icons.chevron_left_rounded,
+                label: 'Semaine précédente',
+                onPressed: () => _changeWeek(-1),
               ),
-            ),
-            SizedBox(
-              height: 66,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-                scrollDirection: Axis.horizontal,
-                itemCount: 7,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final day = _weekStart.add(Duration(days: index));
-                  final selected = _selectedDay != null && _key(_selectedDay!) == _key(day);
-                  final today = _key(DateTime.now()) == _key(day);
-                  return ChoiceChip(
-                    selected: selected,
-                    showCheckmark: false,
-                    onSelected: (_) {
-                      setState(() => _selectedDay = day);
-                      _scrollTo(day);
-                    },
-                    label: SizedBox(
-                      width: 48,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(_weekday(day).substring(0, 3), style: const TextStyle(fontSize: 11)),
-                          const SizedBox(height: 2),
-                          Text('${day.day}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                          if (today) Text('Auj.', style: TextStyle(fontSize: 9, color: colors.primary)),
-                        ],
+              VxIconAction(
+                icon: Icons.today_rounded,
+                label: 'Cette semaine',
+                active: thisWeek,
+                onPressed: _thisWeek,
+              ),
+              VxIconAction(
+                icon: Icons.chevron_right_rounded,
+                label: 'Semaine suivante',
+                onPressed: () => _changeWeek(1),
+              ),
+            ],
+            filters: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: layout.gutter),
+                  child: Text(_period, style: VxText.body(layout.bodySize, color: VxColors.textSecondary)),
+                ),
+                SizedBox(height: layout.space(VxSpace.xs)),
+                FilterBar(
+                  child: FilterBar.chips(layout, [
+                    for (final day in days)
+                      FilterChipButton(
+                        label: _short(day),
+                        semanticLabel: _key(day) == today ? '${_long(day)}, aujourd’hui' : _long(day),
+                        selected: _key(day) == today,
+                        onPressed: () => _scrollTo(day),
                       ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: Wrap(
-                spacing: 8,
-                children: [
-                  for (final filter in _filters)
-                    ChoiceChip(
-                      label: Text(filter.$2),
-                      selected: _type == filter.$1,
-                      onSelected: (_) => setState(() => _type = filter.$1),
-                    ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: releases.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (error, _) => ErrorPanel(
-                  error: error,
-                  onRetry: () => ref.invalidate(weeklyReleasesProvider(range)),
+                  ]),
                 ),
-                data: (items) => RefreshIndicator(
-                  onRefresh: () => ref.refresh(weeklyReleasesProvider(range).future),
-                  child: _calendar(items),
+                FilterBar(
+                  child: FilterBar.chips(layout, [
+                    for (final (type, label) in _types)
+                      FilterChipButton(
+                        label: label,
+                        selected: _type == type,
+                        onPressed: () => setState(() => _type = type),
+                      ),
+                  ]),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+          Expanded(
+            child: switch (releases) {
+              AsyncValue(value: final items?) => RefreshIndicator(
+                onRefresh: () => ref.refresh(weeklyReleasesProvider(range).future),
+                child: _calendar(context, days, items),
+              ),
+              AsyncValue(:final error?) => ErrorPanel(
+                error: error,
+                onRetry: () => ref.invalidate(weeklyReleasesProvider(range)),
+              ),
+              _ => const Center(child: CircularProgressIndicator()),
+            },
+          ),
+        ],
       ),
     );
   }
 
-  Widget _calendar(List<WeeklyRelease> items) {
+  Widget _calendar(BuildContext context, List<DateTime> days, List<WeeklyRelease> items) {
+    final layout = Layout.of(context);
     if (items.isEmpty) {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(32),
+        padding: pageContentPadding(context),
         children: const [
-          SizedBox(height: 80),
-          Icon(Icons.event_busy_rounded, size: 48),
-          SizedBox(height: 16),
-          Text('Aucune sortie annoncée sur cette période.', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700)),
-          SizedBox(height: 8),
-          Text('Les dates dépendent des informations publiées par TMDB et peuvent évoluer.', textAlign: TextAlign.center),
+          EmptyState(
+            icon: Icons.event_busy_rounded,
+            title: 'Aucune sortie cette semaine',
+            message: 'Les dates viennent de TMDb et peuvent encore changer.',
+          ),
         ],
       );
     }
-
+    final today = _key(DateTime.now());
+    final byDay = <String, List<WeeklyRelease>>{};
+    for (final item in items) {
+      final date = item.releaseDate;
+      if (date != null) byDay.putIfAbsent(_key(date), () => []).add(item);
+    }
     return ListView(
-      controller: _scroll,
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+      padding: pageContentPadding(context),
       children: [
-        for (var index = 0; index < 7; index++)
-          _daySection(_weekStart.add(Duration(days: index)), items),
-        const Padding(
-          padding: EdgeInsets.only(top: 16, bottom: 8),
-          child: Text(
-            'Calendrier mondial basé sur les dates disponibles dans TMDB. Les épisodes et sorties par pays ne sont pas toujours renseignés.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: Colors.grey),
+        for (final day in days) ...[
+          _DayTitle(
+            key: _dayKeys.putIfAbsent(_key(day), GlobalKey.new),
+            label: _long(day),
+            today: _key(day) == today,
+            count: byDay[_key(day)]?.length ?? 0,
           ),
+          SizedBox(height: layout.titleGap),
+          if (byDay[_key(day)] == null)
+            Text('Aucune sortie annoncée', style: VxText.body(layout.captionSize, color: VxColors.textMuted))
+          else
+            for (final (i, item) in byDay[_key(day)]!.indexed) ...[
+              if (i > 0) SizedBox(height: layout.listGap),
+              _ReleaseCard(item: item),
+            ],
+          SizedBox(height: layout.sectionGap),
+        ],
+        Text(
+          'Calendrier mondial d’après les dates de TMDb : les épisodes et les sorties par pays ne sont pas '
+          'toujours renseignés.',
+          textAlign: TextAlign.center,
+          style: VxText.body(layout.captionSize, color: VxColors.textMuted),
         ),
       ],
     );
   }
+}
 
-  Widget _daySection(DateTime day, List<WeeklyRelease> all) {
-    final dayKey = _key(day);
-    final items = all.where((item) => item.releaseDate != null && _key(item.releaseDate!) == dayKey).toList();
-    final today = dayKey == _key(DateTime.now());
+/// A day's title: « Lundi 30 novembre », « AUJOURD’HUI » and its number of releases.
+class _DayTitle extends StatelessWidget {
+  const _DayTitle({super.key, required this.label, required this.today, required this.count});
 
-    return Container(
-      key: _dayKeys.putIfAbsent(dayKey, GlobalKey.new),
-      margin: const EdgeInsets.only(bottom: 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 12, 4, 9),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _dateLabel(day),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                ),
-                if (today)
-                  const Text('AUJOURD’HUI', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.7)),
-                if (items.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: Text('${items.length}', style: Theme.of(context).textTheme.labelMedium),
-                  ),
-              ],
-            ),
-          ),
-          if (items.isEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-              child: Text('Aucune sortie annoncée', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)),
-            )
-          else
-            for (final item in items) _releaseCard(item),
+  final String label;
+  final bool today;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: VxText.title(layout.sectionTitleSize))),
+        if (today) VxBadge('AUJOURD’HUI', accent: true, fontSize: layout.size(11, tv: 16)),
+        if (count > 0) ...[
+          SizedBox(width: layout.space(VxSpace.xs)),
+          Text('$count', style: VxText.body(layout.captionSize, color: VxColors.textSecondary)),
         ],
-      ),
+      ],
     );
   }
+}
 
-  Widget _releaseCard(WeeklyRelease item) {
-    final colors = Theme.of(context).colorScheme;
+/// A release: its poster, its kind (« FILM », « NOUVELLE SÉRIE », « ÉPISODE »), its title, the
+/// episode or the kind of release, the country and the beginning of its summary. A press opens
+/// the title page.
+class _ReleaseCard extends StatelessWidget {
+  const _ReleaseCard({required this.item});
+
+  final WeeklyRelease item;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
     final subtitle = item.isEpisode
         ? '${item.episodeCode} · ${item.episodeName ?? 'Épisode'}'
         : item.releaseType ?? item.categoryLabel;
-    final extra = [
-      if (item.countryCode != null && item.countryCode!.isNotEmpty) item.countryCode!,
-      if (item.isEpisode) 'Épisode',
-    ].join(' · ');
+    final country = item.countryCode ?? '';
+    final radius = layout.size(VxRadius.card, tv: VxRadius.cardTv);
+    final posterWidth = layout.size(76, tv: 120);
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 9),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: item.tmdbId > 0 ? () => context.push('/title/${item.navigationType}/${item.tmdbId}') : null,
-        child: Padding(
-          padding: const EdgeInsets.all(9),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: SizedBox(
-                  width: 76,
-                  height: 112,
-                  child: item.posterUrl == null
-                      ? Container(color: colors.surfaceContainerHighest, child: const Icon(Icons.movie_outlined, size: 30))
-                      : Image.network(
-                          item.posterUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
-                            color: colors.surfaceContainerHighest,
-                            child: const Icon(Icons.movie_outlined, size: 30),
-                          ),
-                        ),
-                ),
+    return VxFocusable(
+      borderRadius: radius,
+      focusScale: 1.02,
+      semanticLabel: '${item.categoryLabel} : ${item.title}, $subtitle',
+      onPressed: item.tmdbId > 0 ? () => context.push('/title/${item.navigationType}/${item.tmdbId}') : null,
+      child: Container(
+        padding: EdgeInsets.all(layout.size(10, tv: 16)),
+        decoration: BoxDecoration(
+          color: VxColors.surface,
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: VxColors.surfaceHigh),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(VxRadius.poster),
+              child: SizedBox(
+                width: posterWidth,
+                height: posterWidth * 1.5,
+                child: NetImage(url: item.posterUrl, seed: item.tmdbId),
               ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(item.categoryLabel.toUpperCase(), style: TextStyle(color: colors.primary, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.7)),
-                      const SizedBox(height: 5),
-                      Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 4),
-                      Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-                      if (extra.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(extra, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
-                      ],
-                      if (item.overview != null && item.overview!.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Text(item.overview!, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
-                      ],
-                    ],
+            ),
+            SizedBox(width: layout.space(VxSpace.s)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.categoryLabel.toUpperCase(),
+                    style: VxText.body(layout.size(11, tv: 16), weight: FontWeight.w700, color: VxColors.accent),
                   ),
-                ),
+                  SizedBox(height: layout.space(VxSpace.xxs)),
+                  Text(
+                    item.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: VxText.title(layout.size(16, tv: 26)),
+                  ),
+                  SizedBox(height: layout.space(VxSpace.xxs)),
+                  Text(
+                    [subtitle, if (country.isNotEmpty) country].join(' · '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: VxText.body(layout.captionSize, color: VxColors.textSecondary),
+                  ),
+                  if (item.overview != null && item.overview!.isNotEmpty) ...[
+                    SizedBox(height: layout.space(VxSpace.xxs)),
+                    Text(
+                      item.overview!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: VxText.body(layout.captionSize, color: VxColors.textSoft),
+                    ),
+                  ],
+                ],
               ),
-              const Icon(Icons.chevron_right_rounded, size: 20),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

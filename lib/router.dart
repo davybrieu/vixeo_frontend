@@ -134,12 +134,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/sign-up', redirect: (_, _) => EmailLoginScreen.location),
       GoRoute(
-        path: '/sign-up/profile',
-        redirect: (_, state) => (state.uri.queryParameters['ticket'] ?? '').isEmpty ? EmailLoginScreen.location : null,
+        path: ProfileEditorScreen.registrationLocation,
+        // The ticket comes with the route (never in the address); without it (page reloaded on the
+        // web), back to the e-mail page.
+        redirect: (_, state) => state.extra is String && (state.extra as String).isNotEmpty ? null : EmailLoginScreen.location,
         builder: (_, state) => ProfileEditorScreen(
           profileId: 0,
           onboarding: true,
-          registrationTicket: state.uri.queryParameters['ticket'],
+          registrationTicket: state.extra as String?,
         ),
       ),
       GoRoute(path: '/profiles', redirect: (_, _) => '/home'),

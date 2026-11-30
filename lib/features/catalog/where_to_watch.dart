@@ -1,14 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
+import '../../core/links.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/choice.dart';
+import '../../core/widgets/common.dart';
+import '../../core/widgets/focusable.dart';
+import '../search/filter_bar.dart' show FilterChipButton;
 import 'catalog_repository.dart';
 import 'models.dart';
 
-/// JustWatch availability surfaced through TMDB's watch-provider endpoint.
+/// Where a title can be watched in a country, by TMDb (data of JustWatch), from
+/// `/catalog/{type}/{id}/watch-providers`.
+final watchProvidersProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, (MediaType, int, String)>(
+  (ref, key) => ref.read(catalogRepositoryProvider).watchProviders(key.$1, key.$2, country: key.$3),
+);
+
+/// « Où regarder » (`/title/:type/:id/where-to-watch`): the platforms of a country (« France » by
+/// default, « Pays » changes it), by kind: subscription, free, with ads, rent, buy. The data come
+/// from JustWatch through TMDb, credited at the bottom.
 class WhereToWatchSection extends ConsumerStatefulWidget {
   const WhereToWatchSection({super.key, required this.type, required this.id});
 
@@ -21,35 +33,44 @@ class WhereToWatchSection extends ConsumerStatefulWidget {
 
 class _WhereToWatchSectionState extends ConsumerState<WhereToWatchSection> {
   static const _countries = <String, String>{
-    'FR': '🇫🇷  France',
-    'BE': '🇧🇪  Belgique',
-    'CH': '🇨🇭  Suisse',
-    'CA': '🇨🇦  Canada',
-    'GB': '🇬🇧  Royaume-Uni',
-    'US': '🇺🇸  États-Unis',
-    'ES': '🇪🇸  Espagne',
-    'DE': '🇩🇪  Allemagne',
-    'IT': '🇮🇹  Italie',
+    'FR': 'France',
+    'BE': 'Belgique',
+    'CH': 'Suisse',
+    'CA': 'Canada',
+    'GB': 'Royaume-Uni',
+    'US': 'États-Unis',
+    'ES': 'Espagne',
+    'DE': 'Allemagne',
+    'IT': 'Italie',
   };
 
+  static const _kinds = [
+    ('flatrate', 'Abonnement'),
+    ('free', 'Gratuit'),
+    ('ads', 'Avec publicité'),
+    ('rent', 'Location'),
+    ('buy', 'Achat'),
+  ];
+
   String _country = 'FR';
-  late Future<Map<String, dynamic>> _future = _load();
 
-  Future<Map<String, dynamic>> _load() => ref
-      .read(catalogRepositoryProvider)
-      .watchProviders(widget.type, widget.id, country: _country);
-
-  void _changeCountry(String? value) {
-    if (value == null || value == _country) return;
-    setState(() {
-      _country = value;
-      _future = _load();
-    });
+  Future<void> _pickCountry() async {
+    final choice = await showVxChoice<String>(
+      context,
+      title: 'Pays',
+      selected: _country,
+      options: [for (final entry in _countries.entries) (entry.key, entry.value)],
+    );
+    final country = choice?.$1;
+    if (country != null && mounted) setState(() => _country = country);
   }
 
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
+    final key = (widget.type, widget.id, _country);
+    final providers = ref.watch(watchProvidersProvider(key));
+
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: layout.gutter),
       child: Column(
@@ -57,112 +78,100 @@ class _WhereToWatchSectionState extends ConsumerState<WhereToWatchSection> {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text('Où regarder', style: VxText.title(layout.size(20, tv: 30), weight: FontWeight.w700)),
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: VxColors.surface,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: VxColors.line),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _country,
-                      dropdownColor: VxColors.surface,
-                      icon: const Icon(Icons.expand_more_rounded, color: VxColors.textSoft),
-                      style: VxText.body(14, weight: FontWeight.w600),
-                      items: _countries.entries
-                          .map((entry) => DropdownMenuItem(value: entry.key, child: Text(entry.value)))
-                          .toList(),
-                      onChanged: _changeCountry,
-                    ),
-                  ),
-                ),
+              Expanded(child: Text('Où regarder', style: VxText.title(layout.sectionTitleSize))),
+              FilterChipButton(
+                label: _countries[_country] ?? _country,
+                semanticLabel: 'Pays : ${_countries[_country] ?? _country}',
+                dropdown: true,
+                onPressed: _pickCountry,
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          FutureBuilder<Map<String, dynamic>>(
-            future: _future,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Padding(
-                  padding: EdgeInsets.all(28),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              if (snapshot.hasError) {
-                return _message('Les disponibilités ne sont pas accessibles pour le moment.');
-              }
-              final data = snapshot.data ?? const <String, dynamic>{};
-              final groups = <(String, String)>[
-                ('flatrate', 'ABONNEMENT'),
-                ('free', 'GRATUIT'),
-                ('ads', 'AVEC PUBLICITÉ'),
-                ('rent', 'LOCATION'),
-                ('buy', 'ACHAT'),
-              ];
-              final available = groups.where((group) => (data[group.$1] as List? ?? []).isNotEmpty).toList();
-              if (available.isEmpty) {
-                return _message('Aucune disponibilité référencée pour ce titre dans ce pays.');
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final group in available) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12, bottom: 8),
-                      child: Text(
-                        group.$2,
-                        style: VxText.body(12, color: VxColors.textSoft, weight: FontWeight.w600),
-                      ),
-                    ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: VxColors.surface,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: VxColors.line),
-                      ),
-                      child: Column(
-                        children: [
-                          for (final provider in (data[group.$1] as List).whereType<Map<String, dynamic>>())
-                            _ProviderRow(provider: provider),
-                        ],
-                      ),
-                    ),
-                  ],
-                  if (data['link'] is String && (data['link'] as String).isNotEmpty)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () => launchUrl(Uri.parse(data['link'] as String), mode: LaunchMode.externalApplication),
-                        child: Text('Données fournies par JustWatch', style: VxText.body(12, color: VxColors.textSoft)),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
+          SizedBox(height: layout.titleGap),
+          switch (providers) {
+            AsyncValue(value: final data?) => _available(context, data),
+            AsyncValue(error: _?) => _message(context, 'Les disponibilités ne sont pas accessibles pour le moment.'),
+            _ => Padding(
+              padding: EdgeInsets.all(layout.space(VxSpace.l)),
+              child: const Center(child: CircularProgressIndicator()),
+            ),
+          },
         ],
       ),
     );
   }
 
-  Widget _message(String message) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      color: VxColors.surface,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: VxColors.line),
-    ),
-    child: Text(message, style: VxText.body(14, color: VxColors.textSoft)),
-  );
+  Widget _available(BuildContext context, Map<String, dynamic> data) {
+    final layout = Layout.of(context);
+    final groups = [
+      for (final (kind, label) in _kinds)
+        if ((data[kind] as List? ?? const []).isNotEmpty)
+          (label, (data[kind] as List).whereType<Map<String, dynamic>>().toList()),
+    ];
+    if (groups.isEmpty) return _message(context, 'Aucune disponibilité référencée pour ce titre dans ce pays.');
+    final link = data['link'] as String?;
+    final radius = layout.size(VxRadius.card, tv: VxRadius.cardTv);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (label, list) in groups) ...[
+          Padding(
+            padding: EdgeInsets.only(top: layout.space(VxSpace.s), bottom: layout.space(VxSpace.xs)),
+            child: Text(
+              label.toUpperCase(),
+              style: VxText.body(layout.captionSize, weight: FontWeight.w600, color: VxColors.textSecondary),
+            ),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              color: VxColors.surface,
+              borderRadius: BorderRadius.circular(radius),
+              border: Border.all(color: VxColors.surfaceHigh),
+            ),
+            child: Column(children: [for (final provider in list) _ProviderRow(provider: provider)]),
+          ),
+        ],
+        if (link != null && link.isNotEmpty) ...[
+          SizedBox(height: layout.space(VxSpace.s)),
+          Align(
+            alignment: Alignment.centerRight,
+            child: DeviceInfo.isTv
+                ? Text('Données fournies par JustWatch', style: VxText.body(layout.captionSize, color: VxColors.textMuted))
+                : VxFocusable(
+                    borderRadius: 8,
+                    semanticLabel: 'Données fournies par JustWatch, ouvrir la page',
+                    onPressed: () => ref.read(externalLinksProvider).open(Uri.parse(link)),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                      child: Text(
+                        'Données fournies par JustWatch',
+                        style: VxText.body(layout.captionSize, color: VxColors.textMuted),
+                      ),
+                    ),
+                  ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _message(BuildContext context, String message) {
+    final layout = Layout.of(context);
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(layout.size(18, tv: 28)),
+      decoration: BoxDecoration(
+        color: VxColors.surface,
+        borderRadius: BorderRadius.circular(layout.size(VxRadius.card, tv: VxRadius.cardTv)),
+        border: Border.all(color: VxColors.surfaceHigh),
+      ),
+      child: Text(message, style: VxText.body(layout.bodySize, color: VxColors.textSecondary)),
+    );
+  }
 }
 
+/// A platform: its logo and its name (information only: nothing to open).
 class _ProviderRow extends StatelessWidget {
   const _ProviderRow({required this.provider});
 
@@ -170,33 +179,28 @@ class _ProviderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final path = provider['logo_path'] as String?;
+    final layout = Layout.of(context);
+    final logo = provider['logo_url'] as String?;
     final name = provider['provider_name'] as String? ?? 'Plateforme';
+    final size = layout.size(46, tv: 64);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      padding: EdgeInsets.symmetric(horizontal: layout.size(16, tv: 24), vertical: layout.size(10, tv: 14)),
       child: Row(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(layout.size(10, tv: 14)),
             child: SizedBox(
-              width: 46,
-              height: 46,
-              child: path == null
-                  ? const ColoredBox(color: Color(0xFF292929), child: Icon(Icons.tv_rounded))
-                  : Image.network(
-                      'https://image.tmdb.org/t/p/w92$path',
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const ColoredBox(
-                        color: Color(0xFF292929),
-                        child: Icon(Icons.tv_rounded),
-                      ),
-                    ),
+              width: size,
+              height: size,
+              child: NetImage(
+                url: logo,
+                seed: provider['provider_id'] as int? ?? 0,
+                fallback: const Icon(Icons.tv_rounded, color: VxColors.textMuted),
+              ),
             ),
           ),
-          const SizedBox(width: 14),
-          Expanded(child: Text(name, style: VxText.body(15, weight: FontWeight.w600))),
-          if (provider['display_priority'] is int)
-            const Icon(Icons.chevron_right_rounded, color: VxColors.textSoft),
+          SizedBox(width: layout.space(VxSpace.s)),
+          Expanded(child: Text(name, style: VxText.body(layout.bodySize, weight: FontWeight.w600))),
         ],
       ),
     );

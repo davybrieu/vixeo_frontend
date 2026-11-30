@@ -29,7 +29,7 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 
   static const location = '/welcome';
 
-  /// The router opens this page after « Qui regarde ? » when the profile hasn't seen it yet.
+  /// The router opens this page after sign-in (and after the sign-up) while the profile hasn't seen it.
   static bool needed(SessionState session) =>
       socialAvailable(session) && !DeviceInfo.isTv && session.profile?.onboarded == false;
 

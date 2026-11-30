@@ -14,7 +14,6 @@ import '../network/review_screen.dart' show TitleReviewsScreen;
 import '../network/title_comments_screen.dart' show TitleCommentsScreen;
 import '../profiles/avatars.dart';
 import '../social/profile_view.dart' show AccountTile, ProfileHeader;
-import 'catalog_repository.dart';
 import 'models.dart';
 import 'where_to_watch.dart';
 
@@ -40,7 +39,7 @@ class TitleShortcuts extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = Layout.of(context);
     final social = ref.watch(titleSocialProvider((type: title.type, id: title.id))).value;
-    final providers = ref.watch(titleProvidersPreviewProvider((title.type, title.id)));
+    final providers = ref.watch(watchProvidersProvider((title.type, title.id, 'FR')));
     final data = providers.asData?.value ?? const <String, dynamic>{};
     final providerList = [
       ...(data['flatrate'] as List? ?? const []),
@@ -104,10 +103,6 @@ class TitleShortcuts extends ConsumerWidget {
   }
 }
 
-final titleProvidersPreviewProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, (MediaType, int)>(
-  (ref, key) => ref.read(catalogRepositoryProvider).watchProviders(key.$1, key.$2, country: 'FR'),
-);
-
 class _ProviderIcons extends StatelessWidget {
   const _ProviderIcons({required this.items});
   final List<Map<String, dynamic>> items;
@@ -118,10 +113,11 @@ class _ProviderIcons extends StatelessWidget {
       Padding(padding: const EdgeInsets.only(left: 4), child: ClipRRect(
         borderRadius: BorderRadius.circular(6),
         child: SizedBox(width: 28, height: 28,
-          child: item['logo_path'] is String
-              ? Image.network('https://image.tmdb.org/t/p/w92${item['logo_path']}', fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const Icon(Icons.tv_rounded, size: 20))
-              : const Icon(Icons.tv_rounded, size: 20))),
+          child: NetImage(
+            url: item['logo_url'] as String?,
+            seed: item['provider_id'] as int? ?? 0,
+            fallback: const Icon(Icons.tv_rounded, size: 20, color: VxColors.textMuted),
+          ))),
       ),
   ]);
 }

@@ -209,8 +209,7 @@ class ProfileColumn extends StatelessWidget {
 /// The top of a profile page, under its cover (like Bingers, developer's request, 25/11/2026): the
 /// avatar on the left, half over the cover, and on its right the page's buttons (a member's
 /// « Suivre » ([action], which takes the focus on arrival); then, aligned on the left, the name,
-/// @username, tastes in common, following,
-/// followers and followed people (actors, directors…: a press opens each list), bio and networks.
+/// @username, tastes in common, following and followers (a press opens each list), bio and networks.
 class ProfileHeader extends StatelessWidget {
   const ProfileHeader({
     super.key,

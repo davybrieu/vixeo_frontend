@@ -918,7 +918,6 @@ const _member = SocialProfile(
   reviewsCount: 1,
   watchedCount: 9,
   listCount: 1,
-  peopleCount: 2,
 );
 
 Future<_FakeSocial> _pumpMember(

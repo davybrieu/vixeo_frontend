@@ -25,18 +25,20 @@ Créer une application multiplateforme de type « media center », avec une seul
 - Android (téléphone et tablette).
 - Android TV / Google TV (navigation à la télécommande).
 - Windows (10 et 11, 64 bits).
+- Web (Flutter, build statique séparé).
 - Chromebook (via l'APK Android).
 - iOS ensuite (et éventuellement Apple TV plus tard).
 
-**Plus de version web** (décision du développeur, 20/11/2026) : l'appli web, son déploiement et
-la connexion des TV par QR code (page `/tv` de l'appli web) sont supprimés ; une TV se connecte
-avec un code tapé dans l'appli du téléphone.
+**Version Web réintroduite** (27/11/2026) : le même frontend Flutter est compilé pour le Web dans
+`vixeo_frontend`. GitHub Actions publie les fichiers statiques dans la branche `web-dist` ; le
+frontend est hébergé séparément sur `vixeo.app`. Le backend reste une API Laravel uniquement.
+Les TV continuent de se connecter avec un code tapé dans l'application du téléphone.
 
 Priorité absolue : l'esthétique et la fluidité. Interface sur mesure soignée, inspirée des plateformes de streaming, animations fluides, y compris sur les petites box TV.
 
 Fonctionnalités visées
 
-- Écran des sources organisé en onglets (ex. Films/Séries, TV en direct).
+- Écran des sources organisé en onglets (ex. Films/Séries).
 - Accueil avec grand carrousel mis en avant et rangées thématiques.
 - Section « Continuer à regarder » en tête, avec barre de progression et reprise exacte.
 - Fiches film / série :
@@ -62,12 +64,9 @@ Fonctionnalités visées
   - Ouverture dans un lecteur externe (VLC, MX Player) avec reprise de position.
   - Fonction « Passer l'intro ».
   - Lecture automatique de l'épisode suivant.
-- TV en direct :
-  - Affichage des chaînes disponibles.
-  - Organisation par catégories.
-  - Chaînes favorites.
-  - Guide des programmes (EPG) si disponible.
-  - Interface adaptée à la navigation TV.
+- **TV en direct supprimée le 30/11/2026** (demande du développeur) : ni chaînes, ni guide des
+  programmes (EPG), ni logos de chaînes, ni proxy de flux, dans l'API comme dans l'appli. Ne pas
+  la réintroduire. (Android TV / Google TV reste une plateforme de l'appli.)
 - Profils (« Qui regarde ? ») :
   - Favoris indépendants.
   - Historique indépendant.
@@ -80,11 +79,6 @@ Fonctionnalités visées
   - Marquer comme vu jusqu'ici.
   - Retirer de « Continuer à regarder ».
 - Sur TV : appui long sur OK pour afficher le menu contextuel.
-- Contrôle parental :
-  - Code PIN.
-  - Âge maximum.
-  - Sources et dossiers verrouillés.
-  - Recherche respectant les restrictions.
 - Sauvegarde et synchronisation entre appareils via un compte utilisateur côté API.
 - Mode léger automatique pour les appareils peu puissants (voir §5.7).
 - Thèmes, fond d'écran personnalisable et mode immersif.
@@ -113,15 +107,17 @@ Fonctionnalités visées
 
 - Utilisation de TheIntroDB pour récupérer les moments à passer (génériques, résumés, intros, etc.), lorsque les données sont disponibles.
 
-3.4 Principe général
+3.4 Lecture : les serveurs de Vixeo — décidé
 
-Toutes les intégrations externes sont gérées exclusivement par le backend Laravel.
-
-Le frontend Flutter ne communique jamais directement avec ces services, sauf décision technique explicitement justifiée.
-
-3.5 Plug-ins — supprimés le 27/11/2026
-
-Le système de dépôts de scrapers JavaScript façon Nuvio a été supprimé. Le catalogue TMDb et les chaînes TV intégrées restent indépendants.
+- Les contenus sont lus depuis les serveurs utilisés par Vixeo, **via l'API Vixeo** : l'appli lit
+  les sources de lecture, les sous-titres et les moments à passer que l'API lui
+  renvoie (voir §5.1).
+- **Aucune configuration nécessaire** pour l'utilisateur : il crée un compte et regarde.
+- **Plug-ins façon Nuvio supprimés le 27/11/2026** : plus de dépôts de scrapers JavaScript,
+  de moteur d'exécution ou de récupération de sources VOD par plug-ins. Le catalogue TMDb en est
+  indépendant.
+- **Pas de serveurs multimédias de l'utilisateur** (Jellyfin, Plex, Emby ou autre) : ni dans
+  l'API, ni dans l'appli, ni sur le site de présentation. Ne pas les proposer ni les réintroduire.
 
 ---
 
@@ -172,29 +168,30 @@ Responsabilités du backend :
 
 - Gestion des comptes et profils.
 - Synchronisation des favoris, historiques, réglages et progressions.
-- Gestion intégrale des serveurs et des configurations de contenus.
+- Gestion intégrale des serveurs et des fournisseurs de contenus.
 - Communication avec les services et API externes.
-- Recherche et récupération des contenus.
-- Récupération et normalisation des flux disponibles.
+- Aucune récupération de sources VOD via des plug-ins (système supprimé le 27/11/2026).
+- Normalisation des résultats.
 - Gestion des erreurs et indisponibilités.
 - Cache des métadonnées TMDb.
 - Gestion des sous-titres OpenSubtitles.
 - Gestion des moments à passer via TheIntroDB.
-- Configuration distante (listes de contenus, chaînes, catégories, etc.) modifiable sans republier l'application.
-- Gestion des données nécessaires à la TV en direct.
+- Configuration distante (listes de contenus, catégories, etc.) modifiable sans republier l'application.
 
-Le backend est entièrement responsable de la logique métier et des traitements nécessaires à la récupération des contenus et des flux.
+Le backend est entièrement responsable de la logique métier et des traitements nécessaires à la récupération des contenus.
 
 Pour le frontend, le fonctionnement interne du backend doit rester totalement transparent.
 
-Il n'y a plus de version web : les applis (Android, Windows, iOS) lisent les flux directement, avec leurs en-têtes HTTP, sans problème de CORS.
+Le Web est une cible Flutter à part entière, servie depuis `vixeo.app` ; l'API autorise cette origine via CORS. Les applis natives (Android, Windows, iOS) n'utilisent pas CORS.
 
 Attention au coût en bande passante et aux ressources serveur si le backend relaie directement les vidéos.
 
 4.3 Dépôts : deux dépôts séparés — décidé
 
 - "vixeo_frontend" : application Flutter.
-- "vixeo_backend" : API Laravel.
+- "vixeo_backend" : API Laravel uniquement, déployée sur Forge à `api.vixeo.app`.
+  Le build Flutter Web est publié depuis `vixeo_frontend` (branche `web-dist`) et hébergé
+  séparément sur `vixeo.app`.
 
 Chaque dépôt dispose de son propre "CLAUDE.md" contenant :
 
@@ -229,7 +226,7 @@ Il ne doit notamment pas connaître :
 - Les serveurs utilisés.
 - Les protocoles de communication internes.
 - Les méthodes de recherche.
-- Les méthodes de récupération ou d'extraction.
+- Les méthodes d'extraction.
 - Les API externes utilisées pour récupérer les flux.
 
 Toutes ces responsabilités appartiennent exclusivement au backend Laravel.
@@ -246,19 +243,18 @@ Fonctionnement :
 Architecture :
 
 ┌──────────────────────────────┐
-│           Flutter            │
+│        Flutter               │
 │                              │
 │  Interface utilisateur       │
 │  Recherche                   │
 │  Catalogue                   │
-│  Gestion des interactions    │
 │  Lecteur vidéo               │
 └──────────────┬───────────────┘
                │
                │ Requêtes HTTP
                ▼
 ┌──────────────────────────────┐
-│         Laravel API          │
+│        Laravel API           │
 │                              │
 │  Authentification            │
 │  Traitement des demandes     │
@@ -271,17 +267,18 @@ Architecture :
                │ Traitements internes
                ▼
 ┌──────────────────────────────┐
-│       Services backend       │
+│      Services backend        │
 │                              │
 │  Gestion des serveurs        │
 │  Services externes           │
-│  Récupération des flux       │
+│  Extraction des flux         │
 │  Traitement des résultats    │
 └──────────────────────────────┘
                │
+               │
                ▼
 ┌──────────────────────────────┐
-│        Réponse JSON          │
+│       Réponse JSON           │
 │                              │
 │  Données normalisées         │
 │  Flux disponibles            │
@@ -290,7 +287,7 @@ Architecture :
                │
                ▼
 ┌──────────────────────────────┐
-│           Flutter            │
+│        Flutter               │
 │                              │
 │  Affichage des résultats     │
 │  Sélection du flux           │
@@ -299,24 +296,22 @@ Architecture :
 
 Le frontend doit uniquement connaître les endpoints et les structures de données définis dans la documentation OpenAPI.
 
-5.2 Communication avec l'API et chargement des résultats
+5.2 Chargement progressif des résultats
 
-Lorsqu'une recherche de contenus ou de flux est effectuée :
+Lorsqu'une recherche de flux est effectuée :
 
-- Flutter envoie une requête à l'API Vixeo.
-- Le backend traite la demande et effectue les opérations nécessaires.
-- Les résultats sont retournés sous forme de données JSON normalisées.
-- Flutter affiche les résultats reçus.
-- L'interface doit pouvoir afficher les premiers résultats disponibles sans attendre inutilement les traitements secondaires, si le contrat API prévoit une réponse progressive.
-- Les erreurs sont traitées et présentées clairement à l'utilisateur.
+- Le backend traite les demandes en parallèle lorsque cela est pertinent.
+- Les premiers résultats disponibles peuvent être transmis à Flutter sans attendre la fin de tous les traitements.
+- Un délai maximal est appliqué aux opérations.
+- Les erreurs sont gérées côté backend.
+- Les résultats reçus sont normalisés avant leur transmission.
+- L'interface met à jour la liste des résultats au fur et à mesure de leur réception.
 
 Le mécanisme de communication progressive (SSE, streaming HTTP ou autre) reste à définir selon les contraintes techniques.
 
 Si aucun résultat n'est disponible, afficher un message clair :
 
 « Aucune source disponible pour ce contenu. »
-
-Important : Flutter ne doit jamais reproduire les traitements internes du backend pour obtenir les résultats.
 
 5.3 Tri des options de lecture
 
@@ -338,14 +333,13 @@ Classer les erreurs du lecteur et réagir :
 Erreur| Réaction
 Format / codec non supporté| Essayer le flux suivant, sinon proposer un lecteur externe
 Réseau / DNS| Nouvel essai
-Lien expiré (HTTP 403)| Demander au backend de nouvelles informations de lecture
+Lien expiré (HTTP 403)| Demander au backend une nouvelle résolution
 Délai dépassé| Essayer le flux suivant
 Plus aucun flux disponible| Afficher « Connexion impossible »
-Direct (chaîne TV)| Relancer la lecture ou demander de nouvelles informations de lecture au backend
 
 Garder :
 
-- Un cache des flux en échec pour les écarter plus rapidement.
+- Un cache des flux morts pour les écarter plus rapidement.
 - Un cache des résolutions avec durée de vie, si nécessaire.
 - Un historique des flux fonctionnels par contenu.
 
@@ -354,7 +348,7 @@ Garder :
 Fonctionnalités attendues :
 
 - Couche HTTP adaptée.
-- Gestion des en-têtes nécessaires à la lecture, selon les informations retournées par l'API.
+- Gestion des en-têtes nécessaires à la lecture.
 - Détection HLS / DASH / MP4.
 - Sous-titres externes attachés au média.
 - Gestion des pistes audio.
@@ -368,7 +362,7 @@ Fonctionnalités attendues :
 - Passage automatique à l'épisode suivant.
 - Fonction « Passer l'intro ».
 
-DRM uniquement pour les services qui le fournissent avec le compte de l'utilisateur.
+DRM uniquement pour les services officiels qui le fournissent avec le compte de l'utilisateur.
 
 Lecteur externe :
 
@@ -380,7 +374,7 @@ Lecteur externe :
 Chromecast :
 
 - Le Chromecast ne peut pas toujours transmettre les en-têtes HTTP nécessaires.
-- Évaluer un mini serveur HTTP local sur le réseau Wi-Fi qui relaie le flux avec les bons en-têtes, si nécessaire.
+- Évaluer un mini serveur HTTP local sur le réseau Wi-Fi qui relaie le flux avec les bons en-têtes.
 
 5.6 Données locales et reprise de lecture
 
@@ -450,7 +444,7 @@ Séquence souhaitée :
 Principes à respecter :
 
 Risque| À faire
-Identifiants sensibles stockés en clair| "flutter_secure_storage" (Keystore / Keychain) ; préférer les jetons aux mots de passe
+Identifiants de services tiers stockés en clair| "flutter_secure_storage" (Keystore / Keychain) ; préférer les jetons aux mots de passe
 Données sensibles envoyées en JSON lisible| Synchronisation via le compte utilisateur de l'API et chiffrement des données sensibles
 Sauvegarde chiffrée avec une clé fixe identique pour tous| Clé dérivée d'un secret utilisateur (Argon2 / PBKDF2), ou exclusion des secrets de la sauvegarde
 Vérification des certificats TLS désactivée| Ne jamais désactiver la vérification TLS
@@ -752,11 +746,7 @@ Toute nouvelle intégration externe ou modification des mécanismes de récupér
 
 Étape 2 — TV en direct
 
-- Récupération des chaînes via l'API Vixeo.
-- Affichage des catégories.
-- Gestion des favoris.
-- Interface TV Hub.
-- Navigation optimisée à la télécommande.
+Abandonnée : la TV en direct a été supprimée le 30/11/2026 (demande du développeur).
 
 Étape 3 — Amélioration du lecteur
 
@@ -768,10 +758,8 @@ Toute nouvelle intégration externe ou modification des mécanismes de récupér
 - Lecteur externe.
 - Optimisation des performances.
 
-Étape 4 — EPG et personnalisation
+Étape 4 — Personnalisation
 
-- Guide électronique des programmes.
-- Favoris des chaînes.
 - Dossiers personnalisés.
 - Mode léger affiné.
 - Synchronisation avancée entre appareils.
@@ -794,8 +782,6 @@ Lorsqu'une nouvelle session Claude Code démarre :
 10. Pour les modifications backend, vérifier la compatibilité avec le contrat OpenAPI.
 11. Pour les fonctionnalités touchant les deux dépôts, coordonner les changements et maintenir la compatibilité entre les deux PR.
 12. Toujours garder à l'esprit que l'esthétique, la fluidité et l'expérience TV sont des priorités absolues.
-13. Ne jamais implémenter de logique spécifique aux fournisseurs ou aux mécanismes de récupération dans Flutter.
+13. Ne jamais implémenter de logique spécifique aux fournisseurs ou aux mécanismes d'extraction dans Flutter.
 14. Toute récupération de contenus doit passer par l'API Vixeo.
-15. Ne jamais effectuer directement d'appels aux services externes depuis Flutter lorsque ces opérations relèvent du backend.
-16. Considérer l'API Laravel comme l'unique contrat de communication entre le frontend et le backend.
-17. Ne pas exposer à l'utilisateur les détails techniques internes de récupération des contenus.
+15. Ne pas ajouter de lecture depuis les serveurs de l'utilisateur (Jellyfin, Plex, Emby) : la lecture passe uniquement par les serveurs de Vixeo, sans configuration (§3.4).

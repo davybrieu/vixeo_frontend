@@ -53,7 +53,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     try {
       final result = await signInWith(ref, provider);
       if (result.registrationTicket != null && mounted) {
-        context.go(ProfileEditorScreen.registrationLocation(result.registrationTicket!));
+        context.go(ProfileEditorScreen.registrationLocation, extra: result.registrationTicket);
         return;
       }
       // Existing account: the router moves on, the message (if any) stays on the next page.
@@ -386,7 +386,7 @@ class _EmailLoginScreenState extends ConsumerState<EmailLoginScreen> {
         final result = await repository.verifyEmailCode(email: _email.text.trim(), code: _code.text.trim());
         if (result.registrationTicket != null) {
           if (mounted) {
-            context.go(ProfileEditorScreen.registrationLocation(result.registrationTicket!));
+            context.go(ProfileEditorScreen.registrationLocation, extra: result.registrationTicket);
           }
         } else if (result.token != null && result.user != null) {
           await ref.read(sessionProvider.notifier).signInWithToken(result.token!, result.user!);

@@ -323,7 +323,7 @@ class _DeviceApproveScreenState extends ConsumerState<DeviceApproveScreen> {
                   Text('C’est fait !', style: VxText.title(26), textAlign: TextAlign.center),
                   const SizedBox(height: 8),
                   Text(
-                    'La TV est connectée à votre compte. Elle affiche maintenant « Qui regarde ? ».',
+                    'La TV est connectée à votre compte. Elle affiche maintenant votre accueil.',
                     style: VxText.body(15, color: VxColors.textSecondary),
                     textAlign: TextAlign.center,
                   ),

@@ -1,8 +1,11 @@
 # Vixeo — appli Flutter (vixeo_frontend)
 
 Appli **Vixeo** (media center) pour Android, Android TV / Google TV et Windows, puis iOS, avec
-une seule base de code. **Plus de version web** (demande du développeur, 20/11/2026 : ni build
-web, ni dossier `web/`, ni code propre au navigateur ; ne pas la réintroduire). L'API Laravel est dans
+une seule base de code, plus une **version web** (`vixeo.app`) : supprimée le 20/11/2026 puis
+**rétablie le 27/11/2026** (demande du développeur) : `flutter build web` par la CI, publié sur la
+branche `web-dist` (dossier `web/` : `index.html`, `_redirects`, `.well-known/assetlinks.json`
+des Android App Links) ; le code propre à une plateforme passe par des importations
+conditionnelles (`*_io.dart`). L'API Laravel est dans
 [`davybrieu/vixeo_backend`](https://github.com/davybrieu/vixeo_backend).
 
 **Charte graphique : [`docs/charte-graphique.md`](docs/charte-graphique.md)** (couleurs, textes,
@@ -16,7 +19,8 @@ périmètre légal (§3 : ce qui est hors périmètre ne doit pas être impléme
 
 **Distribution Android** (décision du développeur, ne plus poser la question) : **pas de Play
 Store**. L'appli Android (téléphones, tablettes, Android TV / Google TV) est distribuée en
-**APK signé** depuis le site (`www.vixeo.app/#installer`, dans `vixeo_backend`). Conséquences :
+**APK signé** publié dans les releases GitHub de ce dépôt (`android-<build>` ; plus de site
+d'installation dans `vixeo_backend`). Conséquences :
 - chaque version est signée avec la **même clé de release** (keystore hors du dépôt, dans les
   secrets) : sinon Android refuse d'installer la mise à jour par-dessus l'ancienne version ;
 - les mises à jour passent par la vérification intégrée à l'appli (`GET /app/update`), pas par
@@ -27,8 +31,8 @@ Store**. L'appli Android (téléphones, tablettes, Android TV / Google TV) est d
 
 **Distribution Windows** (demande du développeur, 20/11/2026) : **installateur Inno Setup**
 (`windows/installer/vixeo.iss`, `vixeo-setup-<build>.exe`, pour l'utilisateur, sans droits
-d'administrateur), publié en release GitHub `windows-<build>` par la CI et téléchargé depuis le
-site ; pas de Microsoft Store ; **non signé** pour l'instant (SmartScreen). Détails :
+d'administrateur), publié en release GitHub `windows-<build>` par la CI et téléchargé depuis les
+releases GitHub ; pas de Microsoft Store ; **non signé** pour l'instant (SmartScreen). Détails :
 [`docs/windows-release.md`](docs/windows-release.md).
 
 Design de référence (canevas) : https://claude.ai/artifact/ESe8nVYEhsSdPbzeV8UdNc
@@ -82,15 +86,18 @@ lib/
     widgets/                         VxFocusable (focus TV), boutons, images, états vides / erreur
   features/
     auth/        page d'accueil de l'appli (« Continuer avec Google / Apple / l'e-mail »), connexion par
-                 lien e-mail (email_sign_in.dart), Google et Apple (social_sign_in.dart), inscription, session,
+                 code e-mail (`EmailLoginScreen`), Google et Apple (social_sign_in.dart), changement
+                 d'adresse (email_sign_in.dart), session,
                  connexion TV par code (device_login.dart : carte TV + page /tv)
     account/     Mon compte (export, suppression), appareils connectés
     updates/     vérification et installation des mises à jour Android / Windows (UpdateGate,
                  écrans, ApkInstaller : APK ou installateur Windows)
     profiles/    profil unique par compte, édition du profil social, avatars, photo et couverture
                  (profile_photo.dart : cadrage, covers.dart : couvertures dessinées)
-    catalog/     modèles TMDb, accueil, fiche film / série, page personne, cartes et rangées
-    library/     synchro par profil (« À voir », J’aime ❤, personnes suivies, vus, « Continuer à
+    catalog/     modèles TMDb, accueil, fiche film / série (raccourcis : title_shortcuts.dart),
+                 « Où regarder » (where_to_watch.dart), « Sorties » (weekly_releases*.dart), page
+                 personne, cartes et rangées
+    library/     synchro par profil (« À voir », J’aime ❤, vus, « Continuer à
                  regarder »), page « À voir » (aussi « Mes J’aime » et « Mes titres vus »),
                  bouton « Ajouter à une liste »
     search/      recherche (par texte, ou par filtres seuls), filtres (type, genre, années, note) et tri,
@@ -151,16 +158,17 @@ lib/
   (avatar…) ne doit pas reconstruire les pages. Exception : `/tv` (« Connecter une TV ») ne
   demande pas de profil ; ouvert sans être connecté, il est mémorisé et rouvert juste après la
   connexion.
-  `/sign-in/email` et `/sign-up` sont les pages de connexion et d'inscription.
+  `/sign-in/email` est la page de connexion par e-mail (`/sign-up` y mène) ; `/sign-up/profile`
+  celle du profil d'un nouveau compte. **Plus d'accès invité** (supprimé le 25/11/2026, demande du
+  développeur) : toute page demande un compte.
 - **Page d'accueil (connexion)** (`/sign-in`, `LoginScreen`, demande du développeur, 25/11/2026,
   d'après une autre appli de films) : fond sombre éclairé de vert, logo en haut, accroche au
   milieu (« Regardez vos films et vos séries / Partagez vos avis avec la communauté »), en bas
   trois grands boutons arrondis : **« Continuer avec Google »** (blanc, « G » officiel),
   **« Continuer avec Apple »** et **« Continuer avec l’e-mail »** (`EmailLoginScreen`,
-  `/sign-in/email` : adresse e-mail, envoi d'un lien à usage unique (15 min), « Créer un compte » ;
-  Retour : l'accueil ; l'inscription revient à `/sign-in/email`),
-  puis « Vixeo ne reçoit de Google ou d’Apple que votre nom et votre adresse e-mail. » ;
-  « Continuer en invité » en haut à droite. **Pas de ligne « vous acceptez nos Conditions… »** :
+  `/sign-in/email` : l'adresse, puis le **code à 6 chiffres** reçu par e-mail, valable 10 minutes,
+  « Renvoyer un code » ; Retour : l'accueil), puis « Vixeo ne reçoit de Google ou d’Apple que
+  votre nom et votre adresse e-mail. ». **Pas de ligne « vous acceptez nos Conditions… »** :
   ni conditions d'utilisation ni politique de confidentialité de l'appli pour l'instant. Grand
   écran : boutons à côté de `TvCodeCard` ; **TV : pas de Google ni d'Apple** (pas de navigateur),
   l'e-mail et le code. Logos : `brand/sign-in` → `assets/images/sign_in/` (`brand/tools/sign_in_logos.py`).
@@ -174,9 +182,13 @@ lib/
   serveur de l'appli sur `http://127.0.0.1:{port}/auth`, puis Vixeo revient devant ; la webview du
   paquet est remplacée par son stub, `third_party/`, `dependency_overrides`). `GET /auth/social`
   (`socialProvidersProvider`) : un fournisseur sans réglages sur le serveur le dit tout de suite
-  (« La connexion avec Apple n’est pas encore disponible. »). Tous les comptes sont sans mot de passe :
-  inscription et connexion par lien e-mail à usage unique (PKCE), changement d'adresse et suppression
-  sans mot de passe. Tests :
+  (« La connexion avec Apple n’est pas encore disponible. »). Tous les comptes sont sans mot de passe.
+  **Inscription** (27/11/2026, demande du développeur ; API : `vixeo_backend/docs/compte.md`) : une
+  adresse inconnue (ou une identité Google / Apple nouvelle) ne crée pas de compte ; l'API rend un
+  `registration_ticket`, passé à `/sign-up/profile` **avec la route (`extra`), jamais dans
+  l'adresse** (secret), où `ProfileEditorScreen(registrationTicket:)` demande nom, pseudo, avatar et
+  couverture puis appelle `POST /auth/register/profile` ; ensuite le premier lancement (`/welcome`).
+  Tests :
   `test/login_screen_test.dart`, `test/account_test.dart`. **Pas encore essayé sur un appareil.**
 - **Connexion TV par code** (`features/auth/device_login.dart`, API : `vixeo_backend/docs/connexion-tv.md`) :
   sur grand écran, la page de connexion affiche `TvCodeCard` : **le code court seulement, aucun
@@ -245,7 +257,7 @@ lib/
   mêmes boutons téléchargent l'installateur (`vixeo-setup-<build>.exe`), vérifient son SHA-256,
   le lancent en silencieux (`/SILENT /SUPPRESSMSGBOXES /NORESTART`, détaché) et ferment Vixeo,
   que l'installateur relance (« Installation de la nouvelle version : Vixeo se ferme, puis
-  redémarre. »). Sans fichier, ou sur iOS, le bouton ouvre la page d'installation du site.
+  redémarre. »). Sans fichier, ou sur iOS, le bouton ouvre `update_url` (les releases GitHub).
   L'appli ne charge ni n'exécute de code tiers téléchargé. Publication :
   `docs/android-release.md`, `docs/windows-release.md`. Pour essayer les écrans d'une autre
   plateforme : version « profile » avec `--dart-define=UPDATE_PLATFORM=android`.
@@ -274,9 +286,10 @@ lib/
   « Vos données » (export par e-mail), « Supprimer le compte » (confirmation simple depuis la session).
   Aucun écran de mot de passe, mot de passe oublié ou changement de mot de passe. Test :
   `test/account_test.dart`.
-- **Inscription et connexion e-mail** : compte créé sans mot de passe ; lien à usage unique envoyé par
-  e-mail (15 min), retour via `app.vixeo://auth` ou boucle locale Windows et échange PKCE. Tests :
-  `test/login_screen_test.dart`.
+- **Changement d'adresse e-mail** (`email_sign_in.dart`, `changeEmailWithLink`) : un lien de
+  confirmation envoyé à la nouvelle adresse, ouvert dans un navigateur, retour via
+  `app.vixeo://auth` ou la boucle locale de Windows et échange PKCE (`/auth/email/token`). La
+  connexion par lien n'existe plus (le code l'a remplacée). Tests : `test/account_test.dart`.
 - **Polices** : Sora et Inter sont dans `assets/fonts` (licence OFL) ; rien n'est téléchargé au
   lancement (pas de `google_fonts`).
 - **API** : passer par `ApiClient` (jeton Bearer ajouté automatiquement, sans en-tête de profil,
@@ -439,7 +452,7 @@ lib/
   d'abonnement envoyée à @max ») ; « Demande envoyée » (un appui la retire) ; « Ne plus suivre »
   (confirmation pour un compte privé). **J'aime** : cœur à droite de l'avis d'un autre membre
   (`ReviewLikeButton`, `reviewLikesProvider` : affiché tout de suite, gardé par id d'avis, remis
-  en cas d'échec ; invité : « Connectez-vous… »), avec le nombre ; mes avis montrent leur nombre
+  en cas d'échec), avec le nombre ; mes avis montrent leur nombre
   de J'aime (pas de cœur). Push : réglage « Activité » (`SocialAlertsSetting`, activé par défaut,
   par profil sur l'appareil, `social` de `PUT /push/device`), canal Android `social`. Tests :
   `test/profile_screen_test.dart`, `test/notifications_test.dart`, `test/inbox_test.dart`.
@@ -597,7 +610,7 @@ lib/
     « Répondre à … ». Notifications `title_comment_reply` / `title_comment_like` (ouvrent le fil).
     Test : `test/title_comments_test.dart`.
   - **Fiche** : `TitleSocialSection` (`GET /social/titles/{type}/{id}`) : abonnés qui l'ont vu,
-    leur moyenne, avis populaires, listes qui l'ont ; rien pour un invité ou un titre sans activité.
+    leur moyenne, avis populaires, listes qui l'ont ; rien pour un titre sans activité.
   - **Note en fin de lecture** (demande du développeur, 23/11/2026) : dans les derniers 8 % d'un
     film ou d'un épisode (5 min au plus, `atTheEnd`), le lecteur marque le titre vu (film :
     « Vu » ; épisode : synchro `episode:…` et visionnage, `POST /profiles/{id}/diary`) puis, si le profil a gardé
@@ -637,23 +650,19 @@ lib/
   onglet, ni entrée du rail. `HomeScreen` et
   `homeProvider` n'ont plus de paramètre `type`. Pour ne voir que les films ou les séries : le
   filtre de type de la recherche. Ne pas les réintroduire.
-- **« J'aime » ❤ et personnes suivies** (demande du développeur, 20/11/2026 ; **le cœur est un
-  J'aime, pas des favoris**, précisé le 23/11/2026 : « J’aime » / « Je n’aime plus », « Ajouté à vos
-  J’aime », « Mes J’aime », « Ses J’aime ») : groupes `liked` et `followed` de la synchro
-  (`LibraryController.setLiked` / `setFollowed`, API : `vixeo_backend/docs/synchronisation.md`),
-  indépendants de « À voir ». Cœur `LikedButton` sur la fiche (films, séries ; pas sur les
-  épisodes), après « Ajouter à une liste » ; un J'aime va au fil d'actualité des
-  abonnés ; « Suivre » / « Ne plus suivre »
-  (`FollowPersonButton`) sur la page d'une personne, sous son métier et ses dates (connecté avec
-  un profil) ; une personne suivie = item `person:<id>` (`ProfileItem.person`,
-  `LibraryState.followedPeople`). Alertes : « Ajouté à vos J’aime », « Retiré de vos J’aime »,
-  « Vous suivez … », « Vous ne suivez plus … ». Page « Profil », onglet « Aimés » : « Mes J’aime »
-  (grille d'affiches) et « Personnes suivies » (`ProfilePeopleSection`, photos rondes
-  `PersonCard`) ; « Voir tout » : `/profile/social/liked` (`MyListScreen(collection:
-  TitleCollection.liked)`, recherche et filtres de « À voir ») et `/profile/social/people`
-  (grille). Page d'un membre : « Ses J’aime » et « Personnes suivies » (`socialLikedProvider`,
-  `socialPeopleProvider`, API `/social/profiles/{username}/liked` et `/people`). Tests : `test/profile_features_test.dart`,
-  `test/profile_screen_test.dart`, `test/models_test.dart`.
+- **« J'aime » ❤** (demande du développeur, 20/11/2026 ; **le cœur est un J'aime, pas des
+  favoris**, précisé le 23/11/2026 : « J’aime » / « Je n’aime plus », « Ajouté à vos J’aime », « Mes
+  J’aime », « Ses J’aime ») : groupe `liked` de la synchro (`LibraryController.setLiked`, API :
+  `vixeo_backend/docs/synchronisation.md`), indépendant de « À voir ». Cœur `LikedButton` sur la
+  fiche (films, séries ; pas sur les épisodes), après « Ajouter à une liste » ; un J'aime va au fil
+  d'actualité des abonnés. Alertes : « Ajouté à vos J’aime », « Retiré de vos J’aime ». Page
+  « Profil », onglet « Aimés » : « Mes J’aime » (grille d'affiches) ; « Voir tout » :
+  `/profile/social/liked` (`MyListScreen(collection: TitleCollection.liked)`, recherche et filtres
+  de « À voir »). Page d'un membre : « Ses J’aime » (`socialLikedProvider`, API
+  `/social/profiles/{username}/liked`). **Plus de personnes suivies** (acteurs, réalisateurs… :
+  supprimées le 25/11/2026, demande du développeur : ni « Suivre » sur la page d'une personne, ni
+  groupe `followed`, ni « Personnes suivies ») ; ne pas les réintroduire. Tests :
+  `test/profile_features_test.dart`, `test/profile_screen_test.dart`, `test/models_test.dart`.
 - **Actions sur un titre** (Ajouter à une liste, J'aime ❤, Vu / non vu, Noter, Envoyer à un ami) : toujours le même bouton
   rond **icône seule** (`VxIconAction`, `FavoriteButton`, `LikedButton`, `WatchedButton`, `RateTitleButton`), sans
   texte visible (libellé pour les lecteurs d'écran uniquement). Le même bouton ajoute et retire
@@ -826,6 +835,22 @@ lib/
   `catalogEpochProvider` monte et tous les providers du catalogue relisent (ils surveillent
   `_catalogKeyProvider` : profil actif + époque). Test : `test/artwork_test.dart`.
 - **Pas de section « Sources »** sur la fiche (demande du développeur).
+- **Raccourcis de la fiche** (`TitleShortcuts`, `catalog/title_shortcuts.dart`, demande du
+  développeur, 28/11/2026 : des lignes à la place des sections) : sous le résumé, « Où regarder »
+  (logos des plateformes en France), « Voir la bande-annonce », « Commentaires », « Avis » et « Vu
+  par », chacune avec un aperçu à droite ; « Où regarder » et « Vu par » ouvrent
+  `TitleInfoScreen` (`/title/:type/:id/where-to-watch`, `/watched-by`).
+- **« Où regarder »** (`WhereToWatchSection`, `catalog/where_to_watch.dart`, 25/11/2026 ; API
+  `/catalog/{type}/{id}/watch-providers?country=`, `watchProvidersProvider`) : « Pays » (France
+  par défaut, `showVxChoice`), puis les plateformes par sorte (abonnement, gratuit, avec publicité,
+  location, achat ; logo `logo_url` de l'API par `NetImage`, rien à ouvrir) ; « Données fournies par
+  JustWatch » ouvre leur page (pas sur TV).
+- **« Sorties »** (`WeeklyReleasesScreen`, `/releases`, onglet et entrée du rail après « Accueil »,
+  25/11/2026 ; API `/catalog/releases`, `weeklyReleasesProvider`) : `VxPageHeader` avec « Semaine
+  précédente », « Cette semaine », « Semaine suivante » ; la période, les jours (un appui fait
+  défiler jusqu'au jour) et le type (Tout, Films, Séries, Épisodes) en `FilterChipButton` ; puis
+  chaque jour et ses sorties (`VxFocusable`, `NetImage` ; un appui ouvre la fiche). Jours comptés
+  en dates du calendrier, jamais en tranches de 24 h (changement d'heure).
 - **« Bandes-annonces »** (demande du développeur, 25/11/2026 : une rangée comme la filmographie,
   **plus de bouton « Bande-annonce »**) : sur la fiche, après les épisodes, une rangée de toutes
   les bandes-annonces et teasers (`TitleDetails.trailers`, `trailers` de l'API, le meilleur
@@ -881,12 +906,10 @@ lib/
   `pageContentPadding` (charte, § 6).
 - **Avatars** : galerie `GET /avatars` regroupée par licence (`features/profiles/avatars.dart`,
   pixel art dessiné par `PixelAvatarPainter`, ou `image_url`) ; `ProfileAvatar` partout où le
-  profil apparaît. Uniquement des avatars originaux, ou de licences dont on a les droits. Chaque
-  nouveau profil (y compris celui créé à l'inscription) reçoit un avatar du catalogue au hasard
-  (côté API) ; l'avatar se choisit dans « Ajouter / Modifier le profil » (« Ajouter » de « Qui
-  regarde ? », « ⋮ » → « Modifier mon profil ») : **plus de page ni de tuile « Avatar » dans les paramètres** (demande
-  du développeur). L'initiale reste affichée pour un
-  ancien profil sans avatar.
+  profil apparaît. Uniquement des avatars originaux, ou de licences dont on a les droits. L'avatar
+  se choisit à l'inscription (`/sign-up/profile`) puis dans « Modifier mon profil » (« ⋮ » de la
+  page « Profil ») : **plus de page ni de tuile « Avatar » dans les paramètres** (demande du
+  développeur). L'initiale reste affichée pour un ancien profil sans avatar.
   **Photo de profil** (demande du développeur, 23/11/2026 : « pour laisser le choix » ; API :
   `vixeo_backend/docs/social.md`) : carte « Photo de profil » de « Ajouter / Modifier le profil »
   (« Importer une photo », « Changer la photo », « Retirer la photo » ; pas d'import sur TV,
@@ -935,10 +958,8 @@ lib/
   **« Comptes bloqués et masqués »** (`/profile/hidden-accounts`), **« Se déconnecter »** (rouge).
   **En-tête aligné à gauche** : l'avatar à gauche, à moitié sur la couverture (anneau de la
   couleur de la page) et, à sa droite sous la couverture, les boutons d'un membre (« Envoyer un
-  message » rond, puis « Suivre » / « Ne plus suivre », focus à l'arrivée ; invité : « Se connecter
-  pour suivre ») ; dessous le nom, @pseudo, « 82 % de goûts en commun », **« 3 Abonnements »,
-  « 12 Abonnés »** et **« 8 Personnes suivies »** (nombre en gras ; acteurs, réalisateurs… ;
-  `people_count` de l'API, le mien depuis la synchro ; chacun ouvre sa liste ; lus « 12 abonnés »),
+  message » rond, puis « Suivre » / « Ne plus suivre », focus à l'arrivée) ; dessous le nom, @pseudo, « 82 % de goûts en commun », **« 3 Abonnements »,
+  « 12 Abonnés »** (nombre en gras ; chacun ouvre sa liste ; lus « 12 abonnés »),
   biographie (**160 caractères au plus**, demande du développeur, 21/11/2026 : `bioMaxLength`, même
   limite dans l'API ; rien quand il n'y en a pas) et réseaux. **Pas de bouton sur ma page**
   (biographie, réseaux et compte privé dans « Modifier mon profil » ; l'onglet affiché prend le
@@ -951,12 +972,12 @@ lib/
   (rien à faire défiler à la télécommande). Puis les cinq onglets (voir « Page de profil » du réseau social :
   Activité, Listes, Avis, Aimés, Vus ; grilles d'une seule requête `titlesByIdProvider` via
   `withCatalogDetails`) ; le bouton rond « Voir tout » ouvre `/lists/watchlist`, `/reviews`,
-  `/profile/social/liked|watched|people` (le mien) ou `/member/:username/watchlist|reviews|liked|
-  watched|people|followers|following` (**adresses en anglais**, demande du développeur,
+  `/profile/social/liked|watched` (le mien) ou `/member/:username/watchlist|reviews|liked|
+  watched|followers|following` (**adresses en anglais**, demande du développeur,
   30/11/2026 ; une autre section affiche « Page introuvable ») : **les mêmes pages** « À voir »,
   J'aime, titres vus (`MyListScreen(username:, collection:)`) et « Ses avis »
   (`ReviewsScreen(username:)`), avec recherche, filtres et tri (demande du développeur) ;
-  `SocialCollectionScreen` n'affiche lui-même que les abonnés / abonnements et les personnes. Ouvertes par-dessus une autre page, elles ont le bouton retour de
+  `SocialCollectionScreen` n'affiche lui-même que les abonnés / abonnements. Ouvertes par-dessus une autre page, elles ont le bouton retour de
   `VxPageHeader(back:)` (`VxBackButton`) ; pas les onglets. Un avis d'un membre (`ReviewRow(mine: false)`) ouvre la fiche du
   titre, pas « Mon avis ». Le mien : liste de la synchro (`libraryProvider`) et première page de
   mes avis (`myReviewsProvider`). Un membre (première page de chacun) :
@@ -968,11 +989,11 @@ lib/
   (demande du développeur, 21/11/2026 ; **en haut à droite, à côté de « Paramètres »** depuis le
   23/11/2026) : bouton rond des `actions` de `ProfileView` (mon profil et celui d'un membre ; **pas
   sur TV**, `canShareLinks`),
-  qui envoie la page du profil sur le site (`share_url` de l'API, `www.vixeo.app/pseudo`, **sans @,
-  comme Twitter**, demande du développeur, 21/11/2026) :
+  qui envoie la page du profil (`share_url` de l'API, `vixeo.app/member/pseudo`, la version web de
+  l'appli) :
   feuille de partage d'Android (`LinkSharer`, `core/share.dart`, canal `app.vixeo/share` de
   `MainActivity.kt`), sinon (Windows) lien copié et « Lien copié ». **Lien d'un profil** :
-  Android ouvre `https://www.vixeo.app/pseudo` dans l'appli (Android App Links, `assetlinks.json` du
+  Android ouvre `https://vixeo.app/member/pseudo` (et l'ancienne forme `vixeo.app/pseudo`) dans l'appli (Android App Links, `assetlinks.json` du
   site avec l'empreinte du certificat de release, `flutter_deeplinking_enabled`) : alias
   `.ProfileLinkActivity` du manifeste (`pathAdvancedPattern="/[A-Za-z0-9_]+"`, **Android 12 et
   plus** seulement, `values-v31/bools.xml` : avant, l'attribut serait ignoré et toutes les pages du
@@ -1004,8 +1025,8 @@ lib/
 - **CI** (`.github/workflows/build.yml`) : `flutter analyze` (les erreurs bloquent) et
   `flutter test` d'abord ; puis, sur `main`, APK signé publié en release GitHub `android-<n>` et
   installateur Windows (`windows-latest`, Inno Setup) publié en release `windows-<n>` (lues par
-  l'API pour les mises à jour et par le site) ; APK de debug pour les pull requests. **Plus de
-  build web ni de déploiement Forge** (demande du développeur, 20/11/2026). Couleurs
+  l'API pour les mises à jour) ; build web (`flutter build web`) publié sur la branche `web-dist`
+  (servie par `vixeo.app`). Pas de déploiement Forge depuis ce dépôt (28/11/2026). Couleurs
   des actions destructives : `VxColors.danger` / `dangerText`, `VxButtonKind.danger`.
 
 ## Branches
@@ -1014,10 +1035,12 @@ lib/
 
 ## État actuel
 
-- Fait : connexion (e-mail, Google et Apple dans un navigateur), inscription, session persistante (jeton chiffré), connexion TV par code
+- Fait : connexion (code e-mail, Google et Apple dans un navigateur), inscription (profil d'abord), session persistante (jeton chiffré), connexion TV par code
   (tapé dans l'appli du téléphone), profil unique résolu automatiquement après la connexion, accueil (carrousel / grande image, « Continuer à regarder », rangées),
   fiche film et série (saisons, épisodes avec date de diffusion, distribution, recommandations,
-  bande-annonce, « À voir » et listes, Vu, avis sur le film et la série), page personne (`/person/:id` : biographie, « Connu pour », filmographie ; ouverte depuis
+  bande-annonce, « À voir » et listes, Vu, avis sur le film et la série, raccourcis « Où regarder »,
+  « Commentaires », « Avis », « Vu par »), « Sorties » de la semaine, page personne (`/person/:id` :
+  biographie, « Connu pour », films et séries à part ; ouverte depuis
   la distribution et la recherche), recherche (filtres type / genre / années, tri, grande image
   sur grand écran, résultats groupés, recherches récentes synchronisées), notes IMDb (jeux de
   données importés par l'API) sinon TMDb, avec leurs votants (« Notes »), sur les titres et les épisodes,
@@ -1025,7 +1048,7 @@ lib/
   d’apparence, No spoil, langues et lecture automatique,
   connecter une TV, Notifications (nouveaux épisodes, activité ; Windows par le
   canal temps réel, appli ouverte),
-  déconnexion, mon compte : export et suppression, appareils connectés), connexion par lien e-mail,
+  déconnexion, mon compte : export et suppression, appareils connectés),
   vérification des
   mises à jour (Android / Windows, installées depuis l'appli), lecteur à
   moteurs par plateforme (natif sur Android / iOS, media_kit sur Windows : `docs/lecteur.md`),

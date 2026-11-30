@@ -36,7 +36,9 @@ class ProfileEditorScreen extends ConsumerStatefulWidget {
   final bool onboarding;
   final String? registrationTicket;
 
-  static String registrationLocation(String ticket) => '/sign-up/profile?ticket=${Uri.encodeComponent(ticket)}';
+  /// The sign-up's profile page. Its ticket (proof of the address) goes with the route (`extra`),
+  /// never in the address: no secret in a URL.
+  static const registrationLocation = '/sign-up/profile';
 
   static String editLocation(int id) => '/profiles/edit/$id';
 

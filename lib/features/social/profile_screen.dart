@@ -34,7 +34,7 @@ import 'social_repository.dart';
 /// « Profil » (tab): the signed-in account's single profile (`ProfileView`). At the top right
 /// « Partager le profil », « Notifications » and « ⋮ » (a drop-down: « Modifier mon profil »,
 /// « Paramètres », « Comptes bloqués et masqués »,
-/// « Se déconnecter »); then its avatar, name, @username, following, followers, followed people, bio
+/// « Se déconnecter »); then its avatar, name, @username, following, followers, bio
 /// and networks (changed in « Modifier mon profil »); then its figures (time watched, titles and
 /// episodes watched, reviews, « À voir ») and five tabs: « Activité », « Listes », « Avis »,
 /// « Aimés » (titles liked) and « Vus » (titles watched, « Mon année »). An empty tab shows the [EmptyState] of the « Fil d'actualité ». The round arrow of a
