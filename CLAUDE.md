@@ -275,7 +275,10 @@ lib/
   titre « Vixeo », 1280×800, 960×600 au minimum, centrée, fond de la charte ; icône
   `windows/runner/resources/app_icon.ico` (tirée de `brand/icons/icon-rounded.svg`).
 - **Chargement au démarrage** (demande du développeur : un seul chargement) : un seul
-  chargement : `AppLoading` (`core/widgets/app_loading.dart`, logo + cercle), affiché par
+  chargement : `AppLoading` (`core/widgets/app_loading.dart`) : **le logo seul, en fondu**
+  (demande du développeur, 30/11/2026 : plus de cercle ; il passe de 30 % à 100 % et revient,
+  toutes les 1,6 s, sur une seule horloge pour tout le lancement ; immobile et entier quand le
+  système demande moins d'animations), affiché par
   l'écran de démarrage (`/splash`), pendant que la session et le profil unique se chargent et par
   `AppShell` au premier chargement de l'accueil (sans la navigation, une seule fois par lancement).
   La carte TV de la connexion montre une forme vide, pas de cercle, en attendant son code. Ne pas
@@ -294,7 +297,7 @@ lib/
   (demande du développeur, 30/11/2026 : « trop grosses, d'un ou deux pixels ») : `VxText.title` /
   `VxText.body` appliquent `VxText.scale` (0,9), les pages gardent les tailles de la charte (15 →
   13,5, 28 → 25,2) ; les styles de Material (`textTheme`) aussi ; une hauteur de ligne calculée à
-  la main passe par `VxText.size(13) * 1.3`. Le mot du logo garde sa taille (`VxLogo`).
+  la main passe par `VxText.size(13) * 1.3`. Le logo n'est pas du texte (`VxLogo` : des formes).
 - **En-tête des pages : le même partout** (demande du développeur, 30/11/2026, d'après les
   réglages d'iOS et de Bingers) : **`VxPageHeader`** (`core/widgets/page_header.dart`) sur une
   ligne : la flèche de retour à gauche (`back`, `VxBackButton` : une flèche simple, sans rond),
@@ -1066,12 +1069,17 @@ lib/
   `VxCard`, tout aligné sur la colonne (pas de retrait) ; les réglages : `SettingsGroup` (titres,
   lignes et phrases à 16 (TV 28) du bord du groupe). « Paramètres » (onglet) a le `VxPageHeader`
   des pages principales. Tests : `test/design_test.dart`.
-- **Logo** (`brand/README.md`) : V blanc, triangle vert, « Vixeo » en Sora ExtraBold, couleurs
-  de la charte, **le même partout** (demande du développeur) : `VxLogo` dans l'appli (mêmes
-  formes que `brand/vixeo-logo.svg`), icône Android adaptative
-  (`mipmap-anydpi-v26`, `drawable/ic_launcher_foreground.xml`) et PNG d'avant Android 8, bannière
-  Android TV (`drawable/tv_banner.xml`), icône Windows (`windows/runner/resources/app_icon.ico`),
-  icônes iOS (`AppIcon.appiconset`), site et favicon de `vixeo_backend`. Tout est généré par `brand/tools` : changer le logo là, puis recopier.
+- **Logo** (`brand/README.md` ; celui du développeur depuis le 30/11/2026) : un V vert en dégradé
+  dont la branche droite est un ruban replié autour d'un bouton lecture, puis « ixeo » en blanc
+  (Poppins SemiBold en contours, `brand/fonts`), **le même partout** (demande du développeur) :
+  `VxLogo` dans l'appli (formes de `core/widgets/logo_shapes.dart`, générées par
+  `brand/tools/make_logo.py` avec `brand/vixeo-logo.svg` ; `size` garde le sens d'avant : 1,05 ×
+  `size` de haut, environ 4,4 × `size` de large), icône Android adaptative
+  (`mipmap-anydpi-v26`, `drawable/ic_launcher_foreground.xml`, dégradés `aapt:attr`) et PNG d'avant
+  Android 8, petite icône des notifications (`drawable/ic_notification.xml`), bannière Android TV
+  (`drawable/tv_banner.xml`), icône Windows (`windows/runner/resources/app_icon.ico`), icônes iOS
+  (`AppIcon.appiconset`), favicon du web (`web/favicon.png`). Tout est généré par `brand/tools` :
+  changer le logo là (mesures en tête de `make_logo.py`), jamais à la main.
 - **Images** : `NetImage` (cache, couleur de remplacement). Tailles TMDb via
   `MediaItem.poster('w780')` / `backdrop('original')`, dérivées des URL renvoyées par l'API.
   **Décodées à la taille affichée** (`NetImage.decodeWidth` : largeur de la place × densité,

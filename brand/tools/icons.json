@@ -194,5 +194,12 @@
   256,
   256,
   ""
+ ],
+ [
+  "brand/icons/favicon.svg",
+  "web/favicon.png",
+  64,
+  64,
+  ""
  ]
 ]

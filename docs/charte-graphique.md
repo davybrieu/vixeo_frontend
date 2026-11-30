@@ -283,12 +283,14 @@ Phrase qui explique le groupe.      14 (TV 20), textMuted, à 16 (TV 28) du bord
 
 ## 10. Logo
 
-- Le V blanc, le triangle vert le long de sa branche droite, puis « Vixeo » en Sora ExtraBold :
-  `VxLogo(size: …)` dans l'appli (`size` : taille du mot ; le logo fait environ 4,7 × `size` de
-  large). Fichiers, proportions et favicon : `brand/README.md`.
+- Le V vert en dégradé (lime en haut à droite, vert en bas), sa branche droite repliée en triangle
+  autour d'un bouton lecture, puis « ixeo » en blanc (Poppins SemiBold, en contours) :
+  `VxLogo(size: …)` dans l'appli (1,05 × `size` de haut, environ 4,4 × `size` de large). Fichiers,
+  couleurs, proportions et icônes : `brand/README.md`.
 - Toujours sur un fond sombre (`background` ou `surface`). Le symbole seul sert d'icône : favicon,
-  icônes de l'appli (web, Android, iOS) ; la bannière Android TV montre le logo complet. Le site
-  et l'API utilisent les mêmes fichiers.
+  icônes de l'appli (web, Android, iOS, Windows) ; la bannière Android TV montre le logo complet.
+- Chargement au démarrage (`AppLoading`) : le logo seul, au centre, en fondu (30 % → 100 % → 30 %,
+  1,6 s), sans cercle ; immobile si le système demande moins d'animations.
 
 ## 11. Icônes et images
 

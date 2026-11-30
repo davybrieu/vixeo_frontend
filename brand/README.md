@@ -1,48 +1,52 @@
 # Logo Vixeo
 
-Le logo : un **V blanc** et un **triangle vert** le long de sa branche droite, puis « **Vixeo** »
-en **Sora ExtraBold** (police de l'appli, `assets/fonts`, licence OFL). Couleurs de la charte
-graphique (`docs/charte-graphique.md`) :
+Le logo (celui du développeur, 30/11/2026) : un **V vert** dont la branche droite est un ruban
+replié en triangle autour d'un **bouton lecture**, puis « **ixeo** » en blanc : le V sert de
+première lettre. Il a été redessiné en formes géométriques d'après l'image de référence (mesurée
+au pixel), pour rester net à toutes les tailles.
 
-| Élément | Couleur | Nom dans le code |
-| --- | --- | --- |
-| V et « Vixeo » | `#F1F5F2` | `VxColors.text` |
-| Triangle | `#2EE58A` | `VxColors.accent` |
-| Fond (icônes, version sur fond) | `#070A08` | `VxColors.background` |
+| Élément | Couleur |
+| --- | --- |
+| Ruban de droite et bouton lecture | dégradé de `#80F82F` (en haut à droite) à `#3BF648` (en bas) |
+| Branche gauche du V (posée sur le ruban : le pli se devine) | dégradé de `#44F544` (en haut) à `#30F752` (en bas) |
+| « ixeo » | `#FFFFFF` |
+| Fond des icônes | `#070A08` (`VxColors.background`) |
+
+« ixeo » est écrit en **Poppins SemiBold** (`fonts/Poppins-SemiBold.ttf`, licence OFL,
+`fonts/OFL-Poppins.txt`), en contours : ni l'appli ni les fichiers n'ont besoin de la police. Le
+point du « i » est un rond aussi large que sa barre, au niveau du haut du V.
 
 ## Fichiers
 
 | Fichier | Usage |
 | --- | --- |
-| `vixeo-logo.svg` / `.png` (1440 × 320) | logo complet, fond transparent, pour un fond sombre |
+| `vixeo-logo.svg` / `.png` | logo complet (334 × 80), fond transparent, pour un fond sombre |
 | `vixeo-logo-fond.svg` / `.png` | le même sur le fond de la charte (documents, réseaux sociaux) |
-| `vixeo-mark.svg` / `.png` | le symbole seul (V et triangle) |
+| `vixeo-mark.svg` / `.png` | le symbole seul (le V et son bouton lecture) |
 | `icons/favicon.svg` (+ `favicon.ico`) | favicon : le symbole sur un carré arrondi |
-| `icons/icon.svg` | icônes d'appli carrées (Apple, iOS, site) : le système arrondit les coins |
+| `icons/icon.svg` | icônes d'appli carrées (iOS) : le système arrondit les coins |
 | `icons/icon-rounded.svg` | icône Android avant la version 8 et icône Windows (carré arrondi) |
-| `icons/icon-maskable.svg` | icône « maskable » (symbole dans le cercle de sécurité ; servait à l'appli web, gardée pour mémoire) |
+| `icons/icon-maskable.svg` | icône « maskable » (symbole dans le cercle de sécurité) |
 
-Les SVG n'ont pas besoin de la police : « Vixeo » y est dessiné en contours. Proportions : le
-symbole fait 80 de haut et 117 de large, le mot commence 20 après lui, sa hauteur de capitale
-fait 0,69 fois celle du symbole, et le tout fait 360 × 80.
+Proportions : le symbole fait 80 de haut et 111 de large ; le logo fait 334 × 80.
 
 ## Où il est utilisé
 
-Le même logo et le même favicon partout :
+Le même logo et la même icône partout :
 
-- **appli** : `VxLogo` (`lib/core/widgets/common.dart`) le dessine avec les mêmes formes, net à
-  toutes les tailles ;
+- **appli** : `VxLogo` (`lib/core/widgets/common.dart`) dessine les formes de
+  `lib/core/widgets/logo_shapes.dart` (générées avec les SVG), net à toutes les tailles ; au
+  démarrage, `AppLoading` le montre seul, en fondu ;
 - **Windows** : `windows/runner/resources/app_icon.ico` (16 à 256, d'après `icons/icon-rounded.svg`),
   icône de `vixeo.exe`, de la fenêtre et de l'installateur ; `assets/images/app_icon.png` (192 px,
   même dessin) : icône des notifications Windows ;
 - **Android** : icône adaptative (`mipmap-anydpi-v26/ic_launcher.xml` : le symbole
-  `drawable/ic_launcher_foreground.xml` sur le fond `#070A08`, aussi pour les icônes à thème
-  d'Android 13), icônes PNG d'avant Android 8 (`mipmap-*/ic_launcher.png`), bannière Android TV
-  (`drawable/tv_banner.xml` : le logo complet) ;
+  `drawable/ic_launcher_foreground.xml`, avec ses dégradés, sur le fond `#070A08` ; aussi pour les
+  icônes à thème d'Android 13, qui n'en gardent que la forme), icônes PNG d'avant Android 8
+  (`mipmap-*/ic_launcher.png`), petite icône des notifications (`drawable/ic_notification.xml` :
+  le symbole en blanc), bannière Android TV (`drawable/tv_banner.xml` : le logo complet) ;
 - **iOS** : `ios/Runner/Assets.xcassets/AppIcon.appiconset` (toutes les tailles, sans transparence) ;
-- **site** (`vixeo_backend`, ancien `vixeo_web`) : composant `VxLogo.vue` (le même SVG), `public/favicon.svg` / `.ico`,
-  `apple-touch-icon.png`, image de partage `og-image.jpg`, maquettes de l'appli ;
-- **API** (`vixeo_backend`) : `public/favicon.ico`.
+- **web** (`vixeo.app`) : `web/favicon.png`.
 
 ## Régénérer
 
@@ -50,12 +54,13 @@ Depuis la racine du dépôt :
 
 ```bash
 pip install fonttools uharfbuzz pillow
-python3 brand/tools/make_logo.py              # SVG de brand/ et dessins Android (XML)
+python3 brand/tools/make_logo.py              # SVG, dessins Android (XML), formes de l'appli (Dart)
 node brand/tools/raster.js brand/tools/icons.json   # PNG (Playwright)
 python3 brand/tools/finish_icons.py           # favicon.ico, app_icon.ico (Windows), icônes sans transparence
 ```
 
-Puis copier `brand/vixeo-logo.svg` et les fichiers de `brand/icons/` dans le site et l'API.
+Les mesures (bords du V, coins arrondis, dégradés, taille et place du mot) sont en tête de
+`tools/make_logo.py`, en pixels de l'image de référence.
 
 ## Logos des sites de notes
 

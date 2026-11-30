@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,25 +10,30 @@ import '../device/layout.dart';
 import '../design.dart';
 import '../theme.dart';
 import 'focusable.dart';
+import 'logo_shapes.dart';
 
-/// The Vixeo logo (brand/vixeo-logo.svg): the V, its green triangle and « Vixeo » in Sora
-/// ExtraBold, drawn here so it stays sharp at every size. [size]: the font size of the word; the
-/// logo is about 4.7 × [size] wide and 1.05 × [size] high.
+/// The Vixeo logo (brand/vixeo-logo.svg, developer's logo of 30/11/2026): the green V folded
+/// around a play button, then « ixeo » in white, drawn from the shapes of brand/tools/make_logo.py
+/// ([LogoShapes]) so it stays sharp at every size. [size]: the size of the former logo's word,
+/// kept so every logo keeps its height; the logo is about 4.4 × [size] wide and 1.05 × [size] high.
 class VxLogo extends StatelessWidget {
   const VxLogo({super.key, this.size = 22});
 
   final double size;
 
-  /// In the logo's own units (the mark is 80 high): the word's font size, as in the SVG.
-  static const _fontSize = 76.1;
+  /// Logo units per [size] (the former logo: its 80 high mark for a word set at 76.1).
+  static const _unitsPerSize = 76.1;
 
   @override
   Widget build(BuildContext context) {
-    final scale = size / _fontSize;
+    final scale = size / _unitsPerSize;
     return Semantics(
       label: 'Vixeo',
       image: true,
-      child: CustomPaint(size: Size(360 * scale, 80 * scale), painter: _LogoPainter(scale)),
+      child: CustomPaint(
+        size: Size(LogoShapes.width * scale, LogoShapes.height * scale),
+        painter: _LogoPainter(scale),
+      ),
     );
   }
 }
@@ -37,59 +43,24 @@ class _LogoPainter extends CustomPainter {
 
   final double scale;
 
-  // The same shapes as brand/vixeo-logo.svg (brand/tools/make_logo.py): the V is an outer
-  // triangle minus an inner one; the triangle's left edge runs along the V's right arm.
-  static const _v = [Offset(0, 0), Offset(26, 0), Offset(53, 40.75), Offset(80, 0), Offset(106, 0), Offset(53, 80)];
-  static const _vRound = [2.2, 1.6, 1.4, 1.6, 2.2, 3.2];
-  static const _triangle = [Offset(104.1, 24), Offset(117, 45.5), Offset(73, 71)];
-  static const _triangleRound = [2.6, 2.6, 2.6];
-
-  /// A polygon with rounded corners (a quadratic curve at each corner).
-  static Path _rounded(List<Offset> points, List<double> radii) {
-    Offset towards(Offset p, Offset q, double d) => p + (q - p) / (q - p).distance * d;
-    final path = Path();
-    final n = points.length;
-    for (var i = 0; i <= n; i++) {
-      final p = points[i % n];
-      final before = towards(p, points[(i - 1 + n) % n], radii[i % n]);
-      final after = towards(p, points[(i + 1) % n], radii[i % n]);
-      if (i == 0) {
-        path.moveTo(after.dx, after.dy);
-      } else {
-        path
-          ..lineTo(before.dx, before.dy)
-          ..quadraticBezierTo(p.dx, p.dy, after.dx, after.dy);
-      }
-    }
-    return path..close();
-  }
+  static Paint _gradient((Offset, Offset, List<Color>) gradient) =>
+      Paint()..shader = ui.Gradient.linear(gradient.$1, gradient.$2, gradient.$3);
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(scale);
-    canvas.drawPath(_rounded(_v, _vRound), Paint()..color = VxColors.text);
-    canvas.drawPath(_rounded(_triangle, _triangleRound), Paint()..color = VxColors.accent);
-    canvas.restore();
-
-    // « Vixeo »: its ink starts 20 after the mark (117 wide), on a baseline at 67.1 of the 80.
-    final fontSize = VxLogo._fontSize * scale;
-    final word = TextPainter(
-      text: TextSpan(
-        text: 'Vixeo',
-        // The logo's own size, not made smaller like the texts (VxText.scale).
-        style: VxText.title(
-          fontSize,
-          weight: FontWeight.w800,
-          color: VxColors.text,
-        ).copyWith(fontSize: fontSize, height: 1),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    final baseline = word.computeDistanceToActualBaseline(TextBaseline.alphabetic);
-    // Sora's V starts 0.02 em after its pen position.
-    word.paint(canvas, Offset(137 * scale - 0.02 * fontSize, 67.1 * scale - baseline));
-    word.dispose();
+    final band = _gradient(LogoShapes.band);
+    canvas
+      ..save()
+      ..scale(scale)
+      // The band, then the left arm over it (its own gradient: the fold shows), then the play button.
+      ..drawPath(LogoShapes.mark, band)
+      ..save()
+      ..clipPath(LogoShapes.armClip)
+      ..drawPath(LogoShapes.mark, _gradient(LogoShapes.arm))
+      ..restore()
+      ..drawPath(LogoShapes.play, band)
+      ..drawPath(LogoShapes.word, Paint()..color = LogoShapes.wordColor)
+      ..restore();
   }
 
   @override

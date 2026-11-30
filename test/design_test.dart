@@ -7,6 +7,7 @@ import 'package:vixeo/core/design.dart';
 import 'package:vixeo/core/device/layout.dart';
 import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/core/widgets/common.dart';
+import 'package:vixeo/core/widgets/logo_shapes.dart';
 import 'package:vixeo/core/widgets/page_header.dart';
 import 'package:vixeo/features/account/devices_screen.dart';
 import 'package:vixeo/features/auth/models.dart';
@@ -251,13 +252,14 @@ void main() {
     expect(buildVixeoTheme().textTheme.bodyMedium?.fontSize, closeTo(12.6, 0.001));
   });
 
-  testWidgets('the logo is drawn at the size of its word and read « Vixeo »', (tester) async {
+  testWidgets('the logo keeps the height of the former one and is read « Vixeo »', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: Center(child: VxLogo(size: 40))));
     expect(find.bySemanticsLabel('Vixeo'), findsOneWidget);
     final size = tester.getSize(find.descendant(of: find.byType(VxLogo), matching: find.byType(CustomPaint)));
-    // brand/vixeo-logo.svg is 360 × 80, its word set at 76.1.
-    expect(size.width, closeTo(360 * 40 / 76.1, 0.01));
+    // brand/vixeo-logo.svg is about 334 × 80 (LogoShapes); a size of 76.1 draws it 80 high.
     expect(size.height, closeTo(80 * 40 / 76.1, 0.01));
+    expect(size.width, closeTo(LogoShapes.width * 40 / 76.1, 0.01));
+    expect(LogoShapes.width / LogoShapes.height, closeTo(4.18, 0.05));
   });
 
   test('network images are decoded at the size they are shown, not the file\'s', () {
