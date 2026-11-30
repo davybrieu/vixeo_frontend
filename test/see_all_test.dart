@@ -132,6 +132,9 @@ void main() {
 
     final seeAll = _pressable('Voir tout : Vous pourriez aussi aimer');
     await tester.scrollUntilVisible(seeAll, 200, scrollable: _pageScroll);
+    // Wholly on the screen (scrolling stops as soon as it shows).
+    await tester.ensureVisible(seeAll);
+    await tester.pumpAndSettle();
     await tester.tap(seeAll);
     await tester.pumpAndSettle();
 
@@ -163,6 +166,9 @@ void main() {
 
     final seeAll = _pressable('Voir tout : Distribution');
     await tester.scrollUntilVisible(seeAll, 200, scrollable: _pageScroll);
+    // Wholly on the screen (scrolling stops as soon as it shows).
+    await tester.ensureVisible(seeAll);
+    await tester.pumpAndSettle();
     await tester.tap(seeAll);
     await tester.pumpAndSettle();
 
@@ -200,6 +206,9 @@ void main() {
 
     final seeAll = _pressable('Voir tout : Équipe technique');
     await tester.scrollUntilVisible(seeAll, 200, scrollable: _pageScroll);
+    // Wholly on the screen (scrolling stops as soon as it shows).
+    await tester.ensureVisible(seeAll);
+    await tester.pumpAndSettle();
     await tester.tap(seeAll);
     await tester.pumpAndSettle();
 
@@ -246,6 +255,9 @@ void main() {
     await _pump(tester, '/person/287', overrides: overrides);
     final seeAll = _pressable('Voir tout : Séries');
     await tester.scrollUntilVisible(seeAll, 200, scrollable: _pageScroll);
+    // Wholly on the screen (scrolling stops as soon as it shows).
+    await tester.ensureVisible(seeAll);
+    await tester.pumpAndSettle();
     await tester.tap(seeAll);
     await tester.pumpAndSettle();
     expect(find.text('Séries'), findsOneWidget);
