@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -9,18 +10,20 @@ import '../../core/api/api_exception.dart';
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
-import '../../core/widgets/card.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/focusable.dart';
+import '../../core/widgets/menu.dart';
+import '../../core/widgets/page_header.dart';
 import '../account/info_page.dart';
 import '../auth/models.dart';
 import '../auth/session.dart';
 import '../notifications/inbox.dart' show followRequestsProvider;
 import '../social/social_links.dart';
+import '../social/profile_view.dart' show ProfileColumn;
 import '../social/social_repository.dart' show socialProfileProvider;
 import 'avatars.dart';
 import 'covers.dart';
+import 'profile_image_pickers.dart';
 import 'profile_photo.dart';
 import 'profiles_screen.dart';
 import 'settings_rows.dart';
@@ -77,6 +80,11 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
   bool _ready = false;
   bool _saving = false;
   ApiException? _error;
+
+  /// What the menus of the avatar and the cover are placed next to.
+  final _avatarKey = GlobalKey();
+  final _coverKey = GlobalKey();
+  final _random = math.Random();
 
   @override
   void dispose() {
@@ -239,17 +247,112 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
     }
   }
 
+  /// A press on the avatar: the person's own photo, an avatar of the list (on its page), or no
+  /// photo any more. Only the list (sign-up, TV): straight to it.
+  Future<void> _editAvatar(Profile profile) async {
+    final hasPhoto = _hasPhoto(profile);
+    Future<void> fromList() async {
+      final id = await pickAvatar(context, selected: hasPhoto ? null : _avatar);
+      if (id == null || !mounted) return;
+      // An avatar chosen replaces the photo (« pour laisser le choix »).
+      setState(() {
+        _avatar = id;
+        _newPhoto = null;
+        _removePhoto = true;
+      });
+    }
+
+    final canImport = profile.id != 0 && canChooseProfilePhoto;
+    if (!canImport && !hasPhoto) return fromList();
+    final anchor = _avatarKey.currentContext ?? context;
+    await showVxMenu(
+      anchor,
+      label: 'Photo de profil',
+      items: [
+        if (canImport)
+          vxMenuItem(
+            Icons.photo_library_outlined,
+            hasPhoto ? 'Choisir une autre photo' : 'Choisir ma propre photo',
+            _choosePhoto,
+          ),
+        vxMenuItem(Icons.grid_view_rounded, 'Choisir dans la liste', fromList),
+        if (hasPhoto)
+          vxMenuItem(
+            Icons.hide_image_outlined,
+            'Retirer la photo',
+            () => setState(() {
+              _newPhoto = null;
+              _removePhoto = true;
+            }),
+            danger: true,
+          ),
+      ],
+    );
+  }
+
+  /// A press on the cover: the person's own image, a cover of the list (on its page), or no image
+  /// any more. Only the list (sign-up, TV): straight to it.
+  Future<void> _editCover(Profile profile) async {
+    final hasImage = _hasCoverImage(profile);
+    Future<void> fromList() async {
+      final id = await pickCover(context, selected: hasImage ? null : _cover);
+      if (id == null || !mounted) return;
+      // A cover chosen replaces the image.
+      setState(() {
+        _cover = id;
+        _newCover = null;
+        _removeCover = true;
+      });
+    }
+
+    final canImport = profile.id != 0 && canChooseProfilePhoto;
+    if (!canImport && !hasImage) return fromList();
+    final anchor = _coverKey.currentContext ?? context;
+    await showVxMenu(
+      anchor,
+      label: 'Couverture',
+      items: [
+        if (canImport)
+          vxMenuItem(
+            Icons.photo_library_outlined,
+            hasImage ? 'Choisir une autre image' : 'Choisir ma propre image',
+            _chooseCover,
+          ),
+        vxMenuItem(Icons.grid_view_rounded, 'Choisir dans la liste', fromList),
+        if (hasImage)
+          vxMenuItem(
+            Icons.hide_image_outlined,
+            'Retirer l’image',
+            () => setState(() {
+              _newCover = null;
+              _removeCover = true;
+            }),
+            danger: true,
+          ),
+      ],
+    );
+  }
+
+  /// Sign-up: an avatar and a cover drawn from the lists until the person chooses (the API asks for
+  /// both), like an account the API creates.
+  void _drawDefaults(List<AvatarLicense>? avatars, List<CoverStyle>? covers) {
+    if (_avatar == null && avatars != null) {
+      final all = [for (final license in avatars) ...license.avatars];
+      if (all.isNotEmpty) _avatar = all[_random.nextInt(all.length)].id;
+    }
+    if (_cover == null && covers != null) {
+      final all = [for (final style in covers) ...style.covers];
+      if (all.isNotEmpty) _cover = all[_random.nextInt(all.length)].id;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final s = uiScale(context);
     final layout = Layout.of(context);
     final isNewRegistration = widget.onboarding && widget.registrationTicket != null;
     final profiles = isNewRegistration ? const AsyncData<List<Profile>>([]) : ref.watch(profilesProvider);
-    final catalog = ref.watch(avatarCatalogProvider);
-    final covers = ref.watch(coverCatalogProvider);
     final existingProfile = _profile(profiles.value);
     final profile = existingProfile ?? (isNewRegistration ? const Profile(id: 0, name: '') : null);
-    final gap = layout.sectionGap;
 
     // Load an existing profile, or initialise an empty registration form without creating a user.
     if (!_ready) {
@@ -268,7 +371,10 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
         _ready = true;
       }
     }
-    final title = widget.onboarding ? 'Complétez votre profil' : 'Modifier mon profil';
+    if (isNewRegistration) {
+      _drawDefaults(ref.watch(avatarCatalogProvider).value, ref.watch(coverCatalogProvider).value);
+    }
+    final title = widget.onboarding ? 'Complétez votre profil' : 'Modifier le profil';
     if (profile == null) {
       return InfoPage(
         title: title,
@@ -285,472 +391,377 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
     final name = _name.text.trim();
     final username = _username.text.trim();
     final error = _error;
+    final canSave = name.isNotEmpty && (!widget.onboarding || username.isNotEmpty);
+    final canPop = GoRouter.maybeOf(context)?.canPop() ?? Navigator.of(context).canPop();
+    final fieldGap = layout.space(VxSpace.l);
+    final fieldStyle = VxText.body(layout.size(16, tv: 26));
 
-    return InfoPage(
-      title: title,
-      fallback: '/profile',
-      children: [
-        VxCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // The cover as it will look at the top of the profile page.
-              AspectRatio(
-                aspectRatio: coverAspectRatio,
-                child: _newCover != null
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(VxRadius.button * s),
-                        child: Image.memory(_newCover!, fit: BoxFit.cover, gaplessPlayback: true),
-                      )
-                    : ProfileCover(
-                        coverId: _cover,
-                        imageUrl: _removeCover ? null : profile.coverUrl,
-                        borderRadius: VxRadius.button * s,
-                      ),
-              ),
-              SizedBox(height: 16 * s),
-              Row(
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            VxPageHeader(
+              title: title,
+              back: true,
+              onBack: canPop ? null : () => context.go('/profile'),
+              actions: [
+                _SaveAction(
+                  label: widget.onboarding ? 'Continuer' : 'Enregistrer',
+                  saving: _saving,
+                  onPressed: canSave ? () => _save(profile) : null,
+                ),
+              ],
+            ),
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.only(
+                  top: layout.isPhone ? 0 : layout.space(VxSpace.xs),
+                  bottom: pageBottomPadding(context),
+                ),
                 children: [
-                  AvatarTile(
-                    avatarId: _avatar,
-                    photo: _newPhoto,
-                    photoUrl: _removePhoto ? null : profile.photoUrl,
-                    initial: name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-                    size: 64 * s,
-                    radius: 32 * s,
+                  // The cover and the avatar as they will look at the top of the profile page.
+                  _EditableTop(
+                    coverKey: _coverKey,
+                    avatarKey: _avatarKey,
+                    cover: _newCover != null
+                        ? Image.memory(_newCover!, fit: BoxFit.cover, gaplessPlayback: true)
+                        : ProfileCover(coverId: _cover, imageUrl: _removeCover ? null : profile.coverUrl),
+                    avatar: (size) => AvatarTile(
+                      avatarId: _avatar,
+                      photo: _newPhoto,
+                      photoUrl: _removePhoto ? null : profile.photoUrl,
+                      initial: name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                      size: size,
+                      radius: size / 2,
+                    ),
+                    // TV: the focus starts on the avatar (a text field would open the keyboard).
+                    autofocus: layout.isLarge,
+                    onCover: _saving ? null : () => _editCover(profile),
+                    onAvatar: _saving ? null : () => _editAvatar(profile),
                   ),
-                  SizedBox(width: 16 * s),
-                  Expanded(
+                  SizedBox(height: layout.sectionGap),
+                  ProfileColumn(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          name.isEmpty ? 'Mon profil' : name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: VxText.title(18 * s),
-                        ),
-                        if (username.isNotEmpty)
-                          Text(
-                            '@$username',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: VxText.body(13 * s, color: VxColors.textSecondary),
+                        for (final message in [error?.field('photo'), error?.field('cover')])
+                          if (message != null)
+                            Padding(
+                              padding: EdgeInsets.only(bottom: fieldGap),
+                              child: Text(message, style: VxText.body(layout.captionSize, color: VxColors.error)),
+                            ),
+                        _Field(
+                          label: 'Nom affiché',
+                          child: TextField(
+                            controller: _name,
+                            maxLength: 50,
+                            textCapitalization: TextCapitalization.words,
+                            textInputAction: TextInputAction.next,
+                            // The avatar's initial follows the name.
+                            onChanged: (_) => setState(() {}),
+                            style: fieldStyle,
+                            decoration: _fieldDecoration(context, hint: 'Votre nom', error: error?.field('name')),
                           ),
+                        ),
+                        SizedBox(height: fieldGap),
+                        _Field(
+                          label: 'Identifiant',
+                          child: TextField(
+                            controller: _username,
+                            maxLength: 30,
+                            autocorrect: false,
+                            enableSuggestions: false,
+                            textInputAction: TextInputAction.next,
+                            onChanged: (_) => setState(() {}),
+                            style: fieldStyle,
+                            decoration: _fieldDecoration(
+                              context,
+                              hint: 'pseudo',
+                              prefix: '@',
+                              error: error?.field('username'),
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: fieldGap),
+                        _Field(
+                          label: 'Bio',
+                          child: TextField(
+                            controller: _bio,
+                            maxLength: bioMaxLength,
+                            minLines: 2,
+                            maxLines: 5,
+                            style: fieldStyle,
+                            decoration: _fieldDecoration(context, hint: 'Bio', error: error?.field('bio')),
+                          ),
+                        ),
+                        SizedBox(height: fieldGap),
+                        _Field(
+                          label: 'Réseaux sociaux',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final (i, MapEntry(key: network, value: field)) in _links.entries.indexed) ...[
+                                if (i > 0) SizedBox(height: layout.size(10, tv: 16)),
+                                TextField(
+                                  controller: field,
+                                  keyboardType: TextInputType.url,
+                                  autocorrect: false,
+                                  textInputAction: TextInputAction.next,
+                                  style: fieldStyle,
+                                  decoration: _fieldDecoration(
+                                    context,
+                                    hint: network.isWebsite ? 'Site web (https://…)' : network.label,
+                                    icon: network.icon,
+                                    error: error?.field('social_links.${network.key}'),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        // Not on the sign-up: the account doesn't exist yet.
+                        if (profile.id != 0) ...[
+                          SizedBox(height: layout.sectionGap),
+                          SettingsGroup(
+                            title: 'Confidentialité',
+                            footer:
+                                'Seuls les abonnés que vous acceptez voient votre activité, vos listes, vos avis, vos '
+                                'J’aime, vos titres vus, vos abonnés et vos abonnements.',
+                            last: true,
+                            children: [
+                              SettingsSwitchTile(
+                                icon: Icons.lock_rounded,
+                                color: SettingsColors.blue,
+                                title: 'Compte privé',
+                                value: _private,
+                                onChanged: (value) => setState(() => _private = value),
+                              ),
+                            ],
+                          ),
+                        ],
+                        if (error != null && error.fieldErrors.isEmpty) ...[
+                          SizedBox(height: fieldGap),
+                          Text(error.message, style: VxText.body(layout.bodySize, color: VxColors.error)),
+                        ],
                       ],
                     ),
                   ),
                 ],
               ),
-              SizedBox(height: 16 * s),
-              TextField(
-                controller: _name,
-                autofocus: !layout.isLarge,
-                maxLength: 50,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.done,
-                // The preview follows the name.
-                onChanged: (_) => setState(() {}),
-                style: VxText.body(16 * s),
-                decoration: InputDecoration(
-                  labelText: 'Nom',
-                  counterText: '',
-                  errorText: error?.field('name'),
-                ),
-              ),
-              SizedBox(height: 12 * s),
-              TextField(
-                controller: _username,
-                maxLength: 30,
-                autocorrect: false,
-                enableSuggestions: false,
-                textInputAction: TextInputAction.done,
-                // The preview follows the pseudo.
-                onChanged: (_) => setState(() {}),
-                style: VxText.body(16 * s),
-                decoration: InputDecoration(
-                  labelText: 'Pseudo',
-                  prefixText: '@',
-                  counterText: '',
-                  errorText: error?.field('username'),
-                ),
-              ),
-              if (_hasPage(profile)) ...[
-                SizedBox(height: 12 * s),
-                TextField(
-                  controller: _bio,
-                  maxLength: bioMaxLength,
-                  minLines: 2,
-                  maxLines: 5,
-                  style: VxText.body(16 * s),
-                  decoration: InputDecoration(
-                    labelText: 'Biographie',
-                    hintText: 'Fan de science-fiction…',
-                    errorText: error?.field('bio'),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        if (_hasPage(profile)) ...[
-          SizedBox(height: gap),
-          VxCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Réseaux sociaux', style: VxText.title(17 * s)),
-                SizedBox(height: 6 * s),
-                Text(
-                  'Le pseudo ou l’adresse de votre page : ils s’affichent sur votre profil, sous la biographie.',
-                  style: VxText.body(14 * s, color: VxColors.textSecondary),
-                ),
-                for (final MapEntry(key: network, value: field) in _links.entries) ...[
-                  SizedBox(height: 12 * s),
-                  TextField(
-                    controller: field,
-                    keyboardType: TextInputType.url,
-                    autocorrect: false,
-                    textInputAction: TextInputAction.next,
-                    style: VxText.body(16 * s),
-                    decoration: InputDecoration(
-                      labelText: network.label,
-                      hintText: network.isWebsite ? 'https://…' : 'pseudo',
-                      prefixIcon: FaIcon(network.icon),
-                      errorText: error?.field('social_links.${network.key}'),
-                    ),
-                  ),
-                ],
-              ],
             ),
-          ),
-          SizedBox(height: gap),
-          SettingsGroup(
-            title: 'Confidentialité',
-            footer:
-                'Seuls les abonnés que vous acceptez voient votre activité, vos listes, vos avis, vos J’aime, vos '
-                'titres vus, vos abonnés et vos abonnements.',
-            last: true,
-            children: [
-              SettingsSwitchTile(
-                icon: Icons.lock_rounded,
-                color: SettingsColors.blue,
-                title: 'Compte privé',
-                value: _private,
-                onChanged: (value) => setState(() => _private = value),
-              ),
-            ],
-          ),
-        ],
-        if (profile.id != 0 && (canChooseProfilePhoto || _hasPhoto(profile))) ...[
-          SizedBox(height: gap),
-          _PhotoCard(
-            hasPhoto: _hasPhoto(profile),
-            error: error?.field('photo'),
-            onChoose: canChooseProfilePhoto && !_saving ? _choosePhoto : null,
-            onRemove: _saving
-                ? null
-                : () => setState(() {
-                    _newPhoto = null;
-                    _removePhoto = true;
-                  }),
-          ),
-        ],
-        SizedBox(height: gap),
-        VxCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Choisir un avatar', style: VxText.title(17 * s)),
-              SizedBox(height: 12 * s),
-              AsyncView(
-                value: catalog,
-                onRetry: () => ref.invalidate(avatarCatalogProvider),
-                data: (licenses) => _AvatarGrid(
-                  licenses: licenses,
-                  // With a photo, no avatar is shown: none is marked.
-                  selected: _hasPhoto(profile) ? null : _avatar,
-                  // TV: the focus starts on the chosen avatar (a text field would open the keyboard).
-                  autofocus: layout.isLarge,
-                  // An avatar chosen replaces the photo (« pour laisser le choix »).
-                  onPick: (id) => setState(() {
-                    _avatar = id;
-                    _newPhoto = null;
-                    _removePhoto = true;
-                  }),
-                ),
-              ),
-            ],
-          ),
+          ],
         ),
-        SizedBox(height: gap),
-        _CoverCard(
-          covers: covers,
-          // With an image, no cover of the catalog is shown: none is marked.
-          selected: _hasCoverImage(profile) ? null : _cover,
-          hasImage: _hasCoverImage(profile),
-          error: error?.field('cover'),
-          onRetry: () => ref.invalidate(coverCatalogProvider),
-          onChoose: profile.id != 0 && canChooseProfilePhoto && !_saving ? _chooseCover : null,
-          onRemove: _saving
-              ? null
-              : () => setState(() {
-                  _newCover = null;
-                  _removeCover = true;
-                }),
-          // A cover chosen replaces the image.
-          onPick: (id) => setState(() {
-            _cover = id;
-            _newCover = null;
-            _removeCover = true;
-          }),
+      ),
+    );
+  }
+}
+
+/// A filled field without a border (like the video of the developer, 30/11/2026), green when it has
+/// the focus, red with an error under it; [prefix]: « @ »; [icon]: the network's.
+InputDecoration _fieldDecoration(BuildContext context, {String? hint, String? prefix, FaIconData? icon, String? error}) {
+  final layout = Layout.of(context);
+  final radius = BorderRadius.circular(layout.size(VxRadius.button, tv: VxRadius.buttonTv));
+  OutlineInputBorder border([Color? color]) => OutlineInputBorder(
+    borderRadius: radius,
+    borderSide: color == null ? BorderSide.none : BorderSide(color: color, width: layout.size(1.5, tv: 2.5)),
+  );
+  final horizontal = layout.size(16, tv: 24);
+  return InputDecoration(
+    filled: true,
+    fillColor: VxColors.field,
+    hintText: hint,
+    hintStyle: VxText.body(layout.size(16, tv: 26), color: VxColors.textMuted),
+    prefixText: prefix,
+    prefixStyle: VxText.body(layout.size(16, tv: 26)),
+    prefixIcon: icon == null
+        ? null
+        : Padding(
+            padding: EdgeInsets.only(left: horizontal, right: layout.size(12, tv: 18)),
+            child: FaIcon(icon, size: layout.size(18, tv: 28), color: VxColors.textSecondary),
+          ),
+    prefixIconConstraints: const BoxConstraints(),
+    counterText: '',
+    errorText: error,
+    contentPadding: EdgeInsets.symmetric(horizontal: horizontal, vertical: layout.size(14, tv: 22)),
+    border: border(),
+    enabledBorder: border(),
+    disabledBorder: border(),
+    focusedBorder: border(VxColors.accent),
+    errorBorder: border(VxColors.error),
+    focusedErrorBorder: border(VxColors.error),
+  );
+}
+
+/// A field's name in small capitals above it (« NOM AFFICHÉ »), then the field.
+class _Field extends StatelessWidget {
+  const _Field({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: VxText.body(layout.size(13, tv: 20), weight: FontWeight.w500, color: VxColors.textSecondary),
         ),
-        SizedBox(height: gap),
-        if (error != null && error.fieldErrors.isEmpty) ...[
-          SizedBox(height: 16 * s),
-          Text(error.message, style: VxText.body(14 * s, color: VxColors.error)),
-        ],
-        SizedBox(height: gap),
-        VxButton(
-          label: widget.onboarding ? 'Créer mon compte et continuer' : 'Enregistrer les modifications',
-          expand: true,
-          loading: _saving,
-          onPressed: name.isEmpty || (widget.onboarding && (username.trim().isEmpty || _avatar == null || _cover == null))
-              ? null
-              : () => _save(profile),
-        ),
+        SizedBox(height: layout.size(8, tv: 12)),
+        child,
       ],
     );
   }
 }
 
-/// « Photo de profil »: import one (framed on « Cadrer la photo »), change it or remove it; the
-/// avatar is shown again without it. TV: no import (no files to browse), only « Retirer la photo ».
-class _PhotoCard extends StatelessWidget {
-  const _PhotoCard({required this.hasPhoto, required this.onChoose, required this.onRemove, this.error});
+/// « Enregistrer » at the top right (green; grey while the form can't be sent; a circle while it is).
+class _SaveAction extends StatelessWidget {
+  const _SaveAction({required this.label, required this.saving, required this.onPressed});
 
-  final bool hasPhoto;
-  final VoidCallback? onChoose;
-  final VoidCallback? onRemove;
-  final String? error;
+  final String label;
+  final bool saving;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final s = uiScale(context);
-    final error = this.error;
-    return VxCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Photo de profil', style: VxText.title(17 * s)),
-          SizedBox(height: 6 * s),
-          Text(
-            hasPhoto
-                ? 'Votre photo est affichée à la place de l’avatar. Choisir un avatar la retire.'
-                : 'Votre propre photo, à la place de l’avatar.',
-            style: VxText.body(14 * s, color: VxColors.textSecondary),
-          ),
-          if (error != null) ...[
-            SizedBox(height: 8 * s),
-            Text(error, style: VxText.body(14 * s, color: VxColors.error)),
-          ],
-          SizedBox(height: 14 * s),
-          if (canChooseProfilePhoto)
-            VxButton(
-              label: hasPhoto ? 'Changer la photo' : 'Importer une photo',
-              icon: Icons.add_photo_alternate_outlined,
-              kind: VxButtonKind.secondary,
-              expand: true,
-              onPressed: onChoose,
-            ),
-          if (hasPhoto) ...[
-            if (canChooseProfilePhoto) SizedBox(height: 10 * s),
-            VxButton(
-              label: 'Retirer la photo',
-              icon: Icons.hide_image_outlined,
-              kind: VxButtonKind.secondary,
-              expand: true,
-              onPressed: onRemove,
-            ),
-          ],
-        ],
+    final layout = Layout.of(context);
+    final enabled = onPressed != null && !saving;
+    return VxFocusable(
+      borderRadius: layout.size(10, tv: 16),
+      semanticLabel: label,
+      onPressed: enabled ? onPressed : null,
+      child: Container(
+        height: VxBackButton.sizeOf(layout),
+        alignment: Alignment.center,
+        padding: EdgeInsets.symmetric(horizontal: layout.size(8, tv: 14)),
+        child: saving
+            ? SizedBox.square(
+                dimension: layout.size(20, tv: 32),
+                child: const CircularProgressIndicator(strokeWidth: 2.5),
+              )
+            : Text(
+                label,
+                style: VxText.body(
+                  layout.size(16, tv: 26),
+                  weight: FontWeight.w700,
+                  color: enabled ? VxColors.accent : VxColors.textMuted,
+                ),
+              ),
       ),
     );
   }
 }
 
-/// « Couverture »: the banner at the top of the profile page. Import an image (framed on « Cadrer la
-/// couverture »), change it or remove it, or choose a cover of the catalog by style; choosing one
-/// removes the image. TV: no import (no files to browse).
-class _CoverCard extends StatelessWidget {
-  const _CoverCard({
-    required this.covers,
-    required this.selected,
-    required this.hasImage,
-    required this.onPick,
-    required this.onRetry,
-    this.onChoose,
-    this.onRemove,
-    this.error,
+/// The top of the page, like the top of the profile page: the cover (across the screen on a phone,
+/// in the column with rounded corners elsewhere) with a camera in its middle, and the avatar half
+/// over its bottom with a camera over it. A press on either offers to change it ([onCover],
+/// [onAvatar]); [coverKey] and [avatarKey] place the menu next to what was pressed.
+class _EditableTop extends StatelessWidget {
+  const _EditableTop({
+    required this.coverKey,
+    required this.avatarKey,
+    required this.cover,
+    required this.avatar,
+    required this.onCover,
+    required this.onAvatar,
+    this.autofocus = false,
   });
 
-  final AsyncValue<List<CoverStyle>> covers;
-  final String? selected;
-  final bool hasImage;
-  final ValueChanged<String> onPick;
-  final VoidCallback onRetry;
-  final VoidCallback? onChoose;
-  final VoidCallback? onRemove;
-  final String? error;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = uiScale(context);
-    final layout = Layout.of(context);
-    final error = this.error;
-    final width = layout.isLarge ? layout.tv(270) : 132.0;
-    final gap = 12 * s;
-    return VxCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Couverture', style: VxText.title(17 * s)),
-          SizedBox(height: 6 * s),
-          Text(
-            hasImage
-                ? 'Votre image est affichée en haut de votre page. Choisir une couverture la retire.'
-                : 'En haut de votre page : une couverture ci-dessous, ou votre propre image.',
-            style: VxText.body(14 * s, color: VxColors.textSecondary),
-          ),
-          if (error != null) ...[
-            SizedBox(height: 8 * s),
-            Text(error, style: VxText.body(14 * s, color: VxColors.error)),
-          ],
-          if (canChooseProfilePhoto) ...[
-            SizedBox(height: 14 * s),
-            VxButton(
-              label: hasImage ? 'Changer l’image' : 'Importer une image',
-              icon: Icons.add_photo_alternate_outlined,
-              kind: VxButtonKind.secondary,
-              expand: true,
-              onPressed: onChoose,
-            ),
-          ],
-          if (hasImage) ...[
-            SizedBox(height: 10 * s),
-            VxButton(
-              label: 'Retirer l’image',
-              icon: Icons.hide_image_outlined,
-              kind: VxButtonKind.secondary,
-              expand: true,
-              onPressed: onRemove,
-            ),
-          ],
-          SizedBox(height: 18 * s),
-          AsyncView(
-            value: covers,
-            onRetry: onRetry,
-            data: (styles) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final (i, style) in styles.indexed) ...[
-                  if (i > 0) SizedBox(height: 18 * s),
-                  Text(style.name, style: VxText.body(13 * s, color: VxColors.textMuted, weight: FontWeight.w600)),
-                  SizedBox(height: 10 * s),
-                  FocusTraversalGroup(
-                    policy: vxTraversalPolicy,
-                    child: Wrap(
-                      spacing: gap,
-                      runSpacing: gap,
-                      children: [
-                        for (final cover in style.covers)
-                          VxFocusable(
-                            borderRadius: VxRadius.button * s,
-                            focusScale: 1.05,
-                            semanticLabel: 'Couverture ${cover.name}${cover.id == selected ? ', choisie' : ''}',
-                            onPressed: () => onPick(cover.id),
-                            child: Container(
-                              padding: EdgeInsets.all(3 * s),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(VxRadius.button * s + 3 * s),
-                                border: Border.all(
-                                  color: cover.id == selected ? VxColors.accent : Colors.transparent,
-                                  width: 3 * s,
-                                ),
-                              ),
-                              child: SizedBox(
-                                width: width,
-                                height: width / coverAspectRatio,
-                                child: ProfileCover(coverId: cover.id, borderRadius: VxRadius.button * s - 2),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The avatars of the catalog by license, round; the chosen one has a green ring.
-class _AvatarGrid extends StatelessWidget {
-  const _AvatarGrid({required this.licenses, required this.selected, required this.onPick, this.autofocus = false});
-
-  final List<AvatarLicense> licenses;
-  final String? selected;
-  final ValueChanged<String> onPick;
+  final GlobalKey coverKey;
+  final GlobalKey avatarKey;
+  final Widget cover;
+  final Widget Function(double size) avatar;
+  final VoidCallback? onCover;
+  final VoidCallback? onAvatar;
   final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    final s = uiScale(context);
-    final size = layout.isLarge ? layout.tv(110) : 60.0;
-    final gap = 12 * s;
-    final hasSelected = licenses.any((l) => l.avatars.any((a) => a.id == selected));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final (i, license) in licenses.indexed) ...[
-          if (i > 0) SizedBox(height: 18 * s),
-          Text(license.name, style: VxText.body(13 * s, color: VxColors.textMuted, weight: FontWeight.w600)),
-          SizedBox(height: 10 * s),
-          FocusTraversalGroup(
-            policy: vxTraversalPolicy,
-            child: Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: [
-                for (final (j, avatar) in license.avatars.indexed)
-                  VxFocusable(
-                    autofocus: autofocus && (hasSelected ? avatar.id == selected : i == 0 && j == 0),
-                    borderRadius: size,
-                    focusScale: 1.08,
-                    semanticLabel: '${avatar.name}${avatar.id == selected ? ', choisi' : ''}',
-                    onPressed: () => onPick(avatar.id),
-                    child: Container(
-                      padding: EdgeInsets.all(3 * s),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: avatar.id == selected ? VxColors.accent : Colors.transparent,
-                          width: 3 * s,
+    final size = layout.size(96, tv: 170);
+    final ring = layout.size(4, tv: 6);
+    final veil = Colors.black.withValues(alpha: 0.35);
+    final camera = Colors.white.withValues(alpha: 0.9);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final phone = layout.isPhone;
+        final gutter = layout.gutter;
+        // The column of the profile page (ProfileColumn): the page's margins, 900 wide at most.
+        final column = math.min(constraints.maxWidth - 2 * gutter, layout.size(900, tv: 1500));
+        final width = phone ? constraints.maxWidth : column;
+        final height = math.min(width / coverAspectRatio * 2, layout.size(400, tv: 680));
+        final radius = phone ? 0.0 : layout.size(VxRadius.card, tv: VxRadius.cardTv);
+        return SizedBox(
+          height: height + size / 2 + ring,
+          child: Stack(
+            children: [
+              Positioned(
+                left: phone ? 0 : gutter,
+                top: 0,
+                width: width,
+                height: height,
+                child: VxFocusable(
+                  borderRadius: radius,
+                  focusScale: 1,
+                  semanticLabel: 'Changer la couverture',
+                  onPressed: onCover,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(radius),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        cover,
+                        ColoredBox(color: veil),
+                        Center(
+                          child: Icon(
+                            Icons.add_a_photo_outlined,
+                            key: coverKey,
+                            size: layout.size(30, tv: 48),
+                            color: camera,
+                          ),
                         ),
-                      ),
-                      child: AvatarTile(avatarId: avatar.id, initial: '?', size: size, radius: size / 2),
+                      ],
                     ),
                   ),
-              ],
-            ),
+                ),
+              ),
+              // Half over the bottom of the cover, in a ring of the page's color.
+              Positioned(
+                left: gutter - ring,
+                top: height - size / 2 - ring,
+                child: Container(
+                  key: avatarKey,
+                  padding: EdgeInsets.all(ring),
+                  decoration: const BoxDecoration(color: VxColors.background, shape: BoxShape.circle),
+                  child: VxFocusable(
+                    autofocus: autofocus,
+                    borderRadius: size / 2,
+                    semanticLabel: 'Changer la photo de profil',
+                    onPressed: onAvatar,
+                    child: SizedBox.square(
+                      dimension: size,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          avatar(size),
+                          DecoratedBox(decoration: BoxDecoration(color: veil, shape: BoxShape.circle)),
+                          Center(
+                            child: Icon(Icons.photo_camera_outlined, size: size * 0.3, color: camera),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ],
+        );
+      },
     );
   }
 }

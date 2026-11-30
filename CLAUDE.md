@@ -1010,12 +1010,31 @@ lib/
 - **Avatars** : galerie `GET /avatars` regroupée par licence (`features/profiles/avatars.dart`,
   pixel art dessiné par `PixelAvatarPainter`, ou `image_url`) ; `ProfileAvatar` partout où le
   profil apparaît. Uniquement des avatars originaux, ou de licences dont on a les droits. L'avatar
-  se choisit à l'inscription (`/sign-up/profile`) puis dans « Modifier mon profil » (« ⋮ » de la
-  page « Profil ») : **plus de page ni de tuile « Avatar » dans les paramètres** (demande du
-  développeur). L'initiale reste affichée pour un ancien profil sans avatar.
+  se choisit à l'inscription (`/sign-up/profile`) puis dans « Modifier le profil » (« ⋮ » de la
+  page « Profil », voir ci-dessous) : **plus de page ni de tuile « Avatar » dans les paramètres**
+  (demande du développeur). L'initiale reste affichée pour un ancien profil sans avatar.
+  **« Modifier le profil »** (`ProfileEditorScreen`, `/profiles/edit/:id`, et l'inscription
+  `/sign-up/profile` « Complétez votre profil » ; demande du développeur, 30/11/2026, d'après la vidéo
+  d'une autre appli, **sans « Mes personnages » ni « Sections du profil »**) : `VxPageHeader` avec
+  **« Enregistrer »** en vert à droite (`_SaveAction`, « Continuer » à l'inscription ; gris tant que le
+  nom manque, cercle pendant l'envoi ; plus de grand bouton en bas) ; en haut **la couverture et
+  l'avatar comme sur la page du profil** (`_EditableTop` : couverture sur toute la largeur du
+  téléphone, avatar à moitié dessus ; un voile et un appareil photo sur chacun) ; **un appui sur
+  l'avatar ou la couverture propose le choix** (`showVxMenu`, placé à côté) : « Choisir ma propre
+  photo » / « Choisir ma propre image » (fichier puis cadrage), **« Choisir dans la liste »** (une
+  page : `AvatarPickerScreen` / `CoverPickerScreen`, `profile_image_pickers.dart`, poussées par
+  `pickAvatar` / `pickCover` comme la page de cadrage, par licence ou par style, le choix actuel
+  entouré de vert et focalisé, un appui choisit et revient) et « Retirer la photo » / « Retirer
+  l’image » quand il y en a une ; sans import possible (inscription, TV) et sans image : la liste
+  tout de suite. Puis les champs sous leur nom en petites capitales (`_Field`, champs pleins sans
+  bordure, vert au focus, `_fieldDecoration`) : « NOM AFFICHÉ », « IDENTIFIANT » (« @ »), « BIO »,
+  « RÉSEAUX SOCIAUX » (un champ par réseau avec son icône), puis « Confidentialité » (« Compte
+  privé », pas à l'inscription). À l'inscription, un avatar et une couverture sont tirés au hasard
+  dans les listes tant qu'on n'en a pas choisi (l'API demande les deux). Test :
+  `test/profile_editor_test.dart`.
   **Photo de profil** (demande du développeur, 23/11/2026 : « pour laisser le choix » ; API :
-  `vixeo_backend/docs/social.md`) : carte « Photo de profil » de « Modifier mon profil »
-  (« Importer une photo », « Changer la photo », « Retirer la photo » ; pas d'import sur TV,
+  `vixeo_backend/docs/social.md`) : un appui sur l'avatar de « Modifier le profil » (« Choisir ma
+  propre photo », « Choisir une autre photo », « Retirer la photo » ; pas d'import sur TV,
   `canChooseProfilePhoto`) ; la photo choisie (`FilePicker`, image) s'ouvre sur **« Cadrer la
   photo »** (`PhotoFramingScreen`, `profiles/profile_photo.dart` : carré avec un rond-guide,
   déplacer au doigt ou à la souris, zoomer en pinçant, à la molette ou avec « Zoomer » /
@@ -1033,10 +1052,10 @@ lib/
   `CoverPainter` : `linear`, `glow`, `stripes`, `dots`, `waves`, `grid`, `film`, `spotlight`,
   `curtain`, `stars` ; motif inconnu : dégradé de ses couleurs ; sans couverture : « Aurore »,
   `CoverDef.fallback`), ou **son image** (`cover_url`, `ProfileCover(imageUrl:)` : la couverture du
-  catalogue dessous pendant le chargement). **Le profil initial reçoit une couverture au hasard à l'inscription.** Carte
-  « Couverture » de « Modifier mon profil » (`_CoverCard`) : « Importer une image » /
-  « Changer l'image » / « Retirer l'image » (pas d'import sur TV), puis les couvertures par style
-  (vignettes 3:1, coche verte) ; **choisir une couverture retire l'image** ; l'image choisie s'ouvre
+  catalogue dessous pendant le chargement). **Le profil initial reçoit une couverture au hasard à l'inscription.** Un
+  appui sur la couverture de « Modifier le profil » : « Choisir ma propre image » / « Choisir une
+  autre image » / « Retirer l’image » (pas d'import sur TV) ou « Choisir dans la liste » (les
+  couvertures par style, vignettes 3:1, anneau vert) ; **choisir une couverture retire l'image** ; l'image choisie s'ouvre
   sur **« Cadrer la couverture »** (`PhotoFramingScreen(shape: FramingShape.cover)`, la même page que
   la photo : cadre 3:1, PNG 1 500 × 500), envoyée à l'enregistrement (`uploadProfileCover`,
   `POST /profiles/{id}/cover` ; retrait : `DELETE`). `cover` / `coverUrl` dans `Profile` et
