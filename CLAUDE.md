@@ -232,10 +232,9 @@ lib/
   et résolu automatiquement par l'API depuis l'utilisateur authentifié. Il n'existe plus de page
   « Qui regarde ? », de sélection, d'ajout, de changement ou de suppression de profil, de PIN,
   de profil enfant, de contrôle parental ni de restriction d'âge. L'ancien en-tête
-  `X-Profile-Id` n'est plus envoyé ni interprété. Le backend conserve un seul profil par compte
-  (migration : conservation du plus ancien, suppression des doublons et de leurs données), impose
-  une contrainte unique sur `profiles.user_id`, retire les colonnes de restriction et expose
-  uniquement GET/POST /profiles et GET/PATCH /profiles/{id}. POST ne sert qu'à créer le profil
+  `X-Profile-Id` n'est plus envoyé ni interprété. Le backend garde le profil **dans la ligne du
+  compte** (`users`, depuis le 28/11/2026 ; l'`id` du profil est celui du compte) et expose
+  GET/POST /profiles et GET/PUT/PATCH /profiles/{id}. POST ne sert qu'à créer le profil
   initial d'un compte qui n'en aurait pas encore ; aucun endpoint de suppression ou de PIN.
   L'édition se fait depuis le menu « ⋮ » de la page « Profil » : nom, pseudo, biographie, réseaux,
   confidentialité, avatar, photo et couverture. Les préférences de lecture, la bibliothèque,
@@ -397,7 +396,7 @@ lib/
   `PagedBuilder` / `watchPages`, `PagedFooter` (cercle ou « Réessayer » sous la liste),
   `LoadMoreOnScroll` et `LoadMoreSentinel` pour une liste construite d'un coup ; jamais de bouton
   « Afficher plus ») : « Voir tout » du catalogue, distribution, titres d'une personne, pages d'un
-  membre (« À voir », J'aime, vus, personnes, avis, abonnés, abonnements, listes), mes listes (et
+  membre (« À voir », J'aime, vus, avis, abonnés, abonnements, listes), mes listes (et
   « Ajouter à une liste »), « Mes avis » (l'API filtre le type et trie, `myReviewsProvider`),
   notifications, activité d'un profil, fil, commentaires, messages. Mes « À voir », J'aime et vus
   viennent de la synchro (tous sur l'appareil) : leurs fiches (`/catalog/titles`) sont demandées
@@ -586,8 +585,7 @@ lib/
     la date » : avis, listes, titres vus et aimés sous leur jour (« Aujourd’hui », « Mercredi
     12 mars 2025 »), chacun avec son heure (`ActivityRow`), 20 par page en défilant. **Listes** :
     « À voir » puis les listes (`ProfileListsSection`, « Nouvelle liste »). **Avis** : les 10
-    derniers. **Aimés** : grille des J'aime (`ProfileTitlesSection(grid: true)`) et personnes
-    suivies. **Vus** : « Mon année 2026 » et grille des titres vus (`LibraryState.watched`, un
+    derniers. **Aimés** : grille des J'aime (`ProfileTitlesSection(grid: true)`). **Vus** : « Mon année 2026 » et grille des titres vus (`LibraryState.watched`, un
     membre : `socialWatchedProvider`, `GET /social/profiles/{pseudo}/watched` ; le bouton de l'année
     seulement s'il y a des titres vus). **Un onglet vide** montre l'`EmptyState` du « Fil
     d'actualité » (icône, titre, phrase ; demande du développeur, 23/11/2026). **Plus de « Mes 4
@@ -911,7 +909,7 @@ lib/
   page « Profil ») : **plus de page ni de tuile « Avatar » dans les paramètres** (demande du
   développeur). L'initiale reste affichée pour un ancien profil sans avatar.
   **Photo de profil** (demande du développeur, 23/11/2026 : « pour laisser le choix » ; API :
-  `vixeo_backend/docs/social.md`) : carte « Photo de profil » de « Ajouter / Modifier le profil »
+  `vixeo_backend/docs/social.md`) : carte « Photo de profil » de « Modifier mon profil »
   (« Importer une photo », « Changer la photo », « Retirer la photo » ; pas d'import sur TV,
   `canChooseProfilePhoto`) ; la photo choisie (`FilePicker`, image) s'ouvre sur **« Cadrer la
   photo »** (`PhotoFramingScreen`, `profiles/profile_photo.dart` : carré avec un rond-guide,
@@ -922,7 +920,7 @@ lib/
   photo). Affichage : `AvatarTile(photoUrl:)` (la photo, sinon l'avatar, sinon l'initiale ;
   l'avatar sous la photo pendant son chargement), `photoUrl` dans `Profile`, `SocialProfile` et
   `ChatMember` (`photo_url` de l'API) : **tout `AvatarTile` d'un profil reçoit sa photo**. Tests :
-  `test/profiles_screen_test.dart`, `test/models_test.dart`.
+  `test/profile_screen_test.dart`, `test/models_test.dart`.
   **Couverture** (demande du développeur, 24/11/2026 ; API : `vixeo_backend/docs/social.md`) : la
   bannière 3:1 en haut de la page d'un profil. Une couverture du catalogue (`GET /covers`, par
   style : Dégradés, Lumières, Motifs, Cinéma ; `coverCatalogProvider`, `coverByIdProvider`) n'est
@@ -931,13 +929,13 @@ lib/
   `curtain`, `stars` ; motif inconnu : dégradé de ses couleurs ; sans couverture : « Aurore »,
   `CoverDef.fallback`), ou **son image** (`cover_url`, `ProfileCover(imageUrl:)` : la couverture du
   catalogue dessous pendant le chargement). **Le profil initial reçoit une couverture au hasard à l'inscription.** Carte
-  « Couverture » de « Ajouter / Modifier le profil » (`_CoverCard`) : « Importer une image » /
+  « Couverture » de « Modifier mon profil » (`_CoverCard`) : « Importer une image » /
   « Changer l'image » / « Retirer l'image » (pas d'import sur TV), puis les couvertures par style
   (vignettes 3:1, coche verte) ; **choisir une couverture retire l'image** ; l'image choisie s'ouvre
   sur **« Cadrer la couverture »** (`PhotoFramingScreen(shape: FramingShape.cover)`, la même page que
   la photo : cadre 3:1, PNG 1 500 × 500), envoyée à l'enregistrement (`uploadProfileCover`,
   `POST /profiles/{id}/cover` ; retrait : `DELETE`). `cover` / `coverUrl` dans `Profile` et
-  `SocialProfile`. Tests : `test/covers_test.dart`, `test/profiles_screen_test.dart`.
+  `SocialProfile`. Tests : `test/covers_test.dart`, `test/profile_screen_test.dart`.
 - **Pages de profil** (demande du développeur) : « Profil » (onglet `/profile`, `ProfileScreen`)
   et la page d'un membre (`/member/:username`, `PublicProfileScreen`) sont **la même page** :
   le composant `ProfileView` (`features/social/profile_view.dart`) et ses morceaux
@@ -1066,7 +1064,6 @@ lib/
   bilan de l'année, partage en image, fiche sociale, goûts en commun, premier lancement, signaler /
   bloquer / masquer, note proposée en fin de lecture avec son réglage). **Pas encore vérifié sur un
   appareil** (la CI compile et teste).
-- Notarisation Apple : audit et état des corrections dans `APPLE_NOTARIZATION.md`.
 - Vérifié de bout en bout (ancienne version web) contre l'API Laravel locale avec un faux TMDb.
 - Pas encore vérifié sur un vrai PC Windows : lecture (media_kit), mise à jour par l'installateur,
   notifications (canal temps réel) ; la CI ne fait que compiler (matrice de
