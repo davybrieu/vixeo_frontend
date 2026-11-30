@@ -1,14 +1,19 @@
+import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/countries.dart';
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/links.dart';
+import '../../core/local_store.dart';
 import '../../core/theme.dart';
-import '../../core/widgets/choice.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
-import '../search/filter_bar.dart' show FilterChipButton;
+import '../../core/widgets/page_header.dart';
 import 'catalog_repository.dart';
 import 'models.dart';
 
@@ -18,31 +23,96 @@ final watchProvidersProvider = FutureProvider.autoDispose.family<Map<String, dyn
   (ref, key) => ref.read(catalogRepositoryProvider).watchProviders(key.$1, key.$2, country: key.$3),
 );
 
-/// « Où regarder » (`/title/:type/:id/where-to-watch`): the platforms of a country (« France » by
-/// default, « Pays » changes it), by kind: subscription, free, with ads, rent, buy. The data come
-/// from JustWatch through TMDb, credited at the bottom.
-class WhereToWatchSection extends ConsumerStatefulWidget {
+/// « Automatique »: the country of the device (its region settings), else France.
+final automaticCountryProvider = Provider<String>((ref) {
+  final code = PlatformDispatcher.instance.locale.countryCode?.toUpperCase();
+  return code != null && countryNames.containsKey(code) ? code : 'FR';
+});
+
+/// The country chosen for « Où regarder » (`WatchCountryScreen`), kept on the device; null:
+/// « Automatique ».
+final watchCountrySettingProvider = AsyncNotifierProvider<WatchCountrySetting, String?>(WatchCountrySetting.new);
+
+class WatchCountrySetting extends AsyncNotifier<String?> {
+  static const key = 'vixeo.watch.country';
+
+  @override
+  Future<String?> build() async {
+    try {
+      final code = await ref.read(localStoreProvider).read(key);
+      return code != null && countryNames.containsKey(code) ? code : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// [code]: a country of [countryNames], or null for « Automatique ».
+  Future<void> set(String? code) async {
+    state = AsyncData(code);
+    try {
+      await ref.read(localStoreProvider).write(key, code);
+    } catch (_) {
+      // Not kept: for this launch only.
+    }
+  }
+}
+
+/// The country of « Où regarder » (the title page's row and its page): the one chosen, else the
+/// automatic one.
+final watchCountryProvider = Provider<String>(
+  (ref) => ref.watch(watchCountrySettingProvider).value ?? ref.watch(automaticCountryProvider),
+);
+
+/// The flag of a country (4:3, slightly rounded), [width] wide; a plain tile if it is missing.
+class CountryFlag extends StatelessWidget {
+  const CountryFlag(this.code, {super.key, required this.width});
+
+  final String code;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final height = width * 3 / 4;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(width * 0.1),
+      child: Image.asset(
+        flagAsset(code),
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        excludeFromSemantics: true,
+        errorBuilder: (_, _, _) => Container(width: width, height: height, color: VxColors.surfaceHigh),
+      ),
+    );
+  }
+}
+
+/// At the top right of « Où regarder »: the flag of the country shown; a press opens the
+/// countries (`WatchCountryScreen`).
+class WatchCountryButton extends ConsumerWidget {
+  const WatchCountryButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final layout = Layout.of(context);
+    final country = ref.watch(watchCountryProvider);
+    return VxHeaderAction(
+      label: 'Pays : ${countryNames[country] ?? country}. Changer de pays',
+      onPressed: () => context.push(WatchCountryScreen.location),
+      child: CountryFlag(country, width: layout.size(28, tv: 44)),
+    );
+  }
+}
+
+/// « Où regarder » (`/title/:type/:id/where-to-watch`): the platforms of the country of
+/// [watchCountryProvider] (its flag at the top right of the page changes it), by kind:
+/// subscription, free, with ads, rent, buy; plain rows with a line between them. Nowhere:
+/// [EmptyState]. The data come from JustWatch through TMDb, credited at the bottom.
+class WhereToWatchSection extends ConsumerWidget {
   const WhereToWatchSection({super.key, required this.type, required this.id});
 
   final MediaType type;
   final int id;
-
-  @override
-  ConsumerState<WhereToWatchSection> createState() => _WhereToWatchSectionState();
-}
-
-class _WhereToWatchSectionState extends ConsumerState<WhereToWatchSection> {
-  static const _countries = <String, String>{
-    'FR': 'France',
-    'BE': 'Belgique',
-    'CH': 'Suisse',
-    'CA': 'Canada',
-    'GB': 'Royaume-Uni',
-    'US': 'États-Unis',
-    'ES': 'Espagne',
-    'DE': 'Allemagne',
-    'IT': 'Italie',
-  };
 
   static const _kinds = [
     ('flatrate', 'Abonnement'),
@@ -52,88 +122,69 @@ class _WhereToWatchSectionState extends ConsumerState<WhereToWatchSection> {
     ('buy', 'Achat'),
   ];
 
-  String _country = 'FR';
-
-  Future<void> _pickCountry() async {
-    final choice = await showVxChoice<String>(
-      context,
-      title: 'Pays',
-      selected: _country,
-      options: [for (final entry in _countries.entries) (entry.key, entry.value)],
-    );
-    final country = choice?.$1;
-    if (country != null && mounted) setState(() => _country = country);
-  }
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final layout = Layout.of(context);
-    final key = (widget.type, widget.id, _country);
-    final providers = ref.watch(watchProvidersProvider(key));
-
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: layout.gutter),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text('Où regarder', style: VxText.title(layout.sectionTitleSize))),
-              FilterChipButton(
-                label: _countries[_country] ?? _country,
-                semanticLabel: 'Pays : ${_countries[_country] ?? _country}',
-                dropdown: true,
-                onPressed: _pickCountry,
-              ),
-            ],
-          ),
-          SizedBox(height: layout.titleGap),
-          switch (providers) {
-            AsyncValue(value: final data?) => _available(context, data),
-            AsyncValue(error: _?) => _message(context, 'Les disponibilités ne sont pas accessibles pour le moment.'),
-            _ => Padding(
-              padding: EdgeInsets.all(layout.space(VxSpace.l)),
-              child: const Center(child: CircularProgressIndicator()),
-            ),
-          },
-        ],
+    final country = ref.watch(watchCountryProvider);
+    final key = (type, id, country);
+    return switch (ref.watch(watchProvidersProvider(key))) {
+      AsyncValue(value: final data?) => _available(context, ref, data),
+      AsyncValue(error: _?) => EmptyState(
+        icon: Icons.cloud_off_rounded,
+        title: 'Indisponible pour le moment',
+        message: 'Les plateformes de ce titre ne sont pas accessibles pour le moment.',
+        action: VxButton(
+          label: 'Réessayer',
+          kind: VxButtonKind.secondary,
+          onPressed: () => ref.invalidate(watchProvidersProvider(key)),
+        ),
       ),
-    );
+      _ => Padding(
+        padding: EdgeInsets.all(layout.space(VxSpace.l)),
+        child: const Center(child: CircularProgressIndicator()),
+      ),
+    };
   }
 
-  Widget _available(BuildContext context, Map<String, dynamic> data) {
+  Widget _available(BuildContext context, WidgetRef ref, Map<String, dynamic> data) {
     final layout = Layout.of(context);
     final groups = [
       for (final (kind, label) in _kinds)
         if ((data[kind] as List? ?? const []).isNotEmpty)
           (label, (data[kind] as List).whereType<Map<String, dynamic>>().toList()),
     ];
-    if (groups.isEmpty) return _message(context, 'Aucune disponibilité référencée pour ce titre dans ce pays.');
+    if (groups.isEmpty) {
+      return const EmptyState(
+        icon: Icons.tv_off_rounded,
+        title: 'Aucune plateforme',
+        message: 'Ce titre n’est disponible sur aucune plateforme dans ce pays. Le drapeau en haut à droite '
+            'en choisit un autre.',
+      );
+    }
     final link = data['link'] as String?;
-    final radius = layout.size(VxRadius.card, tv: VxRadius.cardTv);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final (label, list) in groups) ...[
+        for (final (i, (label, list)) in groups.indexed) ...[
           Padding(
-            padding: EdgeInsets.only(top: layout.space(VxSpace.s), bottom: layout.space(VxSpace.xs)),
+            padding: EdgeInsets.only(top: i == 0 ? 0 : layout.space(VxSpace.l), bottom: layout.space(VxSpace.xs)),
             child: Text(
               label.toUpperCase(),
-              style: VxText.body(layout.captionSize, weight: FontWeight.w600, color: VxColors.textSecondary),
+              style: VxText.body(
+                layout.captionSize,
+                weight: FontWeight.w600,
+                color: VxColors.textSecondary,
+              ).copyWith(letterSpacing: 0.6),
             ),
           ),
-          Container(
-            decoration: BoxDecoration(
-              color: VxColors.surface,
-              borderRadius: BorderRadius.circular(radius),
-              border: Border.all(color: VxColors.surfaceHigh),
-            ),
-            child: Column(children: [for (final provider in list) _ProviderRow(provider: provider)]),
-          ),
+          for (final (j, provider) in list.indexed) ...[
+            if (j > 0) const Divider(height: 1, thickness: 1, color: VxColors.line),
+            _ProviderRow(provider: provider),
+          ],
         ],
         if (link != null && link.isNotEmpty) ...[
-          SizedBox(height: layout.space(VxSpace.s)),
+          SizedBox(height: layout.space(VxSpace.m)),
           Align(
             alignment: Alignment.centerRight,
             child: DeviceInfo.isTv
@@ -155,20 +206,6 @@ class _WhereToWatchSectionState extends ConsumerState<WhereToWatchSection> {
       ],
     );
   }
-
-  Widget _message(BuildContext context, String message) {
-    final layout = Layout.of(context);
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(layout.size(18, tv: 28)),
-      decoration: BoxDecoration(
-        color: VxColors.surface,
-        borderRadius: BorderRadius.circular(layout.size(VxRadius.card, tv: VxRadius.cardTv)),
-        border: Border.all(color: VxColors.surfaceHigh),
-      ),
-      child: Text(message, style: VxText.body(layout.bodySize, color: VxColors.textSecondary)),
-    );
-  }
 }
 
 /// A platform: its logo and its name (information only: nothing to open).
@@ -182,13 +219,13 @@ class _ProviderRow extends StatelessWidget {
     final layout = Layout.of(context);
     final logo = provider['logo_url'] as String?;
     final name = provider['provider_name'] as String? ?? 'Plateforme';
-    final size = layout.size(46, tv: 64);
+    final size = layout.size(44, tv: 64);
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: layout.size(16, tv: 24), vertical: layout.size(10, tv: 14)),
+      padding: EdgeInsets.symmetric(vertical: layout.size(10, tv: 14)),
       child: Row(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(layout.size(10, tv: 14)),
+            borderRadius: BorderRadius.circular(size * 0.22),
             child: SizedBox(
               width: size,
               height: size,
@@ -205,4 +242,192 @@ class _ProviderRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// « Pays » (`/watch-country`, the flag of « Où regarder »; developer's request, 30/11/2026, like
+/// Bingers): a search field, « Automatique (France) » (the device's country), then every country
+/// with its flag, in alphabetical order. A press chooses it (kept on the device) and goes back. The
+/// list opens on the country chosen.
+class WatchCountryScreen extends ConsumerStatefulWidget {
+  const WatchCountryScreen({super.key});
+
+  static const location = '/watch-country';
+
+  @override
+  ConsumerState<WatchCountryScreen> createState() => _WatchCountryScreenState();
+}
+
+class _WatchCountryScreenState extends ConsumerState<WatchCountryScreen> {
+  final _search = TextEditingController();
+  ScrollController? _scroll;
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _scroll?.dispose();
+    super.dispose();
+  }
+
+  static String _fold(String text) => foldCountryName(text.trim());
+
+  void _choose(String? code) {
+    unawaited(ref.read(watchCountrySettingProvider.notifier).set(code));
+    final router = GoRouter.maybeOf(context);
+    if (router != null && router.canPop()) {
+      router.pop();
+    } else if (router != null) {
+      router.go('/home');
+    } else {
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final chosen = ref.watch(watchCountrySettingProvider).value;
+    final automatic = ref.watch(automaticCountryProvider);
+    final query = _fold(_query);
+    final countries = [
+      for (final entry in countryNames.entries)
+        if (query.isEmpty || _fold(entry.value).contains(query) || entry.key.toLowerCase() == query) entry.key,
+    ];
+    final automaticLabel = 'Automatique (${countryNames[automatic] ?? automatic})';
+    final withAutomatic = query.isEmpty || _fold(automaticLabel).contains(query);
+    final rowHeight = _CountryRow.heightOf(layout);
+    // Opens on the country chosen (a few rows above it stay in sight).
+    _scroll ??= ScrollController(
+      initialScrollOffset: chosen == null
+          ? 0
+          : ((countryNames.keys.toList().indexOf(chosen) + 1 - 3).clamp(0, countryNames.length) * rowHeight)
+                .toDouble(),
+    );
+    final count = (withAutomatic ? 1 : 0) + countries.length;
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            VxPageHeader(
+              title: 'Pays',
+              back: true,
+              search: VxSearchField(
+                controller: _search,
+                hintText: 'Rechercher un pays',
+                fontSize: layout.bodySize,
+                onChanged: (value) => setState(() => _query = value),
+                onClear: () => setState(() {
+                  _search.clear();
+                  _query = '';
+                }),
+              ),
+            ),
+            Expanded(
+              child: count == 0
+                  ? const EmptyState(
+                      icon: Icons.public_off_rounded,
+                      title: 'Aucun pays',
+                      message: 'Aucun pays ne porte ce nom.',
+                    )
+                  : ListView.builder(
+                      controller: _scroll,
+                      padding: pageContentPadding(context),
+                      itemExtent: rowHeight,
+                      itemCount: count,
+                      itemBuilder: (context, index) {
+                        if (withAutomatic && index == 0) {
+                          return _CountryRow(
+                            label: automaticLabel,
+                            selected: chosen == null,
+                            onPressed: () => _choose(null),
+                          );
+                        }
+                        final code = countries[index - (withAutomatic ? 1 : 0)];
+                        return _CountryRow(
+                          code: code,
+                          label: countryNames[code] ?? code,
+                          selected: chosen == code,
+                          onPressed: () => _choose(code),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A country of [WatchCountryScreen]: its flag ([code]; none for « Automatique »), its name, a
+/// check when it is the one chosen, a line under it. The one chosen has the focus on arrival.
+class _CountryRow extends StatelessWidget {
+  const _CountryRow({this.code, required this.label, required this.selected, required this.onPressed});
+
+  final String? code;
+  final String label;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  static double heightOf(Layout layout) => layout.size(56, tv: 84);
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final code = this.code;
+    return DecoratedBox(
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: VxColors.line))),
+      child: VxFocusable(
+        autofocus: selected,
+        borderRadius: layout.size(10, tv: 14),
+        semanticLabel: selected ? '$label, sélectionné' : label,
+        onPressed: onPressed,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: layout.size(4, tv: 8)),
+          child: Row(
+            children: [
+              if (code != null) ...[
+                CountryFlag(code, width: layout.size(28, tv: 44)),
+                SizedBox(width: layout.space(VxSpace.m)),
+              ],
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: VxText.body(
+                    layout.bodySize * 1.08,
+                    weight: selected ? FontWeight.w600 : FontWeight.w400,
+                    color: selected ? VxColors.accent : VxColors.text,
+                  ),
+                ),
+              ),
+              if (selected) Icon(Icons.check_rounded, color: VxColors.accent, size: layout.size(22, tv: 34)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lowercase, without accents nor apostrophes' kind: « Îles Åland » is found with « iles aland »,
+/// « Côte d’Ivoire » with « cote d'ivoire ».
+String foldCountryName(String text) {
+  const from = 'àâäáãåāçéèêëēíìîïīñóòôöõøōúùûüūýÿ’';
+  const to = "aaaaaaaceeeeeiiiiinooooooouuuuuyy'";
+  final buffer = StringBuffer();
+  for (final char in text.toLowerCase().split('')) {
+    final i = from.indexOf(char);
+    buffer.write(switch (char) {
+      'œ' => 'oe',
+      'æ' => 'ae',
+      'ß' => 'ss',
+      _ => i < 0 ? char : to[i],
+    });
+  }
+  return buffer.toString();
 }

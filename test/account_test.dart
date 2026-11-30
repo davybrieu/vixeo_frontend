@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:vixeo/core/api/api_client.dart';
 import 'package:vixeo/core/api/session_storage.dart';
 import 'package:vixeo/core/theme.dart';
@@ -70,30 +71,76 @@ Widget app(ProviderContainer container, Widget child) => UncontrolledProviderSco
   child: MaterialApp(theme: buildVixeoTheme(), home: child),
 );
 
+/// « Mon compte » and the pages it opens (a page each, no window: developer's request, 30/11/2026).
+Widget accountApp(ProviderContainer container) {
+  final router = GoRouter(
+    routes: [
+      GoRoute(path: '/', builder: (_, _) => const AccountScreen()),
+      GoRoute(path: ChangeEmailScreen.location, builder: (_, _) => const ChangeEmailScreen()),
+      GoRoute(path: DeleteAccountScreen.location, builder: (_, _) => const DeleteAccountScreen()),
+    ],
+  );
+  addTearDown(router.dispose);
+  return UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp.router(theme: buildVixeoTheme(), routerConfig: router),
+  );
+}
+
 void main() {
-  testWidgets('changes the sign-in email without asking for a password', (tester) async {
+  testWidgets('changes the sign-in email on its own page, without a password', (tester) async {
     final (container, auth, _) = setUpContainer();
-    await tester.pumpWidget(app(container, const AccountScreen()));
+    await tester.pumpWidget(accountApp(container));
 
     await tester.tap(find.text('Modifier l’adresse e-mail'));
     await tester.pumpAndSettle();
+    // A page, not a window.
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.byType(ChangeEmailScreen), findsOneWidget);
     expect(find.text('Mot de passe'), findsNothing);
     await tester.enterText(find.byType(TextField), 'nouveau@exemple.fr');
-    await tester.tap(find.text('Enregistrer'));
+    await tester.tap(find.text('Envoyer le lien de confirmation'));
     await tester.pumpAndSettle();
 
     expect(auth.calls, ['email nouveau@exemple.fr', 'redeem change-code']);
     expect(container.read(sessionProvider).user?.email, 'nouveau@exemple.fr');
     expect(container.read(sessionProvider).token, 'new-token');
+    // Back on « Mon compte ».
+    expect(find.byType(ChangeEmailScreen), findsNothing);
+    expect(find.text('Votre nouvelle adresse e-mail a été confirmée.'), findsOneWidget);
   });
 
-  testWidgets('offers account deletion without asking for a password', (tester) async {
-    final (container, _, _) = setUpContainer();
-    await tester.pumpWidget(app(container, const AccountScreen()));
+  testWidgets('a wrong address stays on the page', (tester) async {
+    final (container, auth, _) = setUpContainer();
+    await tester.pumpWidget(accountApp(container));
+    await tester.tap(find.text('Modifier l’adresse e-mail'));
+    await tester.pumpAndSettle();
 
-    expect(find.text('Supprimer mon compte'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'nouveau');
+    await tester.tap(find.text('Envoyer le lien de confirmation'));
+    await tester.pumpAndSettle();
+    expect(find.text('Adresse e-mail invalide.'), findsOneWidget);
+    expect(auth.calls, isEmpty);
+  });
+
+  testWidgets('deletes the account from its own page, without a password', (tester) async {
+    final (container, auth, _) = setUpContainer();
+    await tester.pumpWidget(accountApp(container));
+
+    await tester.ensureVisible(find.text('Supprimer mon compte'));
+    await tester.tap(find.text('Supprimer mon compte'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.byType(DeleteAccountScreen), findsOneWidget);
     expect(find.text('Mot de passe'), findsNothing);
     expect(find.byType(TextField), findsNothing);
+    expect(auth.calls, isEmpty);
+
+    await tester.ensureVisible(find.text('Supprimer définitivement'));
+    await tester.tap(find.text('Supprimer définitivement'));
+    await tester.pumpAndSettle();
+    expect(auth.calls, ['delete']);
+    expect(container.read(sessionProvider).status, SessionStatus.signedOut);
   });
 
   testWidgets('exports account data by email', (tester) async {

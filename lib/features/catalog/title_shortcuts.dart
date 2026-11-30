@@ -28,7 +28,9 @@ Future<void> openTrailer(BuildContext context, WidgetRef ref, Trailer trailer) a
 
 /// The rows under the summary of a title page: « Où regarder », « Voir la bande-annonce » (the
 /// video itself), « Commentaires » (as on Twitter, title_comments_screen.dart), « Avis » and « Vu
-/// par », each with a preview on the right.
+/// par », each with a preview on the right. Plain rows on the page (developer's request,
+/// 30/11/2026, like Bingers): no background nor border, their text on the page margins, a line
+/// above each one.
 class TitleShortcuts extends ConsumerWidget {
   const TitleShortcuts({super.key, required this.title});
   final TitleDetails title;
@@ -39,7 +41,8 @@ class TitleShortcuts extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = Layout.of(context);
     final social = ref.watch(titleSocialProvider((type: title.type, id: title.id))).value;
-    final providers = ref.watch(watchProvidersProvider((title.type, title.id, 'FR')));
+    final country = ref.watch(watchCountryProvider);
+    final providers = ref.watch(watchProvidersProvider((title.type, title.id, country)));
     final data = providers.asData?.value ?? const <String, dynamic>{};
     final providerList = [
       ...(data['flatrate'] as List? ?? const []),
@@ -52,103 +55,157 @@ class TitleShortcuts extends ConsumerWidget {
     final reviews = social?.reviewsCount ?? 0;
     final comments = social?.commentsCount ?? 0;
     final trailer = title.trailers.firstOrNull ?? title.trailer;
+    final inset = _ShortcutRow.insetOf(layout);
 
-    Widget count(IconData icon, int value) => Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, color: VxColors.textSoft, size: 19),
-      const SizedBox(width: 6),
-      Text(formatCount(value), style: VxText.body(layout.captionSize, color: VxColors.textSecondary, weight: FontWeight.w700)),
-    ]);
+    Widget count(int value) => Text(
+      formatCount(value),
+      style: VxText.body(layout.bodySize, color: VxColors.textSecondary),
+    );
 
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: layout.gutter),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: VxColors.surface.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(layout.size(16, tv: 22)),
-          border: Border.all(color: VxColors.line),
+    final rows = [
+      _ShortcutRow(
+        label: 'Où regarder',
+        preview: providers.isLoading
+            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+            : _ProviderIcons(items: providerList),
+        onTap: () => context.push(_location('where-to-watch')),
+      ),
+      // The video itself, no page nor window before it.
+      if (trailer != null)
+        _ShortcutRow(
+          label: 'Voir la bande-annonce',
+          preview: Icon(Icons.smart_display_rounded, color: VxColors.textSoft, size: layout.size(30, tv: 44)),
+          arrow: false,
+          onTap: () => openTrailer(context, ref, trailer),
         ),
-        child: Column(children: [
-          _ShortcutRow(label: 'Où regarder',
-            preview: providers.isLoading
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                : _ProviderIcons(items: providerList),
-            onTap: () => context.push(_location('where-to-watch'))),
-          // The video itself, no page nor window before it.
-          if (trailer != null)
-            _ShortcutRow(label: 'Voir la bande-annonce',
-              preview: const Icon(Icons.smart_display_rounded, color: Color(0xFFFF3333), size: 25),
-              trailing: Icons.open_in_new_rounded,
-              onTap: () => openTrailer(context, ref, trailer)),
-          _ShortcutRow(label: 'Commentaires',
-            preview: count(Icons.forum_outlined, comments),
-            onTap: () => context.push(TitleCommentsScreen.location(title.type, title.id, title: title.title))),
-          _ShortcutRow(label: 'Avis',
-            preview: count(Icons.rate_review_outlined, reviews),
-            onTap: () => context.push(TitleReviewsScreen.location(title.type, title.id, title: title.title))),
-          _ShortcutRow(label: 'Vu par',
-            preview: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (friends.isEmpty)
-                Text(social == null ? '—' : '0', style: VxText.body(layout.captionSize, color: VxColors.textSecondary))
-              else
-                for (final friend in friends)
-                  Padding(padding: const EdgeInsets.only(left: 4), child: AvatarTile(
-                    avatarId: friend.profile.avatar, photoUrl: friend.profile.photoUrl,
-                    initial: ProfileHeader.initialOf(friend.profile.name),
-                    size: layout.size(28, tv: 40), radius: layout.size(14, tv: 20))),
-            ]),
-            onTap: () => context.push(_location('watched-by'))),
-        ]),
+      _ShortcutRow(
+        label: 'Commentaires',
+        preview: count(comments),
+        onTap: () => context.push(TitleCommentsScreen.location(title.type, title.id, title: title.title)),
+      ),
+      _ShortcutRow(
+        label: 'Avis',
+        preview: count(reviews),
+        onTap: () => context.push(TitleReviewsScreen.location(title.type, title.id, title: title.title)),
+      ),
+      _ShortcutRow(
+        label: 'Vu par',
+        preview: friends.isEmpty
+            ? count(0)
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final friend in friends)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: AvatarTile(
+                        avatarId: friend.profile.avatar,
+                        photoUrl: friend.profile.photoUrl,
+                        initial: ProfileHeader.initialOf(friend.profile.name),
+                        size: layout.size(28, tv: 40),
+                        radius: layout.size(14, tv: 20),
+                      ),
+                    ),
+                ],
+              ),
+        onTap: () => context.push(_location('watched-by')),
+      ),
+    ];
+
+    // The rows' focus rings go a little past the margins: their text stays on them.
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: layout.gutter - inset),
+      child: Column(
+        children: [
+          for (final row in rows) ...[
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: inset),
+              child: const Divider(height: 1, thickness: 1, color: VxColors.line),
+            ),
+            row,
+          ],
+        ],
       ),
     );
   }
 }
 
+/// The logos of the first platforms of « Où regarder ».
 class _ProviderIcons extends StatelessWidget {
   const _ProviderIcons({required this.items});
   final List<Map<String, dynamic>> items;
 
   @override
-  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-    for (final item in items)
-      Padding(padding: const EdgeInsets.only(left: 4), child: ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: SizedBox(width: 28, height: 28,
-          child: NetImage(
-            url: item['logo_url'] as String?,
-            seed: item['provider_id'] as int? ?? 0,
-            fallback: const Icon(Icons.tv_rounded, size: 20, color: VxColors.textMuted),
-          ))),
-      ),
-  ]);
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final size = layout.size(30, tv: 44);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final item in items)
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(size * 0.22),
+              child: SizedBox(
+                width: size,
+                height: size,
+                child: NetImage(
+                  url: item['logo_url'] as String?,
+                  seed: item['provider_id'] as int? ?? 0,
+                  fallback: Icon(Icons.tv_rounded, size: size * 0.7, color: VxColors.textMuted),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
+/// A row of [TitleShortcuts]: its label on the left, [preview] and an arrow on the right (no arrow
+/// with [arrow] false: the trailer opens elsewhere).
 class _ShortcutRow extends StatelessWidget {
-  const _ShortcutRow({
-    required this.label,
-    required this.preview,
-    required this.onTap,
-    this.trailing = Icons.chevron_right_rounded,
-  });
+  const _ShortcutRow({required this.label, required this.preview, required this.onTap, this.arrow = true});
+
   final String label;
   final Widget preview;
   final VoidCallback onTap;
+  final bool arrow;
 
-  /// The arrow on the right; « open in another app » for the trailer.
-  final IconData trailing;
+  /// From the focus ring to the text: the row goes this much past the page margins.
+  static double insetOf(Layout layout) => layout.size(8, tv: 12);
 
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
+    final inset = insetOf(layout);
     return VxFocusable(
-      borderRadius: 12, onPressed: onTap, semanticLabel: label,
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: layout.space(VxSpace.m), vertical: layout.space(VxSpace.s)),
-        child: Row(children: [
-          Expanded(child: Text(label, style: VxText.body(layout.bodySize, weight: FontWeight.w600))),
-          preview,
-          SizedBox(width: layout.space(VxSpace.s)),
-          Icon(trailing, color: VxColors.textSoft, size: layout.size(trailing == Icons.chevron_right_rounded ? 22 : 18, tv: 30)),
-        ]),
+      borderRadius: layout.size(12, tv: 16),
+      onPressed: onTap,
+      semanticLabel: label,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: layout.size(60, tv: 88)),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: inset, vertical: layout.space(VxSpace.s)),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: VxText.body(layout.bodySize * 1.08, weight: FontWeight.w600),
+                ),
+              ),
+              preview,
+              if (arrow) ...[
+                SizedBox(width: layout.space(VxSpace.s)),
+                Icon(Icons.chevron_right_rounded, color: VxColors.textMuted, size: layout.size(22, tv: 32)),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -168,14 +225,20 @@ class TitleInfoScreen extends ConsumerWidget {
       TitleInfoSection.providers => 'Où regarder',
       TitleInfoSection.watchedBy => 'Vu par',
     };
-    final social = ref.watch(titleSocialProvider((type: type, id: id)));
+    // « Vu par » only: « Où regarder » doesn't need it.
+    final social = section == TitleInfoSection.watchedBy ? ref.watch(titleSocialProvider((type: type, id: id))) : null;
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            VxPageHeader(title: label, back: true),
+            VxPageHeader(
+              title: label,
+              back: true,
+              // The country of « Où regarder »: its flag (developer's request, 30/11/2026).
+              actions: [if (section == TitleInfoSection.providers) const WatchCountryButton()],
+            ),
             Expanded(child: _body(context, social)),
           ],
         ),
@@ -183,11 +246,11 @@ class TitleInfoScreen extends ConsumerWidget {
     );
   }
 
-  Widget _body(BuildContext context, AsyncValue<TitleSocial> social) => ListView(
+  Widget _body(BuildContext context, AsyncValue<TitleSocial>? social) => ListView(
     padding: pageContentPadding(context),
     children: [
       if (section == TitleInfoSection.providers) WhereToWatchSection(type: type, id: id),
-      if (section == TitleInfoSection.watchedBy)
+      if (social != null)
         AsyncView(
           value: social,
           data: (value) => value.friends.isEmpty

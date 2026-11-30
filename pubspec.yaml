@@ -118,6 +118,9 @@ flutter:
     # Logos of « Continuer avec Google / Apple » (brand/sign-in, brand/tools/sign_in_logos.py).
     - assets/images/sign_in/
     - assets/licenses/lucide-ISC.txt
+    # Flags of the countries of « Où regarder » (flag-icons, MIT; brand/tools/country_flags.py).
+    - assets/images/flags/
+    - assets/licenses/flag-icons-MIT.txt
   fonts:
     - family: Sora
       fonts:

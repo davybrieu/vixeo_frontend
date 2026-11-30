@@ -22,12 +22,17 @@ class InfoPage extends StatelessWidget {
     required this.children,
     this.fallback = '/sign-in',
     this.actions = const [],
+    this.backAutofocus = false,
   });
 
   final String title;
   final List<Widget> children;
   final String fallback;
   final List<Widget> actions;
+
+  /// The back arrow takes the focus on arrival (TV: nothing else should, like before a
+  /// destructive button).
+  final bool backAutofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +47,7 @@ class InfoPage extends StatelessWidget {
               title: title,
               back: true,
               onBack: canPop ? null : () => context.go(fallback),
+              backAutofocus: backAutofocus,
               actions: actions,
             ),
             Expanded(child: InfoBody(children: children)),

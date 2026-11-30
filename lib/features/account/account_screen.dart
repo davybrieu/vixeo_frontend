@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_exception.dart';
+import '../../core/design.dart';
+import '../../core/device/layout.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../auth/session.dart';
@@ -30,17 +33,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     }
   }
 
-  Future<void> _changeEmail() async {
-    final changed = await showDialog<bool>(context: context, builder: (_) => const _EmailDialog());
-    if (changed == true && mounted) showVxSnack(context, 'Votre nouvelle adresse e-mail a été confirmée.');
-  }
+  void _changeEmail() => context.push(ChangeEmailScreen.location);
 
-  Future<void> _delete() async {
-    final deleted = await showDialog<bool>(context: context, builder: (_) => const _DeleteAccountDialog());
-    if (deleted == true) {
-      await ref.read(sessionProvider.notifier).forget(message: 'Votre compte et toutes ses données ont été supprimés.');
-    }
-  }
+  void _delete() => context.push(DeleteAccountScreen.location);
 
   @override
   Widget build(BuildContext context) {
@@ -100,29 +95,50 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 }
 
-class _EmailDialog extends ConsumerStatefulWidget {
-  const _EmailDialog();
+/// « Modifier l’adresse e-mail » (`/profile/account/email`, a page, not a window: developer's
+/// request, 30/11/2026): the new address, then a confirmation link sent to it, opened in a browser
+/// and back to the app (`changeEmailWithLink`). The page closes once the address is confirmed.
+class ChangeEmailScreen extends ConsumerStatefulWidget {
+  const ChangeEmailScreen({super.key});
+
+  static const location = '/profile/account/email';
+
   @override
-  ConsumerState<_EmailDialog> createState() => _EmailDialogState();
+  ConsumerState<ChangeEmailScreen> createState() => _ChangeEmailScreenState();
 }
 
-class _EmailDialogState extends ConsumerState<_EmailDialog> {
+class _ChangeEmailScreenState extends ConsumerState<ChangeEmailScreen> {
   final _email = TextEditingController();
   String? _error;
   bool _loading = false;
 
   @override
-  void dispose() { _email.dispose(); super.dispose(); }
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
 
   Future<void> _confirm() async {
     final email = _email.text.trim();
-    if (!email.contains('@')) { setState(() => _error = 'Adresse e-mail invalide.'); return; }
-    setState(() { _loading = true; _error = null; });
+    if (!email.contains('@')) {
+      setState(() => _error = 'Adresse e-mail invalide.');
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final result = await changeEmailWithLink(ref, email: email);
-      if (result != null) {
-        await ref.read(sessionProvider.notifier).signInWithToken(result.token, result.user);
-        if (mounted) Navigator.pop(context, true);
+      if (result == null || !mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      final router = GoRouter.maybeOf(context);
+      await ref.read(sessionProvider.notifier).signInWithToken(result.token, result.user);
+      showVxSnackOn(messenger, 'Votre nouvelle adresse e-mail a été confirmée.');
+      if (router != null && router.canPop()) {
+        router.pop();
+      } else if (mounted) {
+        Navigator.of(context).maybePop();
       }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.field('email') ?? e.message);
@@ -132,35 +148,59 @@ class _EmailDialogState extends ConsumerState<_EmailDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Nouvelle adresse e-mail'),
-    content: SizedBox(width: 380, child: TextField(
-      controller: _email, autofocus: true, keyboardType: TextInputType.emailAddress, autocorrect: false,
-      decoration: InputDecoration(labelText: 'Adresse e-mail', errorText: _error),
-      onSubmitted: (_) => _confirm(),
-    )),
-    actions: [
-      TextButton(onPressed: _loading ? null : () => Navigator.pop(context, false), child: const Text('Annuler')),
-      VxButton(label: 'Enregistrer', loading: _loading, onPressed: _confirm),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final current = ref.watch(sessionProvider.select((s) => s.user?.email));
+    final layout = Layout.of(context);
+    return InfoPage(
+      title: 'Adresse e-mail',
+      fallback: '/profile/account',
+      children: [
+        InfoIntro(
+          'Saisissez votre nouvelle adresse. Vixeo y envoie un lien de confirmation : une fois ouvert, elle '
+          'remplace ${current ?? 'l’adresse actuelle'} pour vous connecter.',
+        ),
+        TextField(
+          controller: _email,
+          autofocus: true,
+          keyboardType: TextInputType.emailAddress,
+          autofillHints: const [AutofillHints.email],
+          autocorrect: false,
+          textInputAction: TextInputAction.done,
+          decoration: InputDecoration(labelText: 'Nouvelle adresse e-mail', errorText: _error),
+          onSubmitted: (_) => _confirm(),
+        ),
+        SizedBox(height: layout.space(VxSpace.l)),
+        VxButton(label: 'Envoyer le lien de confirmation', expand: true, loading: _loading, onPressed: _confirm),
+      ],
+    );
+  }
 }
 
-class _DeleteAccountDialog extends ConsumerStatefulWidget {
-  const _DeleteAccountDialog();
+/// « Supprimer mon compte » (`/profile/account/delete`, a page, not a window: developer's request,
+/// 30/11/2026): what will be erased, then « Supprimer définitivement ». Nothing has the focus on
+/// arrival but the back arrow (a remote must not land on the button).
+class DeleteAccountScreen extends ConsumerStatefulWidget {
+  const DeleteAccountScreen({super.key});
+
+  static const location = '/profile/account/delete';
+
   @override
-  ConsumerState<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+  ConsumerState<DeleteAccountScreen> createState() => _DeleteAccountScreenState();
 }
 
-class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
+class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
   bool _loading = false;
   String? _error;
 
   Future<void> _confirm() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       await ref.read(authRepositoryProvider).deleteAccount();
-      if (mounted) Navigator.pop(context, true);
+      // Signed out: the router leaves this page for the sign-in one.
+      await ref.read(sessionProvider.notifier).forget(message: 'Votre compte et toutes ses données ont été supprimés.');
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -169,18 +209,37 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Supprimer le compte ?'),
-    content: SizedBox(width: 380, child: Column(
-      mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    return InfoPage(
+      title: 'Supprimer le compte',
+      fallback: '/profile/account',
+      backAutofocus: true,
       children: [
-        const Text('Le profil, les listes, les avis et la progression seront effacés définitivement. Cette action est irréversible.'),
-        if (_error != null) ...[const SizedBox(height: 12), Text(_error!, style: VxText.body(14, color: VxColors.error))],
+        const InfoIntro('Le compte et tout ce qu’il contient seront effacés définitivement. Cette action est irréversible.'),
+        const InfoSection(
+          title: 'Ce qui sera supprimé',
+          children: [
+            InfoBullet('Votre profil, sa photo et sa couverture'),
+            InfoBullet('Vos listes, « À voir », vos J’aime et vos titres vus'),
+            InfoBullet('Vos avis, vos commentaires et votre progression'),
+            InfoBullet('Vos messages, vos abonnés et vos abonnements'),
+          ],
+        ),
+        const InfoText('Tous vos appareils seront déconnectés.'),
+        if (_error != null) ...[
+          SizedBox(height: layout.space(VxSpace.s)),
+          Text(_error!, style: VxText.body(layout.bodySize, color: VxColors.error)),
+        ],
+        SizedBox(height: layout.space(VxSpace.l)),
+        VxButton(
+          label: 'Supprimer définitivement',
+          kind: VxButtonKind.danger,
+          expand: true,
+          loading: _loading,
+          onPressed: _confirm,
+        ),
       ],
-    )),
-    actions: [
-      TextButton(onPressed: _loading ? null : () => Navigator.pop(context, false), child: const Text('Annuler')),
-      VxButton(label: 'Supprimer définitivement', kind: VxButtonKind.danger, loading: _loading, onPressed: _confirm),
-    ],
-  );
+    );
+  }
 }

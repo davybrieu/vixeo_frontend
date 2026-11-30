@@ -178,13 +178,17 @@ class VxBackButton extends StatelessWidget {
 class VxHeaderAction extends StatelessWidget {
   const VxHeaderAction({
     super.key,
-    required this.icon,
+    this.icon,
+    this.child,
     required this.label,
     required this.onPressed,
     this.active = false,
-  });
+  }) : assert(icon != null || child != null);
 
-  final IconData icon;
+  final IconData? icon;
+
+  /// Drawn instead of [icon], in its place (the flag of « Où regarder »).
+  final Widget? child;
   final String label;
   final VoidCallback? onPressed;
   final bool active;
@@ -201,15 +205,17 @@ class VxHeaderAction extends StatelessWidget {
         width: size,
         height: size,
         alignment: Alignment.center,
-        child: Icon(
-          icon,
-          size: VxBackButton.iconSizeOf(layout),
-          color: active
-              ? VxColors.accent
-              : onPressed == null
-              ? VxColors.textMuted
-              : VxColors.text,
-        ),
+        child:
+            child ??
+            Icon(
+              icon,
+              size: VxBackButton.iconSizeOf(layout),
+              color: active
+                  ? VxColors.accent
+                  : onPressed == null
+                  ? VxColors.textMuted
+                  : VxColors.text,
+            ),
       ),
     );
   }

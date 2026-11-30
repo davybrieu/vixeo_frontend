@@ -283,12 +283,19 @@ lib/
   `AppShell` au premier chargement de l'accueil (sans la navigation, une seule fois par lancement).
   La carte TV de la connexion montre une forme vide, pas de cercle, en attendant son code. Ne pas
   ajouter d'autre indicateur au démarrage. Test : `test/app_loading_test.dart`.
+- **Pas de fenêtre pour saisir ou relire quelque chose : une page dédiée** (demande du développeur,
+  30/11/2026 : « supprime totalement les modales du style modifier mon adresse mail ») : adresse
+  e-mail, suppression du compte, pays de « Où regarder »… Restent en fenêtre ou feuille du bas :
+  les choix courts (`showVxChoice`), les confirmations d'une phrase (`showVxConfirm`), les menus et
+  les fenêtres d'information (« Notes », « Infos » d'un message).
 - **Mon compte** (`/profile/account`, `AccountScreen`, « Paramètres » → « Compte » ; API :
-  `vixeo_backend/docs/compte.md`) : adresse e-mail de connexion et modification sans mot de passe,
-  « Vos données » (export par e-mail), « Supprimer le compte » (confirmation simple depuis la session).
-  Aucun écran de mot de passe, mot de passe oublié ou changement de mot de passe. Test :
-  `test/account_test.dart`.
-- **Changement d'adresse e-mail** (`email_sign_in.dart`, `changeEmailWithLink`) : un lien de
+  `vixeo_backend/docs/compte.md`) : adresse e-mail de connexion et modification sans mot de passe
+  (page `ChangeEmailScreen`, `/profile/account/email`), « Vos données » (export par e-mail),
+  « Supprimer mon compte » (page `DeleteAccountScreen`, `/profile/account/delete` : ce qui sera
+  effacé puis « Supprimer définitivement » ; à l'arrivée le focus est sur la flèche de retour, jamais
+  sur le bouton). Aucun écran de mot de passe, mot de passe oublié ou changement de mot de passe.
+  Test : `test/account_test.dart`.
+- **Changement d'adresse e-mail** (`ChangeEmailScreen`, `email_sign_in.dart`, `changeEmailWithLink`) : un lien de
   confirmation envoyé à la nouvelle adresse, ouvert dans un navigateur, retour via
   `app.vixeo://auth` ou la boucle locale de Windows et échange PKCE (`/auth/email/token`). La
   connexion par lien n'existe plus (le code l'a remplacée). Tests : `test/account_test.dart`.
@@ -895,14 +902,27 @@ lib/
 - **Pas de section « Sources »** sur la fiche (demande du développeur).
 - **Raccourcis de la fiche** (`TitleShortcuts`, `catalog/title_shortcuts.dart`, demande du
   développeur, 28/11/2026 : des lignes à la place des sections) : sous le résumé, « Où regarder »
-  (logos des plateformes en France), « Voir la bande-annonce », « Commentaires », « Avis » et « Vu
-  par », chacune avec un aperçu à droite ; « Où regarder » et « Vu par » ouvrent
-  `TitleInfoScreen` (`/title/:type/:id/where-to-watch`, `/watched-by`).
+  (logos des plateformes du pays choisi), « Voir la bande-annonce » (icône, pas de flèche),
+  « Commentaires », « Avis » (leur nombre) et « Vu par » (avatars), chacune avec son aperçu et une
+  flèche à droite. **Des lignes simples, comme Bingers** (demande du développeur, 30/11/2026) : ni
+  fond ni bordure, le texte sur les marges de la page, un trait au-dessus de chaque ligne
+  (`_ShortcutRow`, l'anneau de focus un peu au-delà des marges). « Où regarder » et « Vu par »
+  ouvrent `TitleInfoScreen` (`/title/:type/:id/where-to-watch`, `/watched-by`).
 - **« Où regarder »** (`WhereToWatchSection`, `catalog/where_to_watch.dart`, 25/11/2026 ; API
-  `/catalog/{type}/{id}/watch-providers?country=`, `watchProvidersProvider`) : « Pays » (France
-  par défaut, `showVxChoice`), puis les plateformes par sorte (abonnement, gratuit, avec publicité,
-  location, achat ; logo `logo_url` de l'API par `NetImage`, rien à ouvrir) ; « Données fournies par
-  JustWatch » ouvre leur page (pas sur TV).
+  `/catalog/{type}/{id}/watch-providers?country=`, `watchProvidersProvider`) : les plateformes par
+  sorte (abonnement, gratuit, avec publicité, location, achat ; lignes séparées par un trait, logo
+  `logo_url` de l'API par `NetImage`, rien à ouvrir) ; « Données fournies par JustWatch » ouvre leur
+  page (pas sur TV) ; aucune : l'`EmptyState` « Aucune plateforme ». **Le pays** (demande du
+  développeur, 30/11/2026) : **son drapeau en haut à droite de l'en-tête** (`WatchCountryButton`,
+  `VxHeaderAction(child:)`), qui ouvre **« Pays »** (`WatchCountryScreen`, `/watch-country`, comme
+  Bingers : « Rechercher un pays » (sans accents ni casse, `foldCountryName`), « Automatique
+  (France) » = le pays de l'appareil (`automaticCountryProvider`, sinon la France), puis **les
+  249 pays** d'ISO 3166-1 avec leur drapeau (`CountryFlag`), un trait entre deux, coche verte sur le
+  choisi ; la liste s'ouvre sur lui) ; un appui choisit et revient. Choix gardé sur l'appareil
+  (`watchCountrySettingProvider`, `vixeo.watch.country`), aussi pour la ligne de la fiche
+  (`watchCountryProvider`). Noms français (CLDR) et drapeaux (flag-icons, MIT, dans « Licences ») :
+  `lib/core/countries.dart` et `assets/images/flags/`, générés par `brand/tools/country_flags.py`.
+  Test : `test/where_to_watch_test.dart`.
 - **« Sorties »** (`WeeklyReleasesScreen`, `/releases`, onglet et entrée du rail après « Accueil »,
   25/11/2026 ; API `/catalog/releases`, `weeklyReleasesProvider`) : `VxPageHeader` avec « Semaine
   précédente », « Cette semaine », « Semaine suivante » ; la période, les jours (un appui fait

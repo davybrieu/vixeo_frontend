@@ -17,6 +17,7 @@ import 'features/catalog/title_shortcuts.dart';
 import 'features/catalog/description_screen.dart';
 import 'features/catalog/home_screen.dart';
 import 'features/catalog/weekly_releases_screen.dart';
+import 'features/catalog/where_to_watch.dart' show WatchCountryScreen;
 import 'features/catalog/list_screen.dart';
 import 'features/catalog/models.dart';
 import 'features/catalog/person_screen.dart';
@@ -295,6 +296,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Order and visibility of the rows of the home page.
           GoRoute(path: RowsSettingsScreen.homeLocation, builder: (_, _) => const RowsSettingsScreen()),
           GoRoute(path: '/profile/account', builder: (_, _) => const AccountScreen()),
+          GoRoute(path: ChangeEmailScreen.location, builder: (_, _) => const ChangeEmailScreen()),
+          GoRoute(path: DeleteAccountScreen.location, builder: (_, _) => const DeleteAccountScreen()),
           GoRoute(path: '/profile/devices', builder: (_, _) => const DevicesScreen()),
           GoRoute(path: NotificationsScreen.location, builder: (_, _) => const NotificationsScreen()),
           GoRoute(
@@ -337,6 +340,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             redirect: (_, state) => DescriptionScreen.fromExtra(state.extra) == null ? '/home' : null,
             builder: (_, state) => DescriptionScreen.fromExtra(state.extra)!,
           ),
+          // The countries of « Où regarder », with their flags.
+          GoRoute(path: WatchCountryScreen.location, builder: (_, _) => const WatchCountryScreen()),
           GoRoute(
             path: '/title/:type/:id/where-to-watch',
             builder: (_, state) => TitleInfoScreen(type: MediaType.parse(state.pathParameters['type']), id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0, section: TitleInfoSection.providers),

@@ -35,8 +35,8 @@ Les valeurs sont dans le code, et il faut s'en servir plutôt que d'écrire des 
 | Surface haute | `surfaceHigh` | `#1F2722` | puces, badges, boutons sombres, bordure des cartes |
 | Ligne | `line` | `#2A332D` | bordures fines, séparateurs |
 | Ligne forte | `lineStrong` | `#3A453E` | contour des puces et des boutons « contour » |
-| Vert Vixeo | `accent` | `#2EE58A` | action principale, focus, progression, onglet actif, puce choisie |
-| Vert survol | `accentHover` | `#7CF0B4` | liens survolés |
+| Vert Vixeo | `accent` | `#3CF54A` | action principale, focus, progression, onglet actif, puce choisie (le vert du bas du V du logo, choix du développeur, 30/11/2026) |
+| Vert survol | `accentHover` | `#7CF884` | liens survolés |
 | Texte sur vert | `onAccent` | `#03140A` | texte des boutons verts |
 | Texte | `text` | `#F1F5F2` | titres, texte principal |
 | Texte doux | `textSoft` | `#C9D1CB` | résumés, informations (année, durée) |
@@ -237,7 +237,9 @@ Phrase qui explique le groupe.      14 (TV 20), textMuted, à 16 (TV 28) du bord
 | Champ de recherche `VxSearchField` | texte 16 (TV 24) | pilule (rayon 28) | loupe à gauche, croix pour effacer |
 | Champ de saisie | haut. 52 | rayon 12 | fond `field`, bordure `line`, verte au focus, rouge en erreur |
 | Carte `VxCard` | marge intérieure 20 (TV 30) | rayon 20 (TV 28) | fond `surface`, bordure `surfaceHigh` |
-| Fenêtre (`Dialog`) | largeur max. 480 | rayon 28 | fond `surface`, boutons en colonne sur téléphone |
+| Fenêtre (`Dialog`) | largeur max. 480 | rayon 28 | fond `surface`, boutons en colonne sur téléphone ; **jamais pour saisir ou relire quelque chose** (adresse e-mail, suppression du compte, pays) : une page dédiée (demande du développeur, 30/11/2026) ; seulement choix courts, confirmations d'une phrase, menus et informations |
+| Lignes de la fiche `TitleShortcuts` | texte 16 (gras), hauteur min. 60 (TV 88) | aucun | sans fond ni bordure, texte sur les marges de la page, un trait `line` au-dessus de chaque ligne ; aperçu (logos 30, nombre `textSecondary`, avatars 28) et flèche `textMuted` à droite |
+| Drapeau `CountryFlag` | 28 de large (TV 44), 4:3 | 10 % de la largeur | en haut à droite de « Où regarder » (`WatchCountryButton`) et devant chaque pays de « Pays » (`WatchCountryScreen` : recherche, « Automatique (…) », lignes de 56 (TV 84) séparées par un trait, pays choisi en vert avec une coche) |
 | Badge `VxBadge` | texte 12 (TV 18) | rayon 0,4 × texte | contour pour l'âge (« 12+ »), plein pour « Nouveau » |
 | Alerte `showVxSnack` | — | — | confirme chaque action (« Ajouté à votre liste », « Note enregistrée : 8/10 ») |
 | État vide `EmptyState` | icône 44, titre 20 | — | une phrase qui dit quoi faire, et un bouton si une action existe |

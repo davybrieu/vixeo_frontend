@@ -7,6 +7,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../core/theme.dart';
+
 /// Android notification channels of Vixeo (the server's `channel_id`, docs/notifications.md):
 /// each one can be turned off in the app's notification settings of the device.
 enum NotificationChannel {
@@ -100,7 +102,7 @@ class PluginNotifications implements SystemNotifications {
       importance: Importance.high,
       priority: Priority.high,
       // Vixeo green (VxColors.accent), behind the small icon.
-      color: const Color(0xFF2EE58A),
+      color: VxColors.accent,
     ),
     iOS: const DarwinNotificationDetails(),
   );

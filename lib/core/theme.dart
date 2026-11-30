@@ -11,9 +11,10 @@ class VxColors {
   static const line = Color(0xFF2A332D);
   static const lineStrong = Color(0xFF3A453E);
 
-  /// The only accent: main action, focus, progress, active tab.
-  static const accent = Color(0xFF2EE58A);
-  static const accentHover = Color(0xFF7CF0B4);
+  /// The only accent: main action, focus, progress, active tab. The green of the logo (the base
+  /// of its V, developer's choice, 30/11/2026).
+  static const accent = Color(0xFF3CF54A);
+  static const accentHover = Color(0xFF7CF884);
   static const onAccent = Color(0xFF03140A);
 
   static const text = Color(0xFFF1F5F2);
