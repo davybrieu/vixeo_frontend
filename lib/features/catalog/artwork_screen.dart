@@ -122,7 +122,8 @@ class _ArtworkGrid extends StatelessWidget {
     final extent = kind == ArtworkKind.poster
         ? rowCardWidth(layout) * 1.15
         : (layout.isLarge ? layout.tv(420) : (layout.isPhone ? 190.0 : 240.0));
-    final captionHeight = MediaQuery.textScalerOf(context).scale(layout.isLarge ? layout.tv(22) : 13) * 1.4 + 8;
+    final captionHeight =
+        MediaQuery.textScalerOf(context).scale(VxText.size(layout.isLarge ? layout.tv(22) : 13)) * 1.4 + 8;
     final gap = layout.cardGap;
 
     if (fallback == null && list.isEmpty) {

@@ -425,16 +425,17 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
             ),
           ),
           SizedBox(height: gap),
-          SettingsSection(
-            'Confidentialité',
-            scale: s,
+          SettingsGroup(
+            title: 'Confidentialité',
+            footer:
+                'Seuls les abonnés que vous acceptez voient votre activité, vos listes, vos avis, vos J’aime, vos '
+                'titres vus, vos abonnés et vos abonnements.',
             last: true,
             children: [
-              SettingsSwitchRow(
-                label: 'Compte privé',
-                detail:
-                    'Seuls les abonnés que vous acceptez voient votre activité, vos listes, vos avis, vos J’aime, '
-                    'vos titres vus, les personnes suivies, vos abonnés et vos abonnements.',
+              SettingsSwitchTile(
+                icon: Icons.lock_rounded,
+                color: SettingsColors.blue,
+                title: 'Compte privé',
                 value: _private,
                 onChanged: (value) => setState(() => _private = value),
               ),

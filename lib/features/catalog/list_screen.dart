@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
-import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
 import '../search/search_screen.dart';
@@ -113,8 +112,8 @@ class CreditsScreen extends ConsumerWidget {
   }
 }
 
-/// A « Voir tout » page: back button, the row's title, then [content] (a sliver), the end of the
-/// page clear of what covers it.
+/// A « Voir tout » page: the header of every page (back arrow, the row's title), then [content]
+/// (a sliver), the end of the page clear of what covers it.
 class _SeeAllPage extends StatelessWidget {
   const _SeeAllPage({required this.heading, required this.content});
 
@@ -128,29 +127,21 @@ class _SeeAllPage extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: Stack(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CustomScrollView(
-          slivers: [
-            // Room for « Retour », which stays at the top (below).
-            SliverToBoxAdapter(child: SizedBox(height: VxFloatingBar.heightOf(layout))),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  layout.gutter,
-                  layout.space(VxSpace.m),
-                  layout.gutter,
-                  layout.space(VxSpace.m),
-                ),
-                child: Text(heading, style: VxText.title(layout.pageTitleSize)),
+            // TV: the arrow has the focus on arrival.
+            VxPageHeader(title: heading, back: true, backAutofocus: layout.isLarge),
+            Expanded(
+              child: CustomScrollView(
+                slivers: [
+                  // Room for the focus zoom on TV, like the content of the other pages.
+                  SliverToBoxAdapter(child: SizedBox(height: layout.size(0, tv: 16))),
+                  content,
+                  SliverToBoxAdapter(child: SizedBox(height: pageBottomPadding(context))),
+                ],
               ),
             ),
-            content,
-            SliverToBoxAdapter(child: SizedBox(height: pageBottomPadding(context))),
-          ],
-            ),
-            // « Retour » stays at the top while the page scrolls under it (TV: the focus on arrival).
-            Positioned(top: 0, left: 0, right: 0, child: VxFloatingBar(backAutofocus: layout.isLarge)),
           ],
         ),
       ),

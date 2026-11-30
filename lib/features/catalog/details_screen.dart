@@ -147,10 +147,9 @@ class _ShareButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sharer = ref.watch(linkSharerProvider);
     return Builder(
-      builder: (anchor) => VxIconAction(
+      builder: (anchor) => VxHeaderAction(
         icon: Icons.share_outlined,
         label: 'Partager',
-        dense: true,
         onPressed: () => showVxMenu(
           anchor,
           label: 'Partager',
@@ -187,10 +186,9 @@ class _CustomizeButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(sessionProvider.select((s) => s.profile == null))) return const SizedBox.shrink();
     return Builder(
-      builder: (anchor) => VxIconAction(
+      builder: (anchor) => VxHeaderAction(
         icon: Icons.palette_outlined,
         label: 'Personnaliser',
-        dense: true,
         onPressed: () => showVxMenu(
           anchor,
           label: 'Personnaliser la fiche',
@@ -507,7 +505,10 @@ class _SeasonPoster extends StatelessWidget {
   static double heightOf(BuildContext context, double width) {
     final s = _scaleOf(Layout.of(context));
     final scaler = MediaQuery.textScalerOf(context);
-    return width * 1.5 + 6 * s + scaler.scale(13 * s) * 1.3 + scaler.scale(12 * s) * 1.3;
+    return width * 1.5 +
+        6 * s +
+        scaler.scale(VxText.size(13 * s)) * 1.3 +
+        scaler.scale(VxText.size(12 * s)) * 1.3;
   }
 
   @override
@@ -607,12 +608,14 @@ class _EpisodeCard extends StatelessWidget {
   static double _insetOf(double s) => 8 * s;
 
   // Line heights follow the text size chosen in the system settings, so the card never overflows.
-  static double _titleHeight(BuildContext context, double s) => MediaQuery.textScalerOf(context).scale(15 * s) * 1.3;
+  static double _titleHeight(BuildContext context, double s) =>
+      MediaQuery.textScalerOf(context).scale(VxText.size(15 * s)) * 1.3;
   static double _overviewHeight(BuildContext context, double s) =>
-      MediaQuery.textScalerOf(context).scale(13 * s) * 1.4 * overviewLines;
-  static double _factsHeight(BuildContext context, double s) => MediaQuery.textScalerOf(context).scale(12 * s) * 1.6;
+      MediaQuery.textScalerOf(context).scale(VxText.size(13 * s)) * 1.4 * overviewLines;
+  static double _factsHeight(BuildContext context, double s) =>
+      MediaQuery.textScalerOf(context).scale(VxText.size(12 * s)) * 1.6;
   static double _badgeHeight(BuildContext context, double s) =>
-      MediaQuery.textScalerOf(context).scale(12 * s) * 1.3 + 6 * s;
+      MediaQuery.textScalerOf(context).scale(VxText.size(12 * s)) * 1.3 + 6 * s;
 
   /// Height of a card: the row is a horizontal list, which needs it before building its cards.
   /// 16:9, taller only if the badges and the texts don't fit (large system text size).
@@ -1106,7 +1109,7 @@ class _LargeDetails extends StatelessWidget {
 class _LargeBack extends StatelessWidget {
   const _LargeBack();
 
-  static double heightOf(Layout layout) => layout.tv(10) * 2 + layout.tv(19) * 1.4;
+  static double heightOf(Layout layout) => layout.tv(10) * 2 + VxText.size(layout.tv(19)) * 1.4;
 
   @override
   Widget build(BuildContext context) {

@@ -12,39 +12,49 @@ double uiScale(BuildContext context) {
   return layout.isLarge ? layout.scale * 1.6 : 1.0;
 }
 
-/// Page of the account and legal screens: title bar, readable width, TV sizes.
-/// Opened directly (web link, no history), the back button goes to [fallback].
+/// A secondary page (account, settings, editors): the header of every page ([VxPageHeader]: back
+/// arrow, title, [actions]), then [children] in a column of reading width. Opened directly (web
+/// link, no history), the back arrow goes to [fallback].
 class InfoPage extends StatelessWidget {
-  const InfoPage({super.key, required this.title, required this.children, this.fallback = '/sign-in'});
+  const InfoPage({
+    super.key,
+    required this.title,
+    required this.children,
+    this.fallback = '/sign-in',
+    this.actions = const [],
+  });
 
   final String title;
   final List<Widget> children;
   final String fallback;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
-    final s = uiScale(context);
     final canPop = GoRouter.maybeOf(context)?.canPop() ?? Navigator.of(context).canPop();
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: VxColors.background,
-        title: Text(title, style: VxText.title(20 * s)),
-        leading: canPop
-            ? null
-            : IconButton(
-                tooltip: 'Retour',
-                icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: () => context.go(fallback),
-              ),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            VxPageHeader(
+              title: title,
+              back: true,
+              onBack: canPop ? null : () => context.go(fallback),
+              actions: actions,
+            ),
+            Expanded(child: InfoBody(children: children)),
+          ],
+        ),
       ),
-      body: InfoBody(children: children),
     );
   }
 }
 
-/// Body of a secondary page (charte graphique, § 6): one column of reading width, centered, at the
-/// page margins, 8 (TV 12) under the title bar and the end clear of what covers the page. Its
-/// blocks line up on the column's edges (no extra inset) and are [VxSizes.sectionGap] apart.
+/// Body of a secondary page (charte graphique, § 6): one column of reading width (720, TV 1200),
+/// centered, at the page margins, under the page's header, and the end clear of what covers the
+/// page. Its blocks line up on the column's edges (no extra inset).
 class InfoBody extends StatelessWidget {
   const InfoBody({super.key, required this.children});
 
@@ -53,13 +63,12 @@ class InfoBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    final s = uiScale(context);
     return ListView(
-      padding: EdgeInsets.fromLTRB(layout.gutter, layout.space(VxSpace.xs), layout.gutter, pageBottomPadding(context)),
+      padding: pageContentPadding(context),
       children: [
         Center(
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: 720 * s),
+            constraints: BoxConstraints(maxWidth: layout.size(720, tv: 1200)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
           ),
         ),

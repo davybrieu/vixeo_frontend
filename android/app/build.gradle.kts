@@ -35,7 +35,8 @@ val firebaseResources = mapOf(
 
 android {
     namespace = "app.vixeo.vixeo"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 is compiled against Android 17 (API 37): the app too.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

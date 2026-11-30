@@ -109,6 +109,17 @@ final installedVersionProvider = FutureProvider<InstalledVersion>((ref) async {
   return InstalledVersion(version: info.version, build: int.tryParse(info.buildNumber) ?? 0);
 });
 
+/// The installed version, shown in « Paramètres » (« Version »): null when it can't be read, never
+/// an error (nothing to retry).
+final appVersionProvider = FutureProvider<InstalledVersion?>((ref) async {
+  try {
+    final info = await PackageInfo.fromPlatform();
+    return InstalledVersion(version: info.version, build: int.tryParse(info.buildNumber) ?? 0);
+  } catch (_) {
+    return null;
+  }
+});
+
 final updateRepositoryProvider = Provider<UpdateRepository>((ref) => UpdateRepository(ref.read(apiClientProvider)));
 
 /// Last answer about updates: checked at launch, again when the app comes back to the foreground

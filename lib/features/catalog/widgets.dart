@@ -46,8 +46,8 @@ class PosterCard extends ConsumerWidget {
 
   // The caption of a phone card. Its lines follow the text size of the system settings.
   static const _captionGap = 6.0;
-  static double _nameHeight(BuildContext context) => MediaQuery.textScalerOf(context).scale(13) * 1.3;
-  static double _factsHeight(BuildContext context) => MediaQuery.textScalerOf(context).scale(11) * 1.6;
+  static double _nameHeight(BuildContext context) => MediaQuery.textScalerOf(context).scale(VxText.size(13)) * 1.3;
+  static double _factsHeight(BuildContext context) => MediaQuery.textScalerOf(context).scale(VxText.size(11)) * 1.6;
 
   /// Height of the name, year and rating under the image: phones only, 0 elsewhere. Rows and
   /// grids add it to [heightFor].

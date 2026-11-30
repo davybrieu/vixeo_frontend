@@ -6,6 +6,7 @@ import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/page_header.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/models.dart';
 import '../messages/widgets.dart' show errorText;
@@ -49,16 +50,14 @@ class _ListDetailsScreenState extends ConsumerState<ListDetailsScreen> {
       title: list.title,
       actions: [
         if (list.isMine)
-          VxIconAction(
+          VxHeaderAction(
             icon: Icons.edit_outlined,
             label: 'Modifier la liste',
-            dense: true,
             onPressed: () => context.push(ListEditorScreen.editLocation(list.id)),
           ),
-        VxIconAction(
+        VxHeaderAction(
           icon: Icons.more_horiz_rounded,
           label: 'Options de la liste',
-          dense: true,
           onPressed: () => showListMenu(context, ref, list),
         ),
       ],

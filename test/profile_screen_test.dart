@@ -657,6 +657,11 @@ void main() {
     expect(top('COMPTE'), lessThan(top('GÉNÉRAL')));
     // The home rows are arranged here (no button on the home page any more).
     expect(top('GÉNÉRAL'), lessThan(top('Rangées de l’accueil')));
+    // Like the settings of iOS: groups of rows, the spoilers switch with its sentence, then « À propos ».
+    expect(find.bySemanticsLabel('Masquer les spoilers des épisodes, désactivé'), findsOneWidget);
+    expect(find.textContaining('Floute l’image'), findsOneWidget);
+    expect(top('Rangées de l’accueil'), lessThan(top('À PROPOS')));
+    expect(find.bySemanticsLabel('Licences'), findsOneWidget);
   });
 
   testWidgets('« Partager » sends the profile\'s page, or copies it', (tester) async {

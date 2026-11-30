@@ -7,6 +7,7 @@ import '../../core/device/layout.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/card.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/page_header.dart';
 import '../catalog/models.dart';
 import '../social/review_likes.dart';
 import '../tmdb/rating_form.dart' show StarRow;
@@ -58,10 +59,9 @@ class _ReviewThreadScreenState extends ConsumerState<ReviewThreadScreen> {
     return NetworkPage(
       title: value.isMine ? 'Mon avis' : 'Avis de ${value.author.name}',
       actions: [
-        VxIconAction(
+        VxHeaderAction(
           icon: Icons.more_horiz_rounded,
           label: 'Options de l’avis',
-          dense: true,
           onPressed: () => showReviewMenu(context, ref, value),
         ),
       ],

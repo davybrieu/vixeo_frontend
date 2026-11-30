@@ -290,7 +290,47 @@ lib/
   `app.vixeo://auth` ou la boucle locale de Windows et échange PKCE (`/auth/email/token`). La
   connexion par lien n'existe plus (le code l'a remplacée). Tests : `test/account_test.dart`.
 - **Polices** : Sora et Inter sont dans `assets/fonts` (licence OFL) ; rien n'est téléchargé au
-  lancement (pas de `google_fonts`).
+  lancement (pas de `google_fonts`). **Tout texte est dessiné à 90 % de la taille donnée**
+  (demande du développeur, 30/11/2026 : « trop grosses, d'un ou deux pixels ») : `VxText.title` /
+  `VxText.body` appliquent `VxText.scale` (0,9), les pages gardent les tailles de la charte (15 →
+  13,5, 28 → 25,2) ; les styles de Material (`textTheme`) aussi ; une hauteur de ligne calculée à
+  la main passe par `VxText.size(13) * 1.3`. Le mot du logo garde sa taille (`VxLogo`).
+- **En-tête des pages : le même partout** (demande du développeur, 30/11/2026, d'après les
+  réglages d'iOS et de Bingers) : **`VxPageHeader`** (`core/widgets/page_header.dart`) sur une
+  ligne : la flèche de retour à gauche (`back`, `VxBackButton` : une flèche simple, sans rond),
+  **le titre juste à côté**, et à droite les actions de la page (**`VxHeaderAction`** : une
+  icône, de la taille de la flèche, sans texte visible ; verte quand `active`) ; la flèche et les
+  icônes sont dessinées sur les marges de la page. Puis, sur les pages principales, le champ de
+  recherche et les filtres. Pages secondaires : `InfoPage` (même en-tête, `fallback` quand il n'y
+  a rien dessous), `NetworkPage`, « Voir tout » du catalogue, « Où regarder » / « Vu par »,
+  « Connecter une TV », connexion par e-mail, abonnés / abonnements. Plus d'`AppBar` de Material.
+  Seules les pages dont le haut est une image (fiche, personne, profil et sa couverture) gardent
+  des boutons ronds sur un fond sombre (`VxFloatingBar`, `VxBackButton(backdrop: true)`), comme le
+  lecteur ; la conversation garde son en-tête (avatar et nom) aligné de la même façon. Test :
+  `test/design_test.dart`.
+- **Réglages façon iOS / Bingers** (demande du développeur, 30/11/2026) :
+  `profiles/settings_rows.dart` : **`SettingsGroup`** (titre en petites capitales au-dessus, lignes
+  sur un fond arrondi `VxColors.grouped` séparées par un trait qui commence sous le nom, phrase
+  d'explication dessous `footer`, 32 (TV 48) entre deux groupes), **`SettingsTile`** (icône blanche
+  sur une tuile de couleur `SettingsColors`, nom, `subtitle`, valeur grise à droite, chevron ;
+  `destructive` en rouge, `busy` : cercle ; sans `onPressed` : une valeur à lire, non focalisable ;
+  lue « nom : valeur ») et **`SettingsSwitchTile`** (interrupteur, toute la ligne bascule ; lue
+  « nom, activé »). Utilisés par « Paramètres », « Lecture », « Notifications », « Mon compte »,
+  « Appareils connectés », « Rangées de l’accueil » et « Compte privé » de « Modifier le profil ».
+  Les couleurs des icônes sont la seule exception à l'accent unique de la charte.
+  **« Paramètres »** (`/settings`, `ProfileSettingsScreen`) : « Compte » (Compte, Appareils
+  connectés, Connecter une TV), « Général » (Lecture, Rangées de l’accueil, Notifications),
+  **« Masquer les spoilers des épisodes »** (le réglage No spoil, `no_spoiler`, avec sa phrase),
+  « À propos » (Version, `appVersionProvider`, et Licences, `showLicensePage`).
+- **Dépendances** (mises à jour le 30/11/2026, demande du développeur) : toutes à leur dernière
+  version, sauf **`window_manager`, gardé en 0.5** : à partir de la 0.6 il repose sur un cœur C++
+  (`nativeapi`) compilé depuis les sources sur chaque plateforme (Android et le Linux des tests
+  compris) et indisponible sur le web, ce qui casserait la version web ; y passer demande de
+  sortir son import derrière une importation conditionnelle et un essai sur un vrai PC.
+  `flutter_local_notifications` 23 est compilé pour Android 17 : `compileSdk` au moins 37
+  (`android/app/build.gradle.kts`). Actions GitHub : `actions/checkout@v7`, `setup-java@v6`,
+  `action-gh-release@v3`. pub.dev n'est pas joignable depuis le conteneur : les versions se lisent
+  dans le journal de la CI (`flutter pub get` écrit « (x available) »).
 - **API** : passer par `ApiClient` (jeton Bearer ajouté automatiquement, sans en-tête de profil,
   erreurs → `ApiException` avec le message français de l'API, 401 → session expirée).
 - **Modèles** : écrits à la main d'après `vixeo_backend/docs/openapi.json` (seuls les champs
@@ -500,8 +540,9 @@ lib/
   `vixeo_backend/docs/messagerie.md`) : **une entrée à part de la navigation** (demande du
   développeur, 23/11/2026 : pas dans le « Fil d'actualité »), onglet du téléphone et entrée du rail
   **« Messages »** après « Recherche » (`ConversationsScreen`, `/messages` ; uniquement si le compte possède un pseudo :
-  `socialAvailable`, la route mène à l'accueil) : `VxPageHeader` avec « Écrire à un membre… »
-  (recherche des comptes, `MemberSearchResults`) et « Créer un groupe » (`VxIconAction`), les
+  `socialAvailable`, la route mène à l'accueil) : `VxPageHeader` avec « Créer un groupe » à droite
+  du titre (`VxHeaderAction`) et « Écrire à un membre… » (recherche des comptes,
+  `MemberSearchResults`), les
   **demandes reçues** (« Accepter » ✓ / « Refuser » ✕) puis les conversations (avatar ou icône du
   groupe, « Vous : … », date, pastille des non lus). **Pastille de la navigation** sur « Messages »
   (onglet et rail, comme « Notifications » : `NavigationBadge`, « 9+ » au-delà de 9, lue
@@ -612,7 +653,7 @@ lib/
   - **Note en fin de lecture** (demande du développeur, 23/11/2026) : dans les derniers 8 % d'un
     film ou d'un épisode (5 min au plus, `atTheEnd`), le lecteur marque le titre vu (film :
     « Vu » ; épisode : synchro `episode:…` et visionnage, `POST /profiles/{id}/diary`) puis, si le profil a gardé
-    **« Proposer de noter à la fin »** (« Paramètres du profil » → « Après la lecture »,
+    **« Proposer de noter à la fin »** (« Paramètres » → « Lecture » → « Après la lecture »,
     `rate_after_watching`, activé par défaut) et n'a pas encore noté le titre, une carte
     (`RateAfterWatchingCard`) : « Noter », « Plus tard » et le lien **« Désactiver dans les
     paramètres »**, qui remplace le lecteur par `/profile/preferences?setting=rate`
@@ -639,8 +680,8 @@ lib/
 - **Pas de page « Avancé »** (supprimée, demande du développeur, 25/11/2026 : ni `/profil/avance`,
   ni « Mémoriser le dernier profil », ni « Vider le cache ») : l'unique profil du compte est
   automatiquement restauré au lancement. Lignes des réglages communes :
-  `profiles/settings_rows.dart` (`SettingsSection`, `SettingsChoiceRow`, `SettingsSwitchRow`,
-  `SettingsActionRow`).
+  `profiles/settings_rows.dart` (`SettingsGroup`, `SettingsTile`, `SettingsSwitchTile`, voir
+  « Réglages façon iOS / Bingers »).
 - **Rail de navigation sur un écran bas** : icônes et marges rétrécissent selon la hauteur
   (40 au minimum), puis le rail défile avec une barre (`_Rail`, `shell/app_shell.dart`). Test :
   `test/profile_features_test.dart`.
@@ -804,11 +845,12 @@ lib/
   la fiche : l'image sans texte
   (`textless_backdrop_url`, via `TitleDetails.background(size)`), sinon `backdrop_url`. Le lecteur
   d'écran lit toujours le nom.
-- **Paramètres du profil** (`/profile/preferences`, `ProfilePreferencesScreen`, API :
-  `vixeo_backend/docs/lecture.md`) : langue audio préférée (null = version originale), langue des
-  sous-titres (null = désactivés ; noms dans `profiles/languages.dart`, mêmes codes que l'API) et
-  « Passer automatiquement » le générique de début, le résumé, le générique de fin, l'aperçu
-  (sinon le lecteur montrera un bouton « Passer »). Champs du profil unique : synchronisés. Le lecteur n'existe pas encore : `features/playback` (`PlaybackRepository`,
+- **« Lecture »** (« Paramètres » → « Général », `/profile/preferences`, `ProfilePreferencesScreen`,
+  API : `vixeo_backend/docs/lecture.md`) : langue audio préférée (null = version originale), langue
+  des sous-titres (null = désactivés ; noms dans `profiles/languages.dart`, mêmes codes que l'API),
+  « Passer automatiquement » le générique de début, le résumé « Précédemment », le générique de
+  fin, l'aperçu de l'épisode suivant (sinon le lecteur montrera un bouton « Passer ») et « Après
+  la lecture ». No spoil est dans « Paramètres » (« Masquer les spoilers des épisodes »). Champs du profil unique : synchronisés. Le lecteur n'existe pas encore : `features/playback` (`PlaybackRepository`,
   `SkipSegments.at`, `SkipKind.autoFor`) prépare ce qu'il utilisera. Les applis ne parlent jamais
   à OpenSubtitles ni à TheIntroDB : tout passe par l'API (clé Vixeo commune).
 - **En haut à droite de la fiche : « Partager » puis « Personnaliser »** (demande du développeur,
@@ -861,13 +903,13 @@ lib/
   30/11/2026 ; plus d'adresse `/titre/:type/:id/bandes-annonces`) ; la ligne n'existe pas sans
   bande-annonce.
 - **Bouton retour toujours visible** (demande du développeur, 25/11/2026) : sur une page dont le
-  contenu défile sous le haut de l'écran (fiche, page d'une personne, pages de profil, « Voir
-  tout » du catalogue), le retour (et les boutons de droite : « ⋮ », partage…) reste en
-  haut quand on fait défiler : `VxFloatingBar` (`core/widgets/page_header.dart`), dernier enfant
-  d'un `Stack` au-dessus de la page (`Positioned(top: 0, left: 0, right: 0)`), place laissée en
-  haut de la page (`VxFloatingBar.heightOf`) ; chaque bouton de droite sur un rond sombre. Fiche
-  grand écran : « Retour » avec son mot (`_LargeBack`). Les pages à `VxPageHeader` ou `InfoPage`
-  gardent leur en-tête fixe. Test : `test/tmdb_test.dart`.
+  haut est une image et dont le contenu défile dessous (fiche, page d'une personne, pages de
+  profil), le retour (et les boutons de droite : « ⋮ », partage…) reste en haut quand on fait
+  défiler : `VxFloatingBar` (`core/widgets/page_header.dart`), dernier enfant d'un `Stack`
+  au-dessus de la page (`Positioned(top: 0, left: 0, right: 0)`), place laissée en haut de la page
+  (`VxFloatingBar.heightOf`) ; chaque bouton sur un rond sombre (`VxColors.scrim`). Fiche grand
+  écran : « Retour » avec son mot (`_LargeBack`). Toutes les autres pages ont l'en-tête fixe
+  `VxPageHeader` (voir « En-tête des pages »). Test : `test/tmdb_test.dart`.
 - **Épisodes d'une série** (`_Episodes`, `_EpisodeCard`, `catalog/details_screen.dart` ; demande
   du développeur) : sous les puces des saisons, une **rangée horizontale** de grandes cartes
   (largeur 300 téléphone, 340 tablette, 520 TV) qui défile de gauche à droite. Carte : image 16:9
@@ -1004,10 +1046,10 @@ lib/
 - **Espacements** (charte, § 5) : les écarts d'une page ont un nom dans `core/design.dart`
   (`layout.sectionGap`, `titleGap`, `introGap`, `listGap`, `cardGap`) et le bas d'une page qui
   défile passe par `pageBottomPadding(context)` (place de la barre d'onglets comprise). Pages
-  secondaires : `InfoPage` / `InfoBody`, `InfoIntro`, `InfoSection`, `VxCard`, tout aligné sur
-  la colonne (pas de retrait). « Paramètres » (onglet) a le `VxPageHeader` des pages
-  principales. Paramètres du profil : chaque groupe passe par `_Section`
-  (`profile_preferences_screen.dart`). Tests : `test/design_test.dart`.
+  secondaires : `InfoPage` / `InfoBody` (colonne de 720, TV 1200), `InfoIntro`, `InfoSection`,
+  `VxCard`, tout aligné sur la colonne (pas de retrait) ; les réglages : `SettingsGroup` (titres,
+  lignes et phrases à 16 (TV 28) du bord du groupe). « Paramètres » (onglet) a le `VxPageHeader`
+  des pages principales. Tests : `test/design_test.dart`.
 - **Logo** (`brand/README.md`) : V blanc, triangle vert, « Vixeo » en Sora ExtraBold, couleurs
   de la charte, **le même partout** (demande du développeur) : `VxLogo` dans l'appli (mêmes
   formes que `brand/vixeo-logo.svg`), icône Android adaptative
@@ -1042,8 +1084,8 @@ lib/
   la distribution et la recherche), recherche (filtres type / genre / années, tri, grande image
   sur grand écran, résultats groupés, recherches récentes synchronisées), notes IMDb (jeux de
   données importés par l'API) sinon TMDb, avec leurs votants (« Notes »), sur les titres et les épisodes,
-  « À voir », « Avis » (notes et commentaires), « Mon profil » (paramètres
-  d’apparence, No spoil, langues et lecture automatique,
+  « À voir », « Avis » (notes et commentaires), « Paramètres » façon iOS (No spoil, « Lecture » :
+  langues et lecture automatique,
   connecter une TV, Notifications (nouveaux épisodes, activité ; Windows par le
   canal temps réel, appli ouverte),
   déconnexion, mon compte : export et suppression, appareils connectés),

@@ -34,13 +34,13 @@ dependencies:
     sdk: flutter
   # Material widgets and their translations (Flutter 3.47 moved them out of the SDK:
   # package:flutter/material.dart is deprecated). go_router uses it too.
-  material_ui: ^1.10.0
+  material_ui: ^1.11.1
   font_awesome_flutter: ^11.0.0
-  flutter_riverpod: ^3.4.3
-  go_router: ^18.1.2
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.1.4
   dio: ^5.11.1
   flutter_secure_storage: ^11.2.0
-  cached_network_image: ^4.0.6
+  cached_network_image: ^4.0.7
   flutter_cache_manager: ^3.5.0
   url_launcher: ^6.3.3
   # The player's engines (lib/features/playback/engine): the screen and its controls are common,
@@ -49,21 +49,23 @@ dependencies:
   # - Windows: media_kit (libmpv, bundled by media_kit_libs_windows_video): HLS, MP4, MKV… with
   #   the headers returned by the Vixeo API.
   # - The tests (and macOS / Linux): video_player.
-  video_player: ^2.9.2
-  better_native_video_player: ^1.9.1
-  media_kit: ^1.2.3
+  video_player: ^2.14.1
+  better_native_video_player: ^1.10.0
+  media_kit: ^1.2.6
   media_kit_video: ^2.0.1
   media_kit_libs_windows_video: ^1.0.11
-  # Windows: the player's full screen.
-  window_manager: ^0.5.1
+  # Windows: the player's full screen. Kept on 0.5: from 0.6, window_manager is rebuilt on a C++
+  # core (nativeapi) compiled from source on every platform (Android and the tests' Linux too) and
+  # unavailable on the web, which would break the web build (CLAUDE.md, « Dépendances »).
+  window_manager: ^0.5.2
   package_info_plus: ^10.2.2
   crypto: ^3.0.8
   path_provider: ^2.1.6
   # Push notifications sent by the Vixeo server (Firebase Cloud Messaging), and those received
   # while the app is open, shown by the app (docs/notifications.md of vixeo_backend).
-  firebase_core: ^5.0.0
-  firebase_messaging: ^17.0.0
-  flutter_local_notifications: ^22.3.3
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
+  flutter_local_notifications: ^23.0.4
   # Native photo/video selection on Android, iOS and Windows.
   file_picker: ^13.4.1
   # « Continuer avec Google / Apple » (features/auth/social_sign_in.dart): the sign-in page in a

@@ -336,12 +336,20 @@ class _Header extends StatelessWidget {
         : page.isPending && !page.isRequest
         ? 'Demande envoyée'
         : '@${page.participant?.username ?? ''}';
+    // Like the header of every page (VxPageHeader): the arrow and the options' icon on the page
+    // margins, the conversation's name just after the arrow.
+    final inset = VxBackButton.insetOf(layout);
     return Padding(
-      padding: EdgeInsets.fromLTRB(layout.gutter, layout.space(VxSpace.xs), layout.gutter, layout.space(VxSpace.xs)),
+      padding: EdgeInsets.fromLTRB(
+        layout.gutter - inset,
+        layout.space(VxSpace.xs),
+        layout.gutter - (onOptions == null ? 0 : inset),
+        layout.space(VxSpace.xs),
+      ),
       child: Row(
         children: [
           const VxBackButton(),
-          SizedBox(width: layout.space(VxSpace.s)),
+          SizedBox(width: layout.space(VxSpace.xxs)),
           Expanded(
             child: VxFocusable(
               autofocus: true,
@@ -381,15 +389,12 @@ class _Header extends StatelessWidget {
               ),
             ),
           ),
-          if (onOptions != null) ...[
-            SizedBox(width: layout.space(VxSpace.xs)),
-            VxIconAction(
-              icon: page?.isGroup ?? false ? Icons.tune_rounded : Icons.more_horiz_rounded,
+          if (onOptions != null)
+            VxHeaderAction(
+              icon: page?.isGroup ?? false ? Icons.tune_rounded : Icons.more_vert_rounded,
               label: page?.isGroup ?? false ? 'Gérer le groupe' : 'Options de la conversation',
-              dense: true,
               onPressed: onOptions,
             ),
-          ],
         ],
       ),
     );
@@ -765,7 +770,7 @@ Future<void> _openImage(BuildContext context, ChatAttachment attachment) => show
             Positioned(
               top: MediaQuery.paddingOf(context).top + layout.space(VxSpace.s),
               left: layout.gutter,
-              child: VxBackButton(onPressed: () => Navigator.of(dialogContext).pop()),
+              child: VxBackButton(backdrop: true, onPressed: () => Navigator.of(dialogContext).pop()),
             ),
           ],
         );

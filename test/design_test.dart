@@ -6,9 +6,7 @@ import 'package:vixeo/app.dart';
 import 'package:vixeo/core/design.dart';
 import 'package:vixeo/core/device/layout.dart';
 import 'package:vixeo/core/theme.dart';
-import 'package:vixeo/core/widgets/card.dart';
 import 'package:vixeo/core/widgets/common.dart';
-import 'package:vixeo/core/widgets/focusable.dart';
 import 'package:vixeo/core/widgets/page_header.dart';
 import 'package:vixeo/features/account/devices_screen.dart';
 import 'package:vixeo/features/auth/models.dart';
@@ -20,6 +18,7 @@ import 'package:vixeo/features/library/library.dart';
 import 'package:vixeo/features/library/my_list_screen.dart';
 import 'package:vixeo/features/profiles/profile_preferences_screen.dart';
 import 'package:vixeo/features/profiles/profile_settings_screen.dart';
+import 'package:vixeo/features/profiles/settings_rows.dart';
 import 'package:vixeo/features/search/filter_bar.dart';
 import 'package:vixeo/features/search/search_screen.dart';
 import 'package:vixeo/features/tmdb/reviews_screen.dart';
@@ -193,17 +192,28 @@ void main() {
     expect(bottom, 32 + 66);
   });
 
-  testWidgets('Paramètres starts like the other main pages', (tester) async {
+  testWidgets('every page has the same header: back arrow, title just after it, at the height of the tabs\' titles', (
+    tester,
+  ) async {
     await pumpPage(tester, const SearchScreen());
-    final search = tester.getTopLeft(find.text('Recherche'));
+    final search = tester.getRect(find.text('Recherche'));
+    // A tab: the title on the page margin.
+    expect(search.left, 20);
 
-    // The single account profile opens settings as a secondary page with a back button.
+    // Opened from the profile page on a phone: the back arrow on the left of the title.
     await pumpPage(tester, const ProfileSettingsScreen(), overrides: [sessionProvider.overrideWith(WithProfile.new)]);
     expect(find.byType(VxBackButton), findsOneWidget);
-    expect(tester.getTopLeft(find.text('Paramètres').first).dx, search.dx);
+    final back = tester.getRect(find.byType(VxBackButton));
+    final arrow = tester.getRect(find.descendant(of: find.byType(VxBackButton), matching: find.byType(Icon)));
+    final title = tester.getRect(find.text('Paramètres'));
+    // The arrow drawn on the page margin, the title just after it, all on the line of the tabs' titles.
+    expect(arrow.left, 20);
+    expect(title.left - back.right, inInclusiveRange(0, 8));
+    expect(title.center.dy, closeTo(search.center.dy, 0.5));
+    expect(back.center.dy, closeTo(title.center.dy, 0.5));
   });
 
-  testWidgets('secondary pages: texts on the same edge as the cards', (tester) async {
+  testWidgets('settings: the groups\' titles, rows and footers line up inside the groups', (tester) async {
     // A phone wide enough for the test font (wider than Inter).
     const phone = Size(520, 1200);
     await pumpPage(
@@ -212,14 +222,11 @@ void main() {
       overrides: [sessionProvider.overrideWith(WithProfile.new)],
       size: phone,
     );
-    final intro = tester.getTopLeft(find.textContaining('Personnalisez')).dx;
-    expect(tester.getTopLeft(find.text('No spoil')).dx, intro);
-    expect(
-      tester
-          .getTopLeft(find.ancestor(of: find.text('Activer No spoil'), matching: find.byType(VxFocusable)).first)
-          .dx,
-      intro,
-    );
+    final group = tester.getRect(find.byType(SettingsGroup).first);
+    expect(group.left, 20);
+    expect(tester.getTopLeft(find.text('LANGUES')).dx, group.left + 16);
+    expect(tester.getTopLeft(find.byType(SettingsIcon).first).dx, group.left + 16);
+    expect(tester.getTopLeft(find.textContaining('synchronisées entre vos appareils')).dx, group.left + 16);
 
     await pumpPage(
       tester,
@@ -230,7 +237,18 @@ void main() {
       ],
       size: phone,
     );
-    expect(tester.getTopLeft(find.byType(VxCard)).dx, tester.getTopLeft(find.textContaining('180 jours')).dx);
+    expect(
+      tester.getTopLeft(find.textContaining('180 jours')).dx,
+      tester.getTopLeft(find.byType(SettingsGroup)).dx + 16,
+    );
+    expect(find.bySemanticsLabel(RegExp('^Vixeo Web. Cet appareil')), findsOneWidget);
+  });
+
+  test('texts are drawn 10 % smaller than the sizes they are given', () {
+    expect(VxText.body(15).fontSize, closeTo(13.5, 0.001));
+    expect(VxText.title(28).fontSize, closeTo(25.2, 0.001));
+    expect(VxText.size(20), closeTo(18, 0.001));
+    expect(buildVixeoTheme().textTheme.bodyMedium?.fontSize, closeTo(12.6, 0.001));
   });
 
   testWidgets('the logo is drawn at the size of its word and read « Vixeo »', (tester) async {

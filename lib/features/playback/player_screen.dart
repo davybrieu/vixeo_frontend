@@ -1015,9 +1015,15 @@ class _TopBar extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          // The same place as the back button of the other pages (VxPageHeader).
-          padding: EdgeInsets.fromLTRB(layout.gutter, layout.space(VxSpace.m), layout.gutter, layout.size(32, tv: 48)),
-          child: Row(children: [VxBackButton(onPressed: onBack), const Spacer()]),
+          // The same place as the back arrow of the other pages (VxPageHeader), on its dark round
+          // backdrop over the video.
+          padding: EdgeInsets.fromLTRB(
+            layout.gutter - VxBackButton.insetOf(layout),
+            layout.space(VxSpace.xs),
+            layout.gutter,
+            layout.size(32, tv: 48),
+          ),
+          child: Row(children: [VxBackButton(onPressed: onBack, backdrop: true), const Spacer()]),
         ),
       ),
     );

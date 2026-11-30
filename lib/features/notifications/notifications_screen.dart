@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_exception.dart';
+import '../../core/device/layout.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/card.dart';
 import '../../core/widgets/common.dart';
@@ -113,7 +114,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = uiScale(context);
+    final layout = Layout.of(context);
     final availability = ref.watch(pushAvailabilityProvider);
 
     if (availability.value == PushAvailability.unsupported || !_notifications.supported) {
@@ -142,14 +143,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             title: 'Bientôt disponibles',
             text: 'Cette version de l’appli ne reçoit pas encore les notifications. Installez la dernière version.',
           ),
-          SizedBox(height: 24 * s),
+          SizedBox(height: SettingsGroup.gapOf(layout)),
         ] else if (availability.value == PushAvailability.serverOff) ...[
           const _Notice(
             icon: Icons.notifications_paused_outlined,
             title: 'Bientôt disponibles',
             text: 'Le serveur n’envoie pas encore de notifications.',
           ),
-          SizedBox(height: 24 * s),
+          SizedBox(height: SettingsGroup.gapOf(layout)),
         ] else if (_allowed == false) ...[
           _Notice(
             icon: Icons.notifications_off_outlined,
@@ -162,37 +163,38 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               onPressed: _notifications.openSettings,
             ),
           ),
-          SizedBox(height: 24 * s),
+          SizedBox(height: SettingsGroup.gapOf(layout)),
         ],
-        SettingsSection(
-          'Alertes',
-          scale: s,
+        SettingsGroup(
+          title: 'Alertes',
+          footer: 'Nouveaux épisodes : quand un épisode d’une série « À voir » sort. Activité : quand un membre '
+              'vous écrit, vous suit, demande à vous suivre, accepte votre demande ou aime un de vos avis.',
           children: [
-            SettingsSwitchRow(
-              label: 'Nouveaux épisodes',
-              detail: 'Quand un nouvel épisode d’une série « À voir » sort.',
+            SettingsSwitchTile(
+              icon: Icons.live_tv_rounded,
+              color: SettingsColors.red,
+              title: 'Nouveaux épisodes',
               value: enabled,
               autofocus: true,
               onChanged: ready ? _toggle : null,
             ),
-            SettingsSwitchRow(
-              label: 'Activité',
-              detail:
-                  'Quand un membre vous écrit, vous suit, demande à vous suivre, accepte votre demande ou aime un de vos avis.',
+            SettingsSwitchTile(
+              icon: Icons.people_rounded,
+              color: SettingsColors.blue,
+              title: 'Activité',
               value: social,
               onChanged: ready ? _toggleSocial : null,
             ),
           ],
         ),
-        SettingsSection(
-          'Test',
-          scale: s,
+        SettingsGroup(
+          footer: 'Pour vérifier que les notifications arrivent sur cet appareil.',
           last: true,
           children: [
-            SettingsActionRow(
-              icon: Icons.notifications_active_outlined,
-              label: 'Envoyer une notification de test',
-              detail: 'Pour vérifier que les notifications arrivent sur cet appareil.',
+            SettingsTile(
+              icon: Icons.notifications_active_rounded,
+              color: SettingsColors.pink,
+              title: 'Envoyer une notification de test',
               busy: _sending,
               onPressed: ready ? _sendTest : null,
             ),

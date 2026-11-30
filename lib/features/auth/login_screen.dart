@@ -9,6 +9,7 @@ import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/focusable.dart';
+import '../../core/widgets/page_header.dart';
 import 'device_login.dart';
 import 'session.dart';
 import 'social_sign_in.dart';
@@ -428,19 +429,26 @@ class _EmailLoginScreenState extends ConsumerState<EmailLoginScreen> {
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        leading: IconButton(
-          tooltip: 'Retour',
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.go('/sign-in'),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            VxPageHeader(
+              title: _codeSent ? 'Saisissez votre code' : 'Connexion par e-mail',
+              back: true,
+              onBack: () => context.go('/sign-in'),
+            ),
+            Expanded(child: _form(context, layout)),
+          ],
         ),
-        title: const VxLogo(size: 20),
-        centerTitle: true,
       ),
-      body: Center(
+    );
+  }
+
+  Widget _form(BuildContext context, Layout layout) => Center(
         child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(layout.gutter, 8, layout.gutter, 32),
+          padding: EdgeInsets.fromLTRB(layout.gutter, 0, layout.gutter, 32),
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: layout.isLarge ? layout.tv(640).clamp(440, 640).toDouble() : 440),
             child: Form(
@@ -448,9 +456,6 @@ class _EmailLoginScreenState extends ConsumerState<EmailLoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(_codeSent ? 'Saisissez votre code' : 'Se connecter avec l’e-mail',
-                    style: VxText.title(layout.isLarge ? 32 : 28)),
-                  const SizedBox(height: 8),
                   Text(
                     _codeSent
                         ? 'Un code à 6 chiffres a été envoyé à ${_email.text.trim()}. Il est valable 10 minutes.'
@@ -513,7 +518,5 @@ class _EmailLoginScreenState extends ConsumerState<EmailLoginScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }

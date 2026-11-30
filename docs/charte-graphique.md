@@ -44,8 +44,13 @@ Les valeurs sont dans le code, et il faut s'en servir plutôt que d'écrire des 
 | Texte discret | `textMuted` | `#808B84` | aides, mentions, icônes inactives |
 | Erreur | `error` | `#FF7A7A` | champs en erreur, messages d'erreur |
 | Danger | `danger` / `dangerText` | `#B42318` / `#EF4444` | actions destructives : bouton plein (supprimer), texte rouge (se déconnecter) |
+| Voile | `scrim` | `#070A08` à 55 % | rond sombre des boutons posés sur une image ou une vidéo (retour, partage) |
+| Groupe de réglages | `grouped` | `#151B17` | fond arrondi des groupes de réglages (`SettingsGroup`) |
 
 Règles :
+- **Exception à l'accent unique : les icônes des réglages** (`SettingsColors`, comme iOS) : une
+  tuile de couleur (bleu, vert, rouge, orange, violet, indigo, rose, bleu clair, gris) et une icône
+  blanche, dans « Paramètres » et ses pages seulement.
 - Les tons des affiches sans image viennent de `VxColors.tone(id)` : toujours la même couleur pour
   un même titre.
 - Une puce ou un bouton choisi prend le vert à 14 % d'opacité en fond, avec un texte vert.
@@ -58,6 +63,11 @@ Deux polices, livrées avec l'appli (`assets/fonts`, licence OFL, rien n'est té
 pour les titres (`VxText.title`, interligne 1,15) et **Inter** pour le texte (`VxText.body`,
 interligne 1,45).
 
+**Les textes sont dessinés à 90 % des tailles ci-dessous** (`VxText.scale`, demande du
+développeur, 30/11/2026 : « trop gros d'un ou deux pixels ») : on écrit la taille du tableau
+(`VxText.body(15)`), l'appli dessine 13,5. Les styles de Material (`textTheme` : fenêtres, listes)
+suivent la même règle ; une hauteur de ligne calculée à la main passe par `VxText.size(…)`.
+
 | Rôle | Téléphone | TV (1920 × 1080) | Graisse | Dans le code |
 | --- | --- | --- | --- | --- |
 | Titre de la grande image | 32–36 | 88–100 | 800 | `VxText.title(…, weight: w800)` |
@@ -68,7 +78,7 @@ interligne 1,45).
 | Bouton | 16 | 24 | 600 | `VxButton` |
 | Puce | 14 | 24 | 500–600 | `FilterChipButton` |
 
-Sur TV, jamais moins de 18 px.
+Sur TV, jamais moins de 18 px dans le tableau (16 une fois dessiné).
 
 ## 4. Tailles sur chaque écran
 
@@ -128,12 +138,16 @@ l'ajoute à l'échelle ici et dans `design.dart`. Des tests vérifient les valeu
 
 ### En-tête de page (`VxPageHeader`)
 
-Recherche, Ma liste et Mes avis commencent toutes par le même en-tête, donc avec les mêmes
-espacements. Un test le vérifie (`test/design_test.dart`) :
+**Toutes les pages** commencent par le même en-tête (demande du développeur, 30/11/2026, comme les
+réglages d'iOS) : sur une ligne, la flèche de retour à gauche (pages ouvertes par-dessus une
+autre : `back`), **le titre juste à côté**, et à droite les actions de la page (`VxHeaderAction` :
+une icône de 24 (TV 40) dans un bouton de 44 (TV 76), sans texte, verte quand elle est active).
+La flèche et les icônes sont dessinées sur les marges de la page ; le titre est à la même hauteur
+avec ou sans flèche. Les onglets n'ont pas de flèche. Un test le vérifie (`test/design_test.dart`) :
 
 ```
-↕ 16 (TV 24)
-Titre de page                      28 (TV 56), Sora 700
+↕ 8 (TV 12)
+← Titre de page              ⋮ +   ligne de 44 (TV 76) ; titre 28 (TV 56), Sora 700
 ↕ 16 (TV 24)
 [ Champ de recherche ]             largeur max. 720 (TV 1100), pleine largeur sur téléphone
 ↕ 12 (TV 18)
@@ -167,6 +181,9 @@ Contenu                            pageContentPadding(context)
   Réglé une fois pour toutes dans le thème (`VxFadePageTransitionsBuilder`, `VxPageTransition`,
   `core/theme.dart`).
 
+Seules les pages dont le haut est une image (fiche, personne, profil et sa couverture) posent
+leurs boutons sur un rond sombre (`VxFloatingBar`, `scrim`), comme le lecteur.
+
 ### Pages principales sans recherche
 
 « Paramètres » (onglet du profil) commence par le même `VxPageHeader` (titre seul), puis
@@ -174,14 +191,36 @@ Contenu                            pageContentPadding(context)
 
 ### Pages secondaires
 
-Les pages secondaires (Paramètres du profil, compte, appareils, Mon avis, contrôle
-parental, code PIN) utilisent `InfoPage`, ou `InfoBody` sous leur propre barre de titre :
-- une barre de titre ;
-- une colonne de lecture centrée (720 au plus), aux marges de page, 8 (TV 12) sous la barre ;
+Les pages secondaires (Lecture, compte, appareils, Mon avis…) utilisent `InfoPage`, ou `InfoBody`
+sous leur `VxPageHeader` :
+- l'en-tête de page, avec la flèche de retour ;
+- une colonne de lecture centrée (720 au plus, TV 1200), aux marges de page ;
 - **tout est aligné sur les bords de la colonne** : texte d'introduction (`InfoIntro`), titres
   de section (`InfoSection`), cartes. Pas de retrait de 12 pour les textes ;
 - des cartes `VxCard` (marge intérieure 20, TV 30), espacées comme des sections (24, TV 36) ou
-  comme des lignes de liste (12, TV 18) quand elles se répètent (appareils, profils).
+  comme des lignes de liste (12, TV 18) quand elles se répètent.
+
+### Réglages (`SettingsGroup`, `SettingsTile`, `SettingsSwitchTile`)
+
+« Paramètres » et ses pages (Lecture, Notifications, Mon compte, Appareils connectés, Rangées de
+l'accueil) ressemblent aux réglages d'iOS (demande du développeur, 30/11/2026, d'après Bingers) :
+
+```
+TITRE DU GROUPE                     13 (TV 20) capitales, textMuted, à 16 (TV 28) du bord
+↕ 8 (TV 12)
+╭──────────────────────────────╮    fond `grouped`, rayon 20 (TV 28)
+│ [■] Nom              Valeur › │    ligne de 52 (TV 88) ; tuile 30 (TV 52), rayon 8 ; nom 17
+├──────────────────────────────┤    trait `line`, depuis le nom jusqu'au bord droit
+│ [■] Nom                  (●) │    interrupteur : toute la ligne bascule
+╰──────────────────────────────╯
+↕ 8 (TV 12)
+Phrase qui explique le groupe.      14 (TV 20), textMuted, à 16 (TV 28) du bord
+↕ 32 (TV 48) avant le groupe suivant
+```
+
+- Sans icône, le nom et le trait commencent à 16 (TV 28) du bord.
+- Une ligne qui détruit (« Supprimer mon compte ») a son nom en rouge, sans chevron.
+- Une ligne sans action (« Version ») n'a pas de chevron et ne prend pas le focus.
 
 ## 7. Composants
 
@@ -189,6 +228,7 @@ parental, code PIN) utilisent `InfoPage`, ou `InfoBody` sous leur propre barre d
 | --- | --- | --- | --- |
 | Bouton `VxButton` | haut. 52 (TV 76) ; dense 40 (TV 56) | rayon 12 (TV 18) | principal (vert), secondaire (blanc 14 %), contour, danger |
 | Bouton rond `VxIconAction` | 52 (TV 76) ; dense 40 (TV 56) | cercle | icône seule, libellé pour les lecteurs d'écran ; vert quand actif (Ma liste, Vu, Noter) |
+| Retour `VxBackButton` et action d'en-tête `VxHeaderAction` | bouton 44 (TV 76), icône 24 (TV 40) | — (anneau rond au focus) | à gauche et à droite du titre de `VxPageHeader` ; sur une image : rond sombre `scrim` |
 | Puce `FilterChipButton` | haut. 36 (TV 60) | pilule | contour `lineStrong` ; choisie : fond vert 14 %, texte vert ; flèche si elle ouvre une liste |
 | Barre de filtres `FilterBar` | — | — | puces espacées de 8 (TV 14), défile à l'horizontale |
 | Curseur à deux poignées `VxRangeSlider` | haut. 48, poignées de 22, piste de 4 (TV × 1,6) | cercles | piste `lineStrong`, intervalle et poignées verts ; ouvert par `showVxRange` (feuille du bas / fenêtre : titre, intervalle choisi en vert, bornes de la piste, « Réinitialiser » et « Appliquer ») ; télécommande : un seul arrêt du focus, Gauche / Droite déplacent la poignée active (anneau blanc), OK passe à l'autre |
@@ -203,7 +243,7 @@ parental, code PIN) utilisent `InfoPage`, ou `InfoBody` sous leur propre barre d
 | Note IMDb `RatingLabel` | taille du texte autour | — | étoile verte, note sur 10 (« 8,8 »), logo d'IMDb (`RatingLogo`, `brand/ratings`, 0,95 × la taille du texte) ; sans note IMDb, celle de TMDb (`TmdbRating`, logo à 0,7 × la taille du texte) ; fiche : appui → « Notes » (IMDb et TMDb, votants) |
 | Toutes les notes `showAllRatings` | lignes 16, note 20 (TV × 1,6) | feuille du bas / fenêtre | ouverte par un appui sur la note de la fiche (`RatingButton`, petite flèche) : IMDb et TMDb (logo, votants), puis pour un film ou une série les autres sites (logo, note sur son échelle : « 79 / 100 ») |
 | Confirmation `showVxConfirm` | fenêtre | rayon 28 | titre, phrase, « Annuler » (contour) et l'action (verte, ou rouge `danger`) ; focus sur l'action, ou sur « Annuler » pour une action qui détruit |
-| Barre fixe `VxFloatingBar` | boutons ronds 44 (TV 76) ; dense 40 (TV 56) | cercles | en haut d'une page qui défile dessous (fiche, personne, profil, « Voir tout ») : retour à gauche, « ⋮ » et autres actions à droite, chacune sur un rond sombre (`#070A08` à 55 %) ; ne bouge pas au défilement |
+| Barre fixe `VxFloatingBar` | boutons ronds 44 (TV 76) | cercles | en haut d'une page dont le haut est une image (fiche, personne, profil) : retour à gauche, « ⋮ » et autres actions à droite (`VxHeaderAction`), chacun sur un rond sombre (`scrim`) ; ne bouge pas au défilement |
 | Liste déroulante `showVxMenu` | largeur 240–320 (TV 420–560), lignes : icône 22 (TV 34) et texte courant | rayon 16 (TV 22) | ouverte sous son bouton (« ⋮ »), alignée sur lui, au-dessus faute de place ; fond `surfaceHigh`, ombre ; une ligne rouge pour ce qui détruit (« Se déconnecter », « Bloquer ») ; focus sur la première ligne, Retour ou un appui à côté la ferme |
 | Chiffres d'un profil `ProfileStats` | libellé 11 (TV 18) en capitales, valeur 22 (TV 40) | rayon 16 (TV 22) | une carte `surfaceHigh` par chiffre (« TEMPS DE VISIONNAGE », « 3 mois 21 j 9 h ») ; téléphone : défilent de gauche à droite, le bord de la suivante visible ; grand écran : se partagent la largeur |
 | Bulle de message | texte 15–16 (TV 22–24) | rayon 18 (TV 28) | la mienne à droite, vert à 16 % ; les autres à gauche, `surfaceHigh` ; 80 % de la largeur au plus (60 % sur grand écran) ; heure et ✓ / ✓✓ (vert : lu) sous la dernière d'une suite |
@@ -265,8 +305,9 @@ parental, code PIN) utilisent `InfoPage`, ou `InfoBody` sous leur propre barre d
 
 ## 13. Ajouter un écran : la liste à vérifier
 
-1. Page principale : `VxPageHeader` (titre, recherche, `FilterBar`), puis `pageContentPadding`.
-   Page secondaire : `InfoPage` et `VxCard`.
+1. Page principale : `VxPageHeader` (titre, actions, recherche, `FilterBar`), puis
+   `pageContentPadding`. Page secondaire : `InfoPage` (le même en-tête, avec la flèche) et `VxCard`,
+   ou les groupes de réglages (`SettingsGroup`).
 2. Aucune couleur écrite en dur : `VxColors`. Aucune marge hors de l'échelle : `layout.space`.
 3. Les tailles ont leur valeur TV : `layout.size(téléphone, tv: …)`.
 4. Composants communs (`VxButton`, `VxIconAction`, `FilterChipButton`, `VxSearchField`, `EmptyState`)

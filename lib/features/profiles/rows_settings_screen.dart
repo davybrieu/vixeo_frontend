@@ -4,11 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
-import '../../core/widgets/card.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/page_header.dart';
 import '../account/info_page.dart';
 import '../catalog/catalog_repository.dart';
 import 'row_preferences.dart';
+import 'settings_rows.dart';
 
 /// A row of a page, as the settings list it: its key in [RowPreferences] and its name.
 typedef _RowEntry = ({String key, String title});
@@ -34,10 +35,6 @@ class RowsSettingsScreen extends ConsumerWidget {
       title: 'Rangées de l’accueil',
       fallback: '/settings',
       children: [
-        const InfoIntro(
-          'Choisissez l’ordre des rangées de l’accueil et celles à afficher. '
-          'Ce réglage est gardé sur cet appareil, pour ce profil.',
-        ),
         AsyncView(
           value: rows,
           onRetry: () => ref.invalidate(homeProvider),
@@ -60,28 +57,37 @@ class RowsSettingsScreen extends ConsumerWidget {
               save(RowPreferences(order: preferences.order, hidden: hidden));
             }
 
-            final gap = SizedBox(height: Layout.of(context).listGap);
             return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final (i, row) in sorted.indexed) ...[
-                  if (i > 0) gap,
-                  _RowLine(
-                    title: row.title,
-                    hidden: preferences.isHidden(row.key),
-                    onUp: i == 0 ? null : () => move(i, i - 1),
-                    onDown: i == sorted.length - 1 ? null : () => move(i, i + 1),
-                    onToggle: () => toggle(row.key),
+                SettingsGroup(
+                  footer:
+                      'L’ordre des rangées de l’accueil, et celles à afficher. Ce réglage est gardé sur cet '
+                      'appareil, pour ce profil.',
+                  last: preferences.isDefault,
+                  children: [
+                    for (final (i, row) in sorted.indexed)
+                      _RowLine(
+                        title: row.title,
+                        hidden: preferences.isHidden(row.key),
+                        onUp: i == 0 ? null : () => move(i, i - 1),
+                        onDown: i == sorted.length - 1 ? null : () => move(i, i + 1),
+                        onToggle: () => toggle(row.key),
+                      ),
+                  ],
+                ),
+                if (!preferences.isDefault)
+                  SettingsGroup(
+                    last: true,
+                    children: [
+                      SettingsTile(
+                        icon: Icons.restart_alt_rounded,
+                        color: SettingsColors.gray,
+                        title: 'Réinitialiser',
+                        onPressed: () => save(RowPreferences.none),
+                      ),
+                    ],
                   ),
-                ],
-                if (!preferences.isDefault) ...[
-                  SizedBox(height: Layout.of(context).sectionGap),
-                  VxButton(
-                    label: 'Réinitialiser',
-                    kind: VxButtonKind.outline,
-                    onPressed: () => save(RowPreferences.none),
-                  ),
-                ],
               ],
             );
           },
@@ -111,10 +117,15 @@ class _RowLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    final s = uiScale(context);
-    final gap = SizedBox(width: layout.size(6, tv: 14));
-    return VxCard(
-      padding: EdgeInsets.symmetric(horizontal: layout.size(14, tv: 24), vertical: layout.size(8, tv: 14)),
+    final inset = SettingsGroup.insetOf(layout);
+    return Padding(
+      // The buttons' icons line up with the group's inset, like the rest of the page.
+      padding: EdgeInsets.fromLTRB(
+        inset,
+        layout.size(4, tv: 8),
+        inset - VxBackButton.insetOf(layout),
+        layout.size(4, tv: 8),
+      ),
       child: Row(
         children: [
           Expanded(
@@ -123,35 +134,16 @@ class _RowLine extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: VxText.body(
-                15 * s,
-                weight: FontWeight.w600,
-                color: hidden ? VxColors.textSecondary : VxColors.text,
+                layout.size(17, tv: 26),
+                weight: FontWeight.w500,
+                color: hidden ? VxColors.textMuted : VxColors.text,
+                height: 1.3,
               ),
             ),
           ),
-          gap,
-          Opacity(
-            opacity: onUp == null ? 0.3 : 1,
-            child: VxIconAction(
-              dense: true,
-              icon: Icons.arrow_upward_rounded,
-              label: 'Monter : $title',
-              onPressed: onUp,
-            ),
-          ),
-          gap,
-          Opacity(
-            opacity: onDown == null ? 0.3 : 1,
-            child: VxIconAction(
-              dense: true,
-              icon: Icons.arrow_downward_rounded,
-              label: 'Descendre : $title',
-              onPressed: onDown,
-            ),
-          ),
-          gap,
-          VxIconAction(
-            dense: true,
+          VxHeaderAction(icon: Icons.arrow_upward_rounded, label: 'Monter : $title', onPressed: onUp),
+          VxHeaderAction(icon: Icons.arrow_downward_rounded, label: 'Descendre : $title', onPressed: onDown),
+          VxHeaderAction(
             icon: hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
             label: hidden ? 'Afficher : $title' : 'Masquer : $title',
             active: !hidden,

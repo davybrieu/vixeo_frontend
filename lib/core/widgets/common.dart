@@ -77,7 +77,12 @@ class _LogoPainter extends CustomPainter {
     final word = TextPainter(
       text: TextSpan(
         text: 'Vixeo',
-        style: VxText.title(fontSize, weight: FontWeight.w800, color: VxColors.text).copyWith(height: 1),
+        // The logo's own size, not made smaller like the texts (VxText.scale).
+        style: VxText.title(
+          fontSize,
+          weight: FontWeight.w800,
+          color: VxColors.text,
+        ).copyWith(fontSize: fontSize, height: 1),
       ),
       textDirection: TextDirection.ltr,
     )..layout();

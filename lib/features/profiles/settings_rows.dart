@@ -4,154 +4,183 @@ import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/focusable.dart';
-import '../account/info_page.dart';
 
-/// A titled group of settings, with the same gaps everywhere (charte graphique, § 5): 12 (TV 22)
-/// under the title, 8 (TV 12) between two rows, 24 (TV 36) before the next group. Lined up on the
-/// page's column, like the other secondary pages. Used by « Paramètres », « Notifications » and
-/// « Avancé ».
-class SettingsSection extends StatelessWidget {
-  const SettingsSection(this.title, {super.key, required this.scale, required this.children, this.last = false});
+// The settings pages (developer's request, 30/11/2026: « comme Apple ou l’appli Bingers »):
+// groups of rows on a rounded background, each group with its title in small capitals above it
+// and, if needed, a sentence under it; each row with a colored icon, its name, its value in grey
+// and a chevron, or a switch. Used by « Paramètres », « Lecture », « Notifications », « Mon
+// compte », « Appareils connectés », « Rangées de l’accueil » and « Modifier le profil ».
 
-  final String title;
-  final double scale;
+/// Colors of the settings' icons, like iOS: a colored tile with a white icon. The only place
+/// where colors other than the green of the charter are used.
+abstract final class SettingsColors {
+  static const blue = Color(0xFF0A84FF);
+  static const green = Color(0xFF30C46C);
+  static const red = Color(0xFFFF453A);
+  static const orange = Color(0xFFFF9F0A);
+  static const purple = Color(0xFFBF5AF2);
+  static const indigo = Color(0xFF5E5CE6);
+  static const pink = Color(0xFFFF375F);
+  static const teal = Color(0xFF32ADE6);
+  static const gray = Color(0xFF8E8E93);
+}
+
+/// A row of a [SettingsGroup]: its [icon] decides where the line between two rows starts (under
+/// the name, like iOS).
+abstract interface class SettingsRow {
+  IconData? get icon;
+}
+
+/// A group of settings: its [title] in small capitals, the rows on a rounded background with a
+/// thin line between two of them, then a [footer] sentence that explains them. 32 (TV 48) before
+/// the next group, nothing after the [last] one.
+class SettingsGroup extends StatelessWidget {
+  const SettingsGroup({super.key, this.title, required this.children, this.footer, this.last = false});
+
+  final String? title;
   final List<Widget> children;
-
-  /// The last group: nothing under it.
+  final String? footer;
   final bool last;
+
+  /// From the edges of the group to what its rows show; the title and the footer start there too.
+  static double insetOf(Layout layout) => layout.size(16, tv: 28);
+
+  /// Between two groups.
+  static double gapOf(Layout layout) => layout.space(VxSpace.xl);
+
+  /// Corners of the group (and of the focus ring of its rows).
+  static double radiusOf(Layout layout) => layout.size(VxRadius.card, tv: VxRadius.cardTv);
 
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
+    final inset = insetOf(layout);
     return Padding(
-      padding: EdgeInsets.only(bottom: last ? 0 : layout.sectionGap),
+      padding: EdgeInsets.only(bottom: last ? 0 : gapOf(layout)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: VxText.title(18 * scale)),
-          SizedBox(height: layout.titleGap),
-          for (final (i, row) in children.indexed) ...[if (i > 0) SizedBox(height: layout.space(VxSpace.xs)), row],
+          if (title != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(inset, 0, inset, layout.space(VxSpace.xs)),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  title!.toUpperCase(),
+                  style: VxText.body(
+                    layout.size(13, tv: 20),
+                    weight: FontWeight.w600,
+                    color: VxColors.textMuted,
+                  ).copyWith(letterSpacing: 0.6),
+                ),
+              ),
+            ),
+          DecoratedBox(
+            decoration: BoxDecoration(color: VxColors.grouped, borderRadius: BorderRadius.circular(radiusOf(layout))),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, row) in children.indexed) ...[
+                  if (i > 0)
+                    Padding(
+                      // Under the name of the row below (after its icon), to the right edge.
+                      padding: EdgeInsets.only(
+                        left: inset + (row is SettingsRow && row.icon != null ? SettingsIcon.withGapOf(layout) : 0),
+                      ),
+                      child: const SizedBox(height: 1, child: ColoredBox(color: VxColors.line)),
+                    ),
+                  row,
+                ],
+              ],
+            ),
+          ),
+          if (footer != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(inset, layout.space(VxSpace.xs), inset, 0),
+              child: Text(
+                footer!,
+                style: VxText.body(layout.size(14, tv: 20), color: VxColors.textMuted, height: 1.35),
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-/// A setting whose value is picked in a list.
-class SettingsChoiceRow extends StatelessWidget {
-  const SettingsChoiceRow({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onPressed,
-    this.autofocus = false,
-  });
+/// The colored tile of a setting, with its white icon.
+class SettingsIcon extends StatelessWidget {
+  const SettingsIcon(this.icon, {super.key, required this.color});
 
   final IconData icon;
-  final String label;
-  final String value;
-  final VoidCallback onPressed;
-  final bool autofocus;
+  final Color color;
+
+  static double sizeOf(Layout layout) => layout.size(30, tv: 52);
+
+  /// The tile and the gap after it: where the name of the row starts.
+  static double withGapOf(Layout layout) => sizeOf(layout) + layout.size(14, tv: 24);
 
   @override
   Widget build(BuildContext context) {
-    final s = uiScale(context);
-    return VxFocusable(
-      autofocus: autofocus,
-      borderRadius: 14 * s,
-      focusScale: 1.02,
-      semanticLabel: '$label : $value',
-      onPressed: onPressed,
-      child: ExcludeSemantics(
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 16 * s, vertical: 14 * s),
-          decoration: BoxDecoration(color: VxColors.surface, borderRadius: BorderRadius.circular(14 * s)),
-          child: Row(
-            children: [
-              Icon(icon, size: 22 * s, color: VxColors.textSoft),
-              SizedBox(width: 14 * s),
-              Expanded(
-                child: Text(label, style: VxText.body(15 * s, weight: FontWeight.w600)),
-              ),
-              Text(
-                value,
-                style: VxText.body(15 * s, color: VxColors.accent, weight: FontWeight.w600),
-              ),
-              SizedBox(width: 6 * s),
-              Icon(Icons.chevron_right_rounded, size: 22 * s, color: VxColors.textMuted),
-            ],
-          ),
-        ),
-      ),
+    final layout = Layout.of(context);
+    final size = sizeOf(layout);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(layout.size(8, tv: 14))),
+      child: Icon(icon, size: layout.size(19, tv: 32), color: Colors.white),
     );
   }
 }
 
-/// An on / off setting: the whole row is the switch (remote: OK toggles it). Screen readers say
-/// the label then [onLabel] or [offLabel].
-class SettingsSwitchRow extends StatelessWidget {
-  const SettingsSwitchRow({
-    super.key,
-    required this.label,
-    required this.detail,
-    required this.value,
-    required this.onChanged,
-    this.onLabel = 'activé',
-    this.offLabel = 'désactivé',
-    this.autofocus = false,
+/// The frame of a row: its height, its margins, its icon, then [content] and [trailing]. Pressed
+/// (or OK on a remote) when [onPressed] is given, else not focusable (a value to read).
+class _RowFrame extends StatelessWidget {
+  const _RowFrame({
+    required this.icon,
+    required this.color,
+    required this.content,
+    required this.trailing,
+    required this.onPressed,
+    required this.semanticLabel,
+    required this.autofocus,
+    this.enabled = true,
   });
 
-  final String label;
-  final String detail;
-  final bool value;
-
-  /// Null: shown greyed, can't be changed.
-  final ValueChanged<bool>? onChanged;
-  final String onLabel;
-  final String offLabel;
+  final IconData? icon;
+  final Color color;
+  final Widget content;
+  final Widget? trailing;
+  final VoidCallback? onPressed;
+  final String semanticLabel;
   final bool autofocus;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
-    final s = uiScale(context);
-    final enabled = onChanged != null;
-    return Semantics(
-      toggled: value,
-      child: VxFocusable(
-        autofocus: autofocus,
-        borderRadius: 14 * s,
-        focusScale: 1.02,
-        semanticLabel: '$label, ${value ? onLabel : offLabel}',
-        onPressed: enabled ? () => onChanged!(!value) : null,
-        child: ExcludeSemantics(
-          child: Opacity(
-            opacity: enabled ? 1 : 0.5,
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 16 * s, vertical: 12 * s),
-              decoration: BoxDecoration(color: VxColors.surface, borderRadius: BorderRadius.circular(14 * s)),
+    final layout = Layout.of(context);
+    final inset = SettingsGroup.insetOf(layout);
+    return VxFocusable(
+      autofocus: autofocus,
+      borderRadius: SettingsGroup.radiusOf(layout),
+      focusScale: 1.02,
+      semanticLabel: semanticLabel,
+      onPressed: onPressed,
+      child: ExcludeSemantics(
+        child: Opacity(
+          opacity: enabled ? 1 : 0.5,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: layout.size(52, tv: 88)),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: inset, vertical: layout.size(10, tv: 16)),
               child: Row(
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(label, style: VxText.body(15 * s, weight: FontWeight.w600)),
-                        SizedBox(height: 2 * s),
-                        Text(detail, style: VxText.body(13 * s, color: VxColors.textSecondary)),
-                      ],
-                    ),
-                  ),
-                  SizedBox(width: 12 * s),
-                  // The row handles taps and the remote: the switch only shows the state.
-                  IgnorePointer(
-                    child: ExcludeFocus(
-                      child: Transform.scale(
-                        scale: s,
-                        child: Switch(value: value, onChanged: (_) {}, activeThumbColor: VxColors.accent),
-                      ),
-                    ),
-                  ),
+                  if (icon != null) ...[
+                    SettingsIcon(icon!, color: color),
+                    SizedBox(width: SettingsIcon.withGapOf(layout) - SettingsIcon.sizeOf(layout)),
+                  ],
+                  Expanded(child: content),
+                  if (trailing != null) ...[SizedBox(width: layout.size(10, tv: 16)), trailing!],
                 ],
               ),
             ),
@@ -162,66 +191,167 @@ class SettingsSwitchRow extends StatelessWidget {
   }
 }
 
-/// A setting that does something at once (empty the cache, send a test notification…): label,
-/// one sentence, then a spinner while it runs.
-class SettingsActionRow extends StatelessWidget {
-  const SettingsActionRow({
+/// The name of a row, and the sentence under it.
+class _RowTexts extends StatelessWidget {
+  const _RowTexts({required this.title, this.subtitle, this.color = VxColors.text});
+
+  final String title;
+  final String? subtitle;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: VxText.body(layout.size(17, tv: 26), weight: FontWeight.w500, color: color, height: 1.3),
+        ),
+        if (subtitle != null && subtitle!.isNotEmpty) ...[
+          SizedBox(height: layout.size(2, tv: 4)),
+          Text(
+            subtitle!,
+            style: VxText.body(layout.size(13, tv: 20), color: VxColors.textSecondary, height: 1.35),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A setting that opens something (a page, a choice, a confirmation), or a value to read: its
+/// icon, its [title] (and a [subtitle] under it), its [value] in grey on the right, then a chevron
+/// when it can be pressed. [destructive]: its name in red, no chevron (delete, sign out). [busy]:
+/// a spinner instead of the chevron, while what it started runs. [trailing]: instead of the
+/// chevron (a badge). Screen readers say « title : value ».
+class SettingsTile extends StatelessWidget implements SettingsRow {
+  const SettingsTile({
     super.key,
-    required this.icon,
-    required this.label,
-    required this.detail,
-    required this.onPressed,
+    required this.title,
+    this.icon,
+    this.color = SettingsColors.gray,
+    this.subtitle,
+    this.value,
+    this.onPressed,
+    this.trailing,
+    this.destructive = false,
     this.busy = false,
+    this.autofocus = false,
+    this.semanticLabel,
+  });
+
+  @override
+  final IconData? icon;
+  final Color color;
+  final String title;
+  final String? subtitle;
+  final String? value;
+  final VoidCallback? onPressed;
+  final Widget? trailing;
+  final bool destructive;
+  final bool busy;
+  final bool autofocus;
+
+  /// Default: « title : value », then the subtitle.
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final value = this.value;
+    final chevronSize = layout.size(22, tv: 36);
+    final Widget? end = busy
+        ? SizedBox.square(dimension: chevronSize, child: const CircularProgressIndicator(strokeWidth: 2.4))
+        : trailing ??
+              (onPressed != null && !destructive
+                  ? Icon(Icons.chevron_right_rounded, size: chevronSize, color: VxColors.textMuted)
+                  : null);
+    return _RowFrame(
+      icon: icon,
+      color: color,
+      autofocus: autofocus,
+      onPressed: busy ? null : onPressed,
+      semanticLabel:
+          semanticLabel ??
+          [
+            value == null || value.isEmpty ? title : '$title : $value',
+            if (subtitle != null && subtitle!.isNotEmpty) subtitle!,
+          ].join('. '),
+      content: value == null || value.isEmpty
+          ? _RowTexts(title: title, subtitle: subtitle, color: destructive ? VxColors.dangerText : VxColors.text)
+          : Row(
+              children: [
+                Expanded(flex: 3, child: _RowTexts(title: title, subtitle: subtitle)),
+                SizedBox(width: layout.size(10, tv: 16)),
+                Flexible(
+                  flex: 2,
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: VxText.body(layout.size(16, tv: 24), color: VxColors.textSecondary),
+                  ),
+                ),
+              ],
+            ),
+      trailing: end,
+    );
+  }
+}
+
+/// An on / off setting: the whole row is the switch (remote: OK toggles it). Screen readers say
+/// the title then [onLabel] or [offLabel]. Without [onChanged], greyed and unchangeable.
+class SettingsSwitchTile extends StatelessWidget implements SettingsRow {
+  const SettingsSwitchTile({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    this.icon,
+    this.color = SettingsColors.gray,
+    this.subtitle,
+    this.onLabel = 'activé',
+    this.offLabel = 'désactivé',
     this.autofocus = false,
   });
 
-  final IconData icon;
-  final String label;
-  final String detail;
-
-  /// Null: shown greyed.
-  final VoidCallback? onPressed;
-  final bool busy;
+  @override
+  final IconData? icon;
+  final Color color;
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final String onLabel;
+  final String offLabel;
   final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
-    final s = uiScale(context);
-    final enabled = onPressed != null;
-    return VxFocusable(
-      autofocus: autofocus,
-      borderRadius: 14 * s,
-      focusScale: 1.02,
-      semanticLabel: '$label. $detail',
-      onPressed: enabled && !busy ? onPressed : null,
-      child: ExcludeSemantics(
-        child: Opacity(
-          opacity: enabled ? 1 : 0.5,
-          child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 16 * s, vertical: 12 * s),
-            decoration: BoxDecoration(color: VxColors.surface, borderRadius: BorderRadius.circular(14 * s)),
-            child: Row(
-              children: [
-                Icon(icon, size: 22 * s, color: VxColors.textSoft),
-                SizedBox(width: 14 * s),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label, style: VxText.body(15 * s, weight: FontWeight.w600)),
-                      SizedBox(height: 2 * s),
-                      Text(detail, style: VxText.body(13 * s, color: VxColors.textSecondary)),
-                    ],
-                  ),
-                ),
-                SizedBox(width: 12 * s),
-                SizedBox.square(
-                  dimension: 22 * s,
-                  child: busy
-                      ? const CircularProgressIndicator(strokeWidth: 2.4)
-                      : Icon(Icons.chevron_right_rounded, size: 22 * s, color: VxColors.textMuted),
-                ),
-              ],
+    final layout = Layout.of(context);
+    final enabled = onChanged != null;
+    return Semantics(
+      toggled: value,
+      child: _RowFrame(
+        icon: icon,
+        color: color,
+        autofocus: autofocus,
+        enabled: enabled,
+        onPressed: enabled ? () => onChanged!(!value) : null,
+        semanticLabel: '$title, ${value ? onLabel : offLabel}',
+        content: _RowTexts(title: title, subtitle: subtitle),
+        // The row handles taps and the remote: the switch only shows the state.
+        trailing: IgnorePointer(
+          child: ExcludeFocus(
+            child: Transform.scale(
+              scale: layout.isLarge ? layout.tv(1.6) : 1.0,
+              child: Switch(value: value, onChanged: enabled ? (_) {} : null),
             ),
           ),
         ),

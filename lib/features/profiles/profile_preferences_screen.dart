@@ -6,13 +6,12 @@ import '../account/info_page.dart';
 import '../auth/models.dart';
 import '../auth/session.dart';
 import 'languages.dart';
-import 'no_spoiler.dart';
 import 'profile_settings_screen.dart';
 import 'settings_rows.dart';
 
-/// General profile preferences: appearance, no-spoil, languages, automatic skips and the rating
-/// proposed at the end of a movie or an episode. Values are saved on the profile and synchronized
-/// between its devices.
+/// « Lecture » (Paramètres → Général): the profile's languages, the moments the player skips by
+/// itself and the rating proposed at the end of a movie or an episode. Values are saved on the
+/// profile and synchronized between its devices.
 class ProfilePreferencesScreen extends ConsumerWidget {
   const ProfilePreferencesScreen({super.key, this.setting});
 
@@ -28,8 +27,6 @@ class ProfilePreferencesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(sessionProvider).profile;
-    final s = uiScale(context);
-    final noSpoiler = ref.watch(noSpoilerProvider);
     if (profile == null) return const SizedBox();
 
     Future<void> pickAudio() async {
@@ -72,55 +69,53 @@ class ProfilePreferencesScreen extends ConsumerWidget {
     );
 
     return InfoPage(
-      title: 'Paramètres',
-      fallback: '/profile',
+      title: 'Lecture',
+      fallback: '/settings',
       children: [
-        const InfoIntro(
-          'Personnalisez l’affichage et la lecture de votre profil. Ces préférences sont synchronisées entre vos appareils.',
-        ),
-        SettingsSection(
-          'No spoil',
-          scale: s,
+        SettingsGroup(
+          title: 'Langues',
+          footer: 'Ces préférences sont synchronisées entre vos appareils.',
           children: [
-            SettingsSwitchRow(
-              label: 'Activer No spoil',
-              autofocus: setting != 'rate',
-              detail: 'Masquer les informations et images des épisodes avant leur sélection.',
-              value: noSpoiler,
-              onChanged: (value) => saveProfile(
-                context,
-                {'no_spoiler': value},
-                done: value ? 'No spoil activé' : 'No spoil désactivé',
-                icon: Icons.visibility_off_outlined,
-              ),
-            ),
-          ],
-        ),
-        SettingsSection(
-          'Langues',
-          scale: s,
-          children: [
-            SettingsChoiceRow(
-              icon: Icons.record_voice_over_outlined,
-              label: 'Langue audio préférée',
+            SettingsTile(
+              icon: Icons.record_voice_over_rounded,
+              color: SettingsColors.blue,
+              title: 'Langue audio préférée',
               value: audioLanguageLabel(profile.audioLanguage),
+              autofocus: setting != 'rate',
               onPressed: pickAudio,
             ),
-            SettingsChoiceRow(
-              icon: Icons.subtitles_outlined,
-              label: 'Sous-titres',
+            SettingsTile(
+              icon: Icons.subtitles_rounded,
+              color: SettingsColors.teal,
+              title: 'Sous-titres',
               value: subtitleLanguageLabel(profile.subtitleLanguage),
               onPressed: pickSubtitles,
             ),
           ],
         ),
-        SettingsSection(
-          'Après la lecture',
-          scale: s,
+        SettingsGroup(
+          title: 'Passer automatiquement',
+          footer: 'Le lecteur passe ces moments tout seul. Sinon, il affiche un bouton « Passer ».',
           children: [
-            SettingsSwitchRow(
-              label: 'Proposer de noter à la fin',
-              detail: 'À la fin d’un film ou d’un épisode, Vixeo propose de le noter et d’écrire un avis.',
+            for (final (field, label, value) in _skips(profile))
+              SettingsSwitchTile(
+                title: label,
+                value: value,
+                onLabel: 'passé automatiquement',
+                offLabel: 'bouton Passer',
+                onChanged: (v) => toggle(field, v, label),
+              ),
+          ],
+        ),
+        SettingsGroup(
+          title: 'Après la lecture',
+          footer: 'À la fin d’un film ou d’un épisode, Vixeo propose de le noter et d’écrire un avis.',
+          last: true,
+          children: [
+            SettingsSwitchTile(
+              icon: Icons.star_rounded,
+              color: SettingsColors.orange,
+              title: 'Proposer de noter à la fin',
               value: profile.rateAfterWatching,
               autofocus: setting == 'rate',
               onChanged: (value) => saveProfile(
@@ -132,30 +127,14 @@ class ProfilePreferencesScreen extends ConsumerWidget {
             ),
           ],
         ),
-        SettingsSection(
-          'Passer automatiquement',
-          scale: s,
-          last: true,
-          children: [
-            for (final (field, label, detail, value) in _skips(profile))
-              SettingsSwitchRow(
-                label: label,
-                detail: detail,
-                value: value,
-                onLabel: 'passé automatiquement',
-                offLabel: 'bouton Passer',
-                onChanged: (v) => toggle(field, v, label),
-              ),
-          ],
-        ),
       ],
     );
   }
 
-  static List<(String, String, String, bool)> _skips(Profile p) => [
-    ('skip_intro', 'Générique de début', 'Le générique au début d’un film ou d’un épisode.', p.skipIntro),
-    ('skip_recap', 'Résumé', 'Le « Précédemment… » au début d’un épisode.', p.skipRecap),
-    ('skip_credits', 'Générique de fin', 'Pour une série, l’épisode suivant démarre.', p.skipCredits),
-    ('skip_preview', 'Aperçu de la suite', 'Les images de l’épisode suivant, après le générique.', p.skipPreview),
+  static List<(String, String, bool)> _skips(Profile p) => [
+    ('skip_intro', 'Générique de début', p.skipIntro),
+    ('skip_recap', 'Résumé « Précédemment »', p.skipRecap),
+    ('skip_credits', 'Générique de fin', p.skipCredits),
+    ('skip_preview', 'Aperçu de l’épisode suivant', p.skipPreview),
   ];
 }

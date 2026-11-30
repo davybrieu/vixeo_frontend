@@ -168,28 +168,48 @@ class TitleInfoScreen extends ConsumerWidget {
       TitleInfoSection.providers => 'Où regarder',
       TitleInfoSection.watchedBy => 'Vu par',
     };
-    final layout = Layout.of(context);
     final social = ref.watch(titleSocialProvider((type: type, id: id)));
     return Scaffold(
-      appBar: AppBar(title: Text(label)),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(layout.gutter, layout.space(VxSpace.m), layout.gutter, pageBottomPadding(context)),
-        children: [
-          if (section == TitleInfoSection.providers) WhereToWatchSection(type: type, id: id),
-          if (section == TitleInfoSection.watchedBy)
-            AsyncView(value: social, data: (value) => value.friends.isEmpty
-                ? const Center(child: Text('Aucun abonnement ne l’a encore vu.'))
-                : Column(children: [
-                    for (final friend in value.friends)
-                      ListTile(
-                        leading: AvatarTile(avatarId: friend.profile.avatar, photoUrl: friend.profile.photoUrl,
-                          initial: ProfileHeader.initialOf(friend.profile.name), size: 44, radius: 22),
-                        title: Text(friend.profile.name),
-                        subtitle: Text(friend.rating == null ? 'Vu' : 'Note : ${friend.rating}/10'),
-                        onTap: () => context.push(AccountTile.location(friend.profile.username))),
-                  ])),
-        ],
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            VxPageHeader(title: label, back: true),
+            Expanded(child: _body(context, social)),
+          ],
+        ),
       ),
     );
   }
+
+  Widget _body(BuildContext context, AsyncValue<TitleSocial> social) => ListView(
+    padding: pageContentPadding(context),
+    children: [
+      if (section == TitleInfoSection.providers) WhereToWatchSection(type: type, id: id),
+      if (section == TitleInfoSection.watchedBy)
+        AsyncView(
+          value: social,
+          data: (value) => value.friends.isEmpty
+              ? const EmptyState(icon: Icons.visibility_outlined, title: 'Aucun abonnement ne l’a encore vu')
+              : Column(
+                  children: [
+                    for (final friend in value.friends)
+                      ListTile(
+                        leading: AvatarTile(
+                          avatarId: friend.profile.avatar,
+                          photoUrl: friend.profile.photoUrl,
+                          initial: ProfileHeader.initialOf(friend.profile.name),
+                          size: 44,
+                          radius: 22,
+                        ),
+                        title: Text(friend.profile.name),
+                        subtitle: Text(friend.rating == null ? 'Vu' : 'Note : ${friend.rating}/10'),
+                        onTap: () => context.push(AccountTile.location(friend.profile.username)),
+                      ),
+                  ],
+                ),
+        ),
+    ],
+  );
 }

@@ -102,18 +102,18 @@ class _WeeklyReleasesScreenState extends ConsumerState<WeeklyReleasesScreen> {
           VxPageHeader(
             title: 'Sorties',
             actions: [
-              VxIconAction(
+              VxHeaderAction(
                 icon: Icons.chevron_left_rounded,
                 label: 'Semaine précédente',
                 onPressed: () => _changeWeek(-1),
               ),
-              VxIconAction(
+              VxHeaderAction(
                 icon: Icons.today_rounded,
                 label: 'Cette semaine',
                 active: thisWeek,
                 onPressed: _thisWeek,
               ),
-              VxIconAction(
+              VxHeaderAction(
                 icon: Icons.chevron_right_rounded,
                 label: 'Semaine suivante',
                 onPressed: () => _changeWeek(1),

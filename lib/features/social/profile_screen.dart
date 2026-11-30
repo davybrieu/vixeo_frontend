@@ -93,10 +93,9 @@ class ProfileScreen extends ConsumerWidget {
       focusTabs: true,
       actions: [
         if (social?.shareUrl case final url? when canShareLinks)
-          VxIconAction(
+          VxHeaderAction(
             icon: Icons.share_outlined,
             label: 'Partager le profil',
-            dense: true,
             onPressed: () => shareLink(
               ref,
               context,
@@ -108,18 +107,16 @@ class ProfileScreen extends ConsumerWidget {
         NavigationBadge(
           count: unread,
           size: layout.isLarge ? layout.tv(26) : 17,
-          child: VxIconAction(
+          child: VxHeaderAction(
             icon: unread > 0 ? Icons.notifications_rounded : Icons.notifications_none_rounded,
             label: unread > 0 ? 'Notifications, ${unreadLabel(unread)}' : 'Notifications',
-            dense: true,
             onPressed: () => context.push(InboxScreen.location),
           ),
         ),
         Builder(
-          builder: (anchor) => VxIconAction(
+          builder: (anchor) => VxHeaderAction(
             icon: Icons.more_vert_rounded,
             label: 'Plus d’options',
-            dense: true,
             onPressed: () => _showMyMenu(anchor, ref, profile.id),
           ),
         ),
@@ -348,17 +345,15 @@ class PublicProfileScreen extends ConsumerWidget {
         focusTabs: social.isSelf,
         actions: [
           if (!social.isSelf && socialAvailable(ref.watch(sessionProvider)))
-            VxIconAction(
+            VxHeaderAction(
               icon: Icons.chat_bubble_outline_rounded,
               label: 'Envoyer un message à @${social.username}',
-              dense: true,
               onPressed: () => _write(context, ref, social.username),
             ),
           if (social.shareUrl case final url? when canShareLinks)
-            VxIconAction(
+            VxHeaderAction(
               icon: Icons.share_outlined,
               label: 'Partager le profil',
-              dense: true,
               onPressed: () => shareLink(
                 ref,
                 context,
@@ -369,10 +364,9 @@ class PublicProfileScreen extends ConsumerWidget {
             ),
           if (!social.isSelf && socialAvailable(ref.watch(sessionProvider)))
             Builder(
-              builder: (anchor) => VxIconAction(
+              builder: (anchor) => VxHeaderAction(
                 icon: Icons.more_vert_rounded,
                 label: 'Options du profil de @${social.username}',
-                dense: true,
                 onPressed: () => showMemberMenu(anchor, ref, social),
               ),
             ),
@@ -696,19 +690,7 @@ class SocialCollectionScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(layout.gutter, layout.space(VxSpace.m), layout.gutter, 0),
-              child: const VxBackButton(),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                layout.gutter,
-                layout.space(VxSpace.m),
-                layout.gutter,
-                layout.space(VxSpace.m),
-              ),
-              child: Text(followers ? 'Abonnés' : 'Abonnements', style: VxText.title(layout.pageTitleSize)),
-            ),
+            VxPageHeader(title: followers ? 'Abonnés' : 'Abonnements', back: true),
             Expanded(
               child: handle == null || handle.isEmpty
                   ? const EmptyState(icon: Icons.person_outline_rounded, title: 'Pseudo indisponible')

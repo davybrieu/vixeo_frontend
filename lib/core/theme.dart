@@ -22,6 +22,12 @@ class VxColors {
   static const textSoft = Color(0xFFC9D1CB);
   static const error = Color(0xFFFF7A7A);
 
+  /// Dark round backdrop of the buttons drawn over an image or a video (back, share…).
+  static const scrim = Color(0x8C070A08);
+
+  /// Background of a group of settings (Paramètres), a little lighter than [surface].
+  static const grouped = Color(0xFF151B17);
+
   /// Destructive actions: filled button (delete the account), red text (sign out).
   static const danger = Color(0xFFB42318);
   static const dangerText = Color(0xFFEF4444);
@@ -50,19 +56,64 @@ class VxFonts {
   static const text = 'Inter';
 }
 
-/// Title style (Sora), e.g. `VxText.title(28)`.
+/// Text styles: `VxText.title(28)` (Sora) and `VxText.body(15)` (Inter), given the charter's sizes
+/// (docs/charte-graphique.md, § 3).
 class VxText {
   const VxText._();
 
-  static TextStyle title(double size, {FontWeight weight = FontWeight.w700, Color color = VxColors.text}) =>
-      TextStyle(fontFamily: VxFonts.display, fontSize: size, fontWeight: weight, color: color, height: 1.15);
+  /// Every text is drawn at 90 % of the size it is given (developer's request, 30/11/2026: the
+  /// texts were 1 or 2 px too big): 15 → 13.5, 18 → 16.2, 28 → 25.2. The pages keep the charter's
+  /// sizes; only here are they made smaller.
+  static const scale = 0.9;
+
+  /// The size a text given [size] is drawn at: for the height of a line computed by hand
+  /// (`VxText.size(13) * 1.3`).
+  static double size(double size) => size * scale;
+
+  static TextStyle title(double size, {FontWeight weight = FontWeight.w700, Color color = VxColors.text}) => TextStyle(
+    fontFamily: VxFonts.display,
+    fontSize: VxText.size(size),
+    fontWeight: weight,
+    color: color,
+    height: 1.15,
+  );
 
   static TextStyle body(
     double size, {
     FontWeight weight = FontWeight.w400,
     Color color = VxColors.text,
     double height = 1.45,
-  }) => TextStyle(fontFamily: VxFonts.text, fontSize: size, fontWeight: weight, color: color, height: height);
+  }) => TextStyle(
+    fontFamily: VxFonts.text,
+    fontSize: VxText.size(size),
+    fontWeight: weight,
+    color: color,
+    height: height,
+  );
+}
+
+/// Material's text styles (texts without a style of their own: dialogs' content, list tiles,
+/// fields), at the sizes of Material 3 made smaller like every text of the app ([VxText.scale]).
+/// Without a size here, Flutter would add Material's own sizes when the theme is applied.
+TextTheme _scaledTextTheme(TextTheme t) {
+  TextStyle sized(TextStyle? style, double size) => (style ?? const TextStyle()).copyWith(fontSize: VxText.size(size));
+  return t.copyWith(
+    displayLarge: sized(t.displayLarge, 57),
+    displayMedium: sized(t.displayMedium, 45),
+    displaySmall: sized(t.displaySmall, 36),
+    headlineLarge: sized(t.headlineLarge, 32),
+    headlineMedium: sized(t.headlineMedium, 28),
+    headlineSmall: sized(t.headlineSmall, 24),
+    titleLarge: sized(t.titleLarge, 22),
+    titleMedium: sized(t.titleMedium, 16),
+    titleSmall: sized(t.titleSmall, 14),
+    bodyLarge: sized(t.bodyLarge, 16),
+    bodyMedium: sized(t.bodyMedium, 14),
+    bodySmall: sized(t.bodySmall, 12),
+    labelLarge: sized(t.labelLarge, 14),
+    labelMedium: sized(t.labelMedium, 12),
+    labelSmall: sized(t.labelSmall, 11),
+  );
 }
 
 /// Duration of a page change (forward and back).
@@ -225,7 +276,7 @@ ThemeData buildVixeoTheme() {
     ),
   );
 
-  final textTheme = base.textTheme.apply(bodyColor: VxColors.text, displayColor: VxColors.text);
+  final textTheme = _scaledTextTheme(base.textTheme).apply(bodyColor: VxColors.text, displayColor: VxColors.text);
 
   return base.copyWith(
     textTheme: textTheme.apply(fontFamily: VxFonts.text),

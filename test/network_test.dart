@@ -588,8 +588,11 @@ void main() {
     final row = _pressable('Proposer de noter à la fin, activé');
     expect(row, findsOneWidget);
     expect(tester.widget<VxFocusable>(row).autofocus, isTrue);
-    final noSpoil = find.byWidgetPredicate((w) => w is VxFocusable && (w.semanticLabel ?? '').startsWith('Activer No spoil'));
-    expect(tester.widget<VxFocusable>(noSpoil).autofocus, isFalse);
+    // The first setting of the page doesn't take it.
+    final audio = find.byWidgetPredicate(
+      (w) => w is VxFocusable && (w.semanticLabel ?? '').startsWith('Langue audio préférée'),
+    );
+    expect(tester.widget<VxFocusable>(audio).autofocus, isFalse);
 
     await tester.tap(row);
     await tester.pumpAndSettle();

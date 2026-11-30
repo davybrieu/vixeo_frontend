@@ -10,7 +10,9 @@ import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/page_header.dart';
 import 'auth_repository.dart';
+import 'models.dart' show User;
 import 'session.dart';
 
 /// TV sign-in card: a short code to type in the phone's app (« Paramètres » → « Connecter une
@@ -243,16 +245,20 @@ class _DeviceApproveScreenState extends ConsumerState<DeviceApproveScreen> {
   Widget build(BuildContext context) {
     final account = ref.watch(sessionProvider).user;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: VxColors.background,
-        title: Text('Connecter une TV', style: VxText.title(20)),
-        leading: IconButton(
-          tooltip: 'Fermer',
-          icon: const Icon(Icons.close_rounded),
-          onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const VxPageHeader(title: 'Connecter une TV', back: true),
+            Expanded(child: _content(context, account)),
+          ],
         ),
       ),
-      body: Center(
+    );
+  }
+
+  Widget _content(BuildContext context, User? account) => Center(
         child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(horizontal: Layout.of(context).gutter, vertical: VxSpace.l),
           child: ConstrainedBox(
@@ -291,7 +297,7 @@ class _DeviceApproveScreenState extends ConsumerState<DeviceApproveScreen> {
                   ),
                   const SizedBox(height: VxSpace.xs),
                   Text(
-                    'Il aura accès au compte ${account?.email ?? ''} et à tous ses profils. '
+                    'Il aura accès au compte ${account?.email ?? ''} et à son profil. '
                     'N’autorisez que vos propres appareils.',
                     style: VxText.body(15, color: VxColors.textSecondary),
                     textAlign: TextAlign.center,
@@ -334,9 +340,7 @@ class _DeviceApproveScreenState extends ConsumerState<DeviceApproveScreen> {
             },
           ),
         ),
-      ),
-    );
-  }
+      );
 
   static String _format(String raw) {
     final clean = raw.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');

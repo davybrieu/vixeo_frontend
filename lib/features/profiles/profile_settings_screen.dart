@@ -3,18 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_exception.dart';
-import '../../core/design.dart';
 import '../../core/device/layout.dart';
-import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
+import '../account/info_page.dart';
 import '../auth/session.dart';
 import '../notifications/inbox.dart' show socialAvailable;
 import '../notifications/notifications_screen.dart';
+import '../updates/updates.dart' show appVersionProvider;
+import 'languages.dart';
+import 'no_spoiler.dart';
 import 'profile_editor_screen.dart';
+import 'profile_preferences_screen.dart';
 import 'profiles_screen.dart';
 import 'rows_settings_screen.dart';
+import 'settings_rows.dart';
 
 /// Saves profile fields with the API and refreshes the account profile, then
 /// confirms with an alert. [context] is only read before the request: the save may end
@@ -41,9 +44,10 @@ Future<bool> saveProfile(
   }
 }
 
-/// Settings hub: grouped cards (account, general), using the app's own destinations. The profile
-/// is edited from the « ⋮ » of its page (« Modifier mon profil », « Comptes bloqués et masqués »,
-/// « Se déconnecter »). Every account has exactly one profile; there is no profile-switching page.
+/// « Paramètres » (developer's request, 30/11/2026: like the settings of iOS or of Bingers): groups
+/// of rows with a colored icon, a value in grey and a chevron. The profile is edited from the
+/// « ⋮ » of its page (« Modifier mon profil », « Comptes bloqués et masqués », « Se déconnecter »);
+/// every account has exactly one profile, there is no profile-switching page.
 class ProfileSettingsScreen extends ConsumerWidget {
   const ProfileSettingsScreen({super.key});
 
@@ -51,93 +55,122 @@ class ProfileSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = Layout.of(context);
     final profile = ref.watch(sessionProvider).profile;
-    final s = layout.isLarge ? layout.scale * 2 : 1.0;
     if (profile == null) return const SizedBox();
     final withPage = socialAvailable(ref.watch(sessionProvider));
+    final version = ref.watch(appVersionProvider).value;
+    final noSpoiler = ref.watch(noSpoilerProvider);
 
-    // A main page (phone tab): the same header and margins as Recherche, À voir and Avis.
+    // A main page (a tab), or opened from the profile page on a phone (back arrow).
     return SafeArea(
       bottom: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // On a phone, a profile with a page opens « Paramètres » from it (not a tab): back button.
           VxPageHeader(title: 'Paramètres', back: layout.isPhone && withPage),
           Expanded(
-            child: ListView(
-              padding: pageContentPadding(context),
+            child: InfoBody(
               children: [
-                if (!withPage) ...[
-                  _SettingsSection(
-                    label: 'Profil',
-                    scale: s,
+                // A profile without a page of its own (no username yet) has no « ⋮ » to edit it.
+                if (!withPage)
+                  SettingsGroup(
+                    title: 'Profil',
                     children: [
-                      _SettingsTile(
-                        scale: s,
-                        icon: Icons.edit_outlined,
+                      SettingsTile(
+                        icon: Icons.edit_rounded,
+                        color: SettingsColors.purple,
                         title: 'Modifier le profil',
-                        subtitle: 'Nom, pseudo, avatar, photo et couverture.',
                         onPressed: () => context.push(ProfileEditorScreen.editLocation(profile.id)),
                       ),
                     ],
                   ),
-                  SizedBox(height: layout.sectionGap),
-                ],
-                _SettingsSection(
-                  label: 'Compte',
-                  scale: s,
+                SettingsGroup(
+                  title: 'Compte',
                   children: [
-                    _SettingsTile(
-                      scale: s,
-                      icon: Icons.person_outline_rounded,
+                    SettingsTile(
+                      icon: Icons.person_rounded,
+                      color: SettingsColors.blue,
                       title: 'Compte',
-                      subtitle: 'Adresse e-mail, mot de passe et vos données.',
                       onPressed: () => context.push('/profile/account'),
                     ),
-                    _SettingsTile(
-                      scale: s,
+                    SettingsTile(
                       icon: Icons.devices_rounded,
-                      title: 'Appareils',
-                      subtitle: 'Voir et déconnecter les appareils liés à ce compte.',
+                      color: SettingsColors.green,
+                      title: 'Appareils connectés',
                       onPressed: () => context.push('/profile/devices'),
                     ),
                     if (!DeviceInfo.isTv)
-                      _SettingsTile(
-                        scale: s,
+                      SettingsTile(
                         icon: Icons.tv_rounded,
+                        color: SettingsColors.indigo,
                         title: 'Connecter une TV',
-                        subtitle: 'Approuver le code affiché sur le téléviseur.',
                         onPressed: () => context.push('/tv'),
                       ),
                   ],
                 ),
-                SizedBox(height: layout.sectionGap),
-                _SettingsSection(
-                  label: 'Général',
-                  scale: s,
+                SettingsGroup(
+                  title: 'Général',
                   children: [
-                    _SettingsTile(
-                      scale: s,
-                      icon: Icons.tune_rounded,
-                      title: 'Paramètres',
-                      subtitle: 'No spoil, langues, lecture automatique, note à la fin.',
-                      onPressed: () => context.push('/profile/preferences'),
+                    SettingsTile(
+                      icon: Icons.play_arrow_rounded,
+                      color: SettingsColors.red,
+                      title: 'Lecture',
+                      value: audioLanguageLabel(profile.audioLanguage),
+                      onPressed: () => context.push(ProfilePreferencesScreen.location),
                     ),
                     // The home rows: their order, shown or hidden (developer's request,
                     // 30/11/2026: here, no button on the home page any more).
-                    _SettingsTile(
-                      scale: s,
-                      icon: Icons.view_agenda_outlined,
+                    SettingsTile(
+                      icon: Icons.view_agenda_rounded,
+                      color: SettingsColors.orange,
                       title: 'Rangées de l’accueil',
-                      subtitle: 'Trier, afficher ou masquer les rangées.',
                       onPressed: () => context.push(RowsSettingsScreen.homeLocation),
                     ),
-                    _SettingsTile(
-                      scale: s,
-                      icon: Icons.notifications_outlined,
+                    SettingsTile(
+                      icon: Icons.notifications_rounded,
+                      color: SettingsColors.pink,
                       title: 'Notifications',
-                      subtitle: 'Nouveaux épisodes des séries « À voir », activité.',
                       onPressed: () => context.push(NotificationsScreen.location),
+                    ),
+                  ],
+                ),
+                SettingsGroup(
+                  footer: 'Floute l’image, le titre et le résumé des épisodes, et masque leur durée, leur date '
+                      'et leur note.',
+                  children: [
+                    SettingsSwitchTile(
+                      icon: Icons.visibility_off_rounded,
+                      color: SettingsColors.indigo,
+                      title: 'Masquer les spoilers des épisodes',
+                      value: noSpoiler,
+                      onChanged: (value) => saveProfile(
+                        context,
+                        {'no_spoiler': value},
+                        done: value ? 'Spoilers des épisodes masqués' : 'Spoilers des épisodes affichés',
+                        icon: Icons.visibility_off_outlined,
+                      ),
+                    ),
+                  ],
+                ),
+                SettingsGroup(
+                  title: 'À propos',
+                  last: true,
+                  children: [
+                    if (version != null)
+                      SettingsTile(
+                        icon: Icons.info_rounded,
+                        color: SettingsColors.gray,
+                        title: 'Version',
+                        value: '${version.version} (${version.build})',
+                      ),
+                    SettingsTile(
+                      icon: Icons.description_rounded,
+                      color: SettingsColors.gray,
+                      title: 'Licences',
+                      onPressed: () => showLicensePage(
+                        context: context,
+                        applicationName: 'Vixeo',
+                        applicationVersion: version == null ? null : '${version.version} (${version.build})',
+                      ),
                     ),
                   ],
                 ),
@@ -145,108 +178,6 @@ class ProfileSettingsScreen extends ConsumerWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SettingsSection extends StatelessWidget {
-  const _SettingsSection({required this.label, required this.scale, required this.children});
-
-  final String label;
-  final double scale;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = scale;
-    final rows = <Widget>[];
-    for (var i = 0; i < children.length; i++) {
-      if (i > 0) {
-        rows.add(Divider(height: 1, thickness: 1, indent: 72 * s, color: Colors.white.withValues(alpha: 0.06)));
-      }
-      rows.add(children[i]);
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsets.only(bottom: Layout.of(context).titleGap),
-          child: Text(
-            label.toUpperCase(),
-            style: VxText.body(13 * s, weight: FontWeight.w700, color: VxColors.textMuted).copyWith(letterSpacing: 1.2),
-          ),
-        ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: const Color(0xFF161616),
-            borderRadius: BorderRadius.circular(22 * s),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(22 * s),
-            child: Column(children: rows),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SettingsTile extends StatelessWidget {
-  const _SettingsTile({
-    required this.scale,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onPressed,
-  });
-
-  final double scale;
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = scale;
-    final iconBox = 44.0 * s;
-    return VxFocusable(
-      borderRadius: 0,
-      focusScale: 1.01,
-      semanticLabel: '$title. $subtitle',
-      onPressed: onPressed,
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 14 * s, vertical: 14 * s),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Container(
-              width: iconBox,
-              height: iconBox,
-              decoration: BoxDecoration(color: const Color(0xFF2A2A2A), borderRadius: BorderRadius.circular(14 * s)),
-              child: Icon(icon, size: 22 * s, color: VxColors.text),
-            ),
-            SizedBox(width: 14 * s),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: VxText.body(16 * s, weight: FontWeight.w600, color: VxColors.text),
-                  ),
-                  SizedBox(height: 2 * s),
-                  Text(
-                    subtitle,
-                    style: VxText.body(13.5 * s, color: VxColors.textSecondary, height: 1.3),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

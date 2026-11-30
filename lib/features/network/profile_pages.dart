@@ -7,6 +7,7 @@ import '../../core/device/layout.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/card.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/page_header.dart';
 import '../auth/session.dart';
 import '../catalog/models.dart' show Paged;
 import '../catalog/paging.dart';
@@ -47,10 +48,9 @@ class ProfileListsScreen extends ConsumerWidget {
           title: mine ? 'Mes listes' : 'Listes de @$who',
           actions: [
             if (mine)
-              VxIconAction(
+              VxHeaderAction(
                 icon: Icons.add_rounded,
                 label: 'Nouvelle liste',
-                dense: true,
                 onPressed: () => context.push(newListLocation()),
               ),
           ],
@@ -111,10 +111,9 @@ class _YearStatsScreenState extends ConsumerState<YearStatsScreen> {
       title: mine ? 'Mon année' : 'Année de @${widget.username}',
       actions: [
         if (mine && value != null && value.entriesCount > 0 && !DeviceInfo.isTv)
-          VxIconAction(
+          VxHeaderAction(
             icon: Icons.ios_share_rounded,
             label: 'Partager mon année',
-            dense: true,
             onPressed: () => openStory(context, StoryContent.year(value, name)),
           ),
       ],

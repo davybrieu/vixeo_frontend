@@ -2,12 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_exception.dart';
-import '../../core/design.dart';
-import '../../core/device/layout.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../auth/session.dart';
 import '../auth/email_sign_in.dart';
+import '../profiles/settings_rows.dart';
 import 'info_page.dart';
 
 class AccountScreen extends ConsumerStatefulWidget {
@@ -45,37 +44,55 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final layout = Layout.of(context);
     final user = ref.watch(sessionProvider.select((s) => s.user));
     return InfoPage(
       title: 'Mon compte',
-      fallback: '/profile',
+      fallback: '/settings',
       children: [
-        InfoSection(
+        SettingsGroup(
           title: 'Adresse e-mail',
+          footer: 'Elle sert à vous connecter : à chaque connexion, Vixeo y envoie un code à six chiffres.',
           children: [
-            InfoText('Votre adresse e-mail sert à vous connecter. À chaque connexion, Vixeo vous envoie un lien à usage unique.'),
-            SizedBox(height: layout.space(VxSpace.xs)),
-            InfoText(user?.email ?? ''),
-            SizedBox(height: layout.space(VxSpace.xs)),
-            VxButton(label: 'Modifier l’adresse e-mail', icon: Icons.alternate_email_rounded, kind: VxButtonKind.secondary, autofocus: true, onPressed: _changeEmail),
+            SettingsTile(
+              icon: Icons.mail_rounded,
+              color: SettingsColors.blue,
+              title: user?.email ?? 'Adresse e-mail',
+            ),
+            SettingsTile(
+              icon: Icons.alternate_email_rounded,
+              color: SettingsColors.indigo,
+              title: 'Modifier l’adresse e-mail',
+              autofocus: true,
+              onPressed: _changeEmail,
+            ),
           ],
         ),
-        InfoSection(
+        SettingsGroup(
           title: 'Vos données',
+          footer: 'Un fichier envoyé par e-mail, avec tout ce que Vixeo garde sur votre compte : profil, listes, '
+              'avis, progression et appareils connectés.',
           children: [
-            const InfoText('Recevez par e-mail un fichier avec tout ce que Vixeo conserve sur votre compte : profil, liste, progression et appareils connectés.'),
-            SizedBox(height: layout.space(VxSpace.xs)),
-            VxButton(label: 'Recevoir mes données', icon: Icons.download_rounded, kind: VxButtonKind.secondary, loading: _exporting, onPressed: _export),
+            SettingsTile(
+              icon: Icons.download_rounded,
+              color: SettingsColors.green,
+              title: 'Recevoir mes données',
+              busy: _exporting,
+              onPressed: _export,
+            ),
           ],
         ),
-        InfoSection(
-          title: 'Supprimer le compte',
+        SettingsGroup(
+          footer: 'Le compte et tout ce qu’il contient seront effacés définitivement. Tous les appareils seront '
+              'déconnectés.',
           last: true,
           children: [
-            const InfoText('Le compte, son profil, sa liste et sa progression seront effacés définitivement. Tous les appareils seront déconnectés.'),
-            SizedBox(height: layout.space(VxSpace.xs)),
-            VxButton(label: 'Supprimer mon compte', icon: Icons.delete_forever_outlined, kind: VxButtonKind.danger, onPressed: _delete),
+            SettingsTile(
+              icon: Icons.delete_forever_rounded,
+              color: SettingsColors.red,
+              title: 'Supprimer mon compte',
+              destructive: true,
+              onPressed: _delete,
+            ),
           ],
         ),
       ],
@@ -157,7 +174,7 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
     content: SizedBox(width: 380, child: Column(
       mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Tous les profils, la liste et la progression seront effacés définitivement. Cette action est irréversible.'),
+        const Text('Le profil, les listes, les avis et la progression seront effacés définitivement. Cette action est irréversible.'),
         if (_error != null) ...[const SizedBox(height: 12), Text(_error!, style: VxText.body(14, color: VxColors.error))],
       ],
     )),

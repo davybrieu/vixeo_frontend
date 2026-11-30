@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -56,7 +56,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -95,10 +95,10 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Setup Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -172,7 +172,7 @@ jobs:
           sha256sum "release/vixeo-${{ steps.app-version.outputs.build }}.apk" > "release/vixeo-${{ steps.app-version.outputs.build }}.apk.sha256"
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: android-${{ steps.app-version.outputs.build }}
           name: Vixeo Android v${{ steps.app-version.outputs.version }} - build ${{ steps.app-version.outputs.build }}
@@ -192,7 +192,7 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -250,7 +250,7 @@ jobs:
           "$hash  vixeo-setup-$build.exe" | Out-File -Encoding ascii -NoNewline "$file.sha256"
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: windows-${{ steps.app-version.outputs.build }}
           name: Vixeo Windows v${{ steps.app-version.outputs.version }} - build ${{ steps.app-version.outputs.build }}

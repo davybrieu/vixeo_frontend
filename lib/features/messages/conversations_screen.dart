@@ -177,24 +177,19 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
         children: [
           VxPageHeader(
             title: 'Messages',
-            search: Row(
-              children: [
-                Expanded(
-                  child: VxSearchField(
-                    controller: _search,
-                    fontSize: layout.size(16, tv: 24),
-                    hintText: 'Écrire à un membre…',
-                    onChanged: _onSearch,
-                    onClear: _clearSearch,
-                  ),
-                ),
-                SizedBox(width: layout.space(VxSpace.s)),
-                VxIconAction(
-                  icon: Icons.group_add_outlined,
-                  label: 'Créer un groupe',
-                  onPressed: () => context.push(newGroupLocation),
-                ),
-              ],
+            actions: [
+              VxHeaderAction(
+                icon: Icons.group_add_outlined,
+                label: 'Créer un groupe',
+                onPressed: () => context.push(newGroupLocation),
+              ),
+            ],
+            search: VxSearchField(
+              controller: _search,
+              fontSize: layout.size(16, tv: 24),
+              hintText: 'Écrire à un membre…',
+              onChanged: _onSearch,
+              onClear: _clearSearch,
             ),
           ),
           Expanded(

@@ -305,7 +305,7 @@ void main() {
     expect(find.text('D'), findsOneWidget);
   });
 
-  testWidgets('Paramètres: the same gaps between every section', (tester) async {
+  testWidgets('« Lecture »: the same gaps between every group of settings', (tester) async {
     // A phone (under 600 px), wide enough for the test font (wider than Inter).
     tester.view.physicalSize = const Size(520, 1600);
     tester.view.devicePixelRatio = 1;
@@ -320,18 +320,24 @@ void main() {
 
     Rect row(String label) =>
         tester.getRect(find.ancestor(of: find.text(label), matching: find.byType(VxFocusable)).first);
-    Rect heading(String title) => tester.getRect(find.text(title));
-    // Each section: its title, its first row and its last row.
-    final sections = [
-      (heading('No spoil'), row('Activer No spoil'), row('Activer No spoil')),
-      (heading('Langues'), row('Langue audio préférée'), row('Sous-titres')),
-      (heading('Après la lecture'), row('Proposer de noter à la fin'), row('Proposer de noter à la fin')),
-      (heading('Passer automatiquement'), row('Générique de début'), row('Aperçu de la suite')),
+    Rect text(Finder finder) => tester.getRect(finder);
+    // Each group: its title, its first row, then the sentence under it.
+    final groups = [
+      (text(find.text('LANGUES')), row('Langue audio préférée'), text(find.textContaining('synchronisées'))),
+      (
+        text(find.text('PASSER AUTOMATIQUEMENT')),
+        row('Générique de début'),
+        text(find.textContaining('bouton « Passer »')),
+      ),
+      (
+        text(find.text('APRÈS LA LECTURE')),
+        row('Proposer de noter à la fin'),
+        text(find.textContaining('propose de le noter')),
+      ),
     ];
-    final underTitles = {for (final (title, first, _) in sections) first.top - title.bottom};
-    final betweenSections = {for (var i = 1; i < sections.length; i++) sections[i].$1.top - sections[i - 1].$3.bottom};
-    expect(underTitles, hasLength(1));
-    expect(betweenSections, hasLength(1));
-    expect(betweenSections.single, 24);
+    final underTitles = {for (final (title, first, _) in groups) first.top - title.bottom};
+    final betweenGroups = {for (var i = 1; i < groups.length; i++) groups[i].$1.top - groups[i - 1].$3.bottom};
+    expect(underTitles, {8});
+    expect(betweenGroups, {32});
   });
 }
