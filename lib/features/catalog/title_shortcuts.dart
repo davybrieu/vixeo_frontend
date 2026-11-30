@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart' show OverflowBoxFit;
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -115,28 +115,21 @@ class TitleShortcuts extends ConsumerWidget {
 
     // Placed in the page's column (its margins already there): the rows' text lines up with the
     // summary above, their focus rings go [inset] past it on each side.
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth + 2 * inset;
-        return OverflowBox(
-          minWidth: width,
-          maxWidth: width,
-          fit: OverflowBoxFit.deferToChild,
-          child: Column(
-            children: [
-              for (final (i, row) in rows.indexed) ...[
-                // A line between two rows, none above the first one.
-                if (i > 0)
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: inset),
-                    child: const Divider(height: 1, thickness: 1, color: VxColors.line),
-                  ),
-                row,
-              ],
-            ],
-          ),
-        );
-      },
+    return _Widened(
+      by: inset,
+      child: Column(
+        children: [
+          for (final (i, row) in rows.indexed) ...[
+            // A line between two rows, none above the first one.
+            if (i > 0)
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: inset),
+                child: const Divider(height: 1, thickness: 1, color: VxColors.line),
+              ),
+            row,
+          ],
+        ],
+      ),
     );
   }
 }
@@ -286,4 +279,56 @@ class TitleInfoScreen extends ConsumerWidget {
         ),
     ],
   );
+}
+
+/// Lays [child] out [by] wider on each side than the place it is given, keeping that place's width
+/// and its child's height (an OverflowBox would take every height a scrolling page offers): the
+/// rows' text on the page's margins, their focus rings beyond.
+class _Widened extends SingleChildRenderObjectWidget {
+  const _Widened({required this.by, super.child});
+
+  final double by;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderWidened(by);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderWidened renderObject) => renderObject.by = by;
+}
+
+class _RenderWidened extends RenderShiftedBox {
+  _RenderWidened(this._by) : super(null);
+
+  double _by;
+
+  set by(double value) {
+    if (value == _by) return;
+    _by = value;
+    markNeedsLayout();
+  }
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final child = this.child;
+    if (child == null || !constraints.hasBoundedWidth) {
+      return constraints.constrain(child?.getDryLayout(constraints) ?? Size.zero);
+    }
+    final width = constraints.maxWidth + 2 * _by;
+    final childSize = child.getDryLayout(constraints.copyWith(minWidth: width, maxWidth: width));
+    return constraints.constrain(Size(constraints.maxWidth, childSize.height));
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null || !constraints.hasBoundedWidth) {
+      child?.layout(constraints, parentUsesSize: true);
+      size = constraints.constrain(child?.size ?? Size.zero);
+      return;
+    }
+    final width = constraints.maxWidth + 2 * _by;
+    child.layout(constraints.copyWith(minWidth: width, maxWidth: width), parentUsesSize: true);
+    (child.parentData! as BoxParentData).offset = Offset(-_by, 0);
+    size = constraints.constrain(Size(constraints.maxWidth, child.size.height));
+  }
 }
