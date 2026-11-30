@@ -95,8 +95,10 @@ lib/
     profiles/    profil unique par compte, édition du profil social, avatars, photo et couverture
                  (profile_photo.dart : cadrage, covers.dart : couvertures dessinées)
     catalog/     modèles TMDb, accueil, fiche film / série (raccourcis : title_shortcuts.dart),
-                 « Où regarder » (where_to_watch.dart), « Sorties » (weekly_releases*.dart), page
-                 personne, cartes et rangées
+                 « Où regarder » (where_to_watch.dart), page personne, cartes et rangées
+    cinemas/     « Sorties » : cinémas proches et leurs séances (cinemas_screen.dart), « Lieu »
+                 (cinema_place_screen.dart), modèles et providers (cinemas.dart), position de
+                 l'appareil (location.dart, geolocator)
     library/     synchro par profil (« À voir », J’aime ❤, vus, « Continuer à
                  regarder »), page « À voir » (aussi « Mes J’aime » et « Mes titres vus »),
                  bouton « Ajouter à une liste »
@@ -905,8 +907,9 @@ lib/
   (logos des plateformes du pays choisi), « Voir la bande-annonce » (icône, pas de flèche),
   « Commentaires », « Avis » (leur nombre) et « Vu par » (avatars), chacune avec son aperçu et une
   flèche à droite. **Des lignes simples, comme Bingers** (demande du développeur, 30/11/2026) : ni
-  fond ni bordure, le texte sur les marges de la page, un trait au-dessus de chaque ligne
-  (`_ShortcutRow`, l'anneau de focus un peu au-delà des marges). « Où regarder » et « Vu par »
+  fond ni bordure, le texte aligné sur le résumé (posé dans la colonne de la page, sans marge en
+  plus), un trait entre deux lignes, aucun au-dessus de la première (`_ShortcutRow`, l'anneau de
+  focus un peu au-delà, `OverflowBox`). « Où regarder » et « Vu par »
   ouvrent `TitleInfoScreen` (`/title/:type/:id/where-to-watch`, `/watched-by`).
 - **« Où regarder »** (`WhereToWatchSection`, `catalog/where_to_watch.dart`, 25/11/2026 ; API
   `/catalog/{type}/{id}/watch-providers?country=`, `watchProvidersProvider`) : les plateformes par
@@ -923,12 +926,34 @@ lib/
   (`watchCountryProvider`). Noms français (CLDR) et drapeaux (flag-icons, MIT, dans « Licences ») :
   `lib/core/countries.dart` et `assets/images/flags/`, générés par `brand/tools/country_flags.py`.
   Test : `test/where_to_watch_test.dart`.
-- **« Sorties »** (`WeeklyReleasesScreen`, `/releases`, onglet et entrée du rail après « Accueil »,
-  25/11/2026 ; API `/catalog/releases`, `weeklyReleasesProvider`) : `VxPageHeader` avec « Semaine
-  précédente », « Cette semaine », « Semaine suivante » ; la période, les jours (un appui fait
-  défiler jusqu'au jour) et le type (Tout, Films, Séries, Épisodes) en `FilterChipButton` ; puis
-  chaque jour et ses sorties (`VxFocusable`, `NetImage` ; un appui ouvre la fiche). Jours comptés
-  en dates du calendrier, jamais en tranches de 24 h (changement d'heure).
+- **« Sorties » : les séances des cinémas proches** (`CinemasScreen`, `/releases`, onglet et entrée
+  du rail après « Accueil », icône de salle de cinéma ; demande du développeur, 30/11/2026 : elle
+  remplace les sorties de la semaine de TMDb, `WeeklyReleasesScreen` supprimé ; API :
+  `vixeo_backend/docs/cinemas.md`, copie d'API Cinéma faite par l'API toutes les 30 min, l'appli
+  ne parle jamais à API Cinéma) : `VxPageHeader` avec, **en haut à droite, le lieu**
+  (`VxHeaderAction`, « Lieu : Ma position. Changer de lieu ») ; dessous « Cinémas autour de … »
+  et les jours (aujourd'hui et les 6 suivants, « Aujourd’hui », « Demain », « Mer. 2 », dates du
+  calendrier) ; puis les cinémas, **le plus proche d'abord, 20 par 20 en défilant**
+  (`nearbyCinemasProvider`, `GET /cinemas/nearby?lat=&lng=&date=&page=`, `CinemasPage` : `available`,
+  `synced_at`) : `CinemaCard` = logo (`logo_url` : l'icône du site du cinéma servie par l'API, sur
+  fond blanc ; sinon ses initiales), nom, adresse, distance (« 850 m », « 1,4 km »), un appui ouvre
+  son site (pas sur TV) ; puis chaque film (affiche, titre, durée et genres ; un appui ouvre sa fiche
+  `/title/movie/{tmdb_id}`) et ses séances du jour (`ShowtimeChip` : l'heure, la version « VF »,
+  « VO », « VOST », « VFST », « Doublé » et la salle « IMAX », « 3D », « Dolby »… en vert ; un appui
+  ouvre la réservation, pas sur TV ; lue « 20 h 30, version originale sous-titrée, IMAX,
+  réserver »). En bas : « Horaires fournis par les cinémas, via API Cinéma · mis à jour à 14:05 ».
+  **Le lieu** (`cinemaOriginProvider`) : par défaut **la position exacte de l'appareil**
+  (`DeviceLocator` / `GeolocatorLocator`, `location.dart`, paquet `geolocator` : la permission est
+  demandée à l'ouverture de la page ; Android `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`,
+  matériel de localisation facultatif ; iOS `NSLocationWhenInUseUsageDescription`), relue en
+  tirant la page vers le bas ; sans position (refusée, désactivée, introuvable, TV) : l'`EmptyState`
+  « Où êtes-vous ? » avec « Choisir un lieu » et « Autoriser » / « Ouvrir les réglages » /
+  « Activer la localisation » / « Réessayer ». **« Lieu »** (`CinemaPlaceScreen`, `/releases/place`) :
+  « Ma position », puis une ville, une adresse ou un code postal cherchés par l'API
+  (`cinemaPlacesProvider`, `GET /cinemas/places?q=`, 3 lettres au moins, après une pause de la
+  saisie) ; un appui choisit et revient ; choix gardé sur l'appareil (`cinemaPlaceSettingProvider`,
+  `vixeo.cinemas.place`). Aucune séance : `EmptyState` « Aucune séance à proximité » (« Choisir un
+  lieu ») ; serveur sans séances : « Séances bientôt disponibles ». Test : `test/cinemas_test.dart`.
 - **« Bandes-annonces »** (demande du développeur, 25/11/2026 : une rangée comme la filmographie,
   **plus de bouton « Bande-annonce »**) : sur la fiche, après les épisodes, une rangée de toutes
   les bandes-annonces et teasers (`TitleDetails.trailers`, `trailers` de l'API, le meilleur
@@ -1123,7 +1148,7 @@ lib/
   (tapé dans l'appli du téléphone), profil unique résolu automatiquement après la connexion, accueil (carrousel / grande image, « Continuer à regarder », rangées),
   fiche film et série (saisons, épisodes avec date de diffusion, distribution, recommandations,
   bande-annonce, « À voir » et listes, Vu, avis sur le film et la série, raccourcis « Où regarder »,
-  « Commentaires », « Avis », « Vu par »), « Sorties » de la semaine, page personne (`/person/:id` :
+  « Commentaires », « Avis », « Vu par »), « Sorties » (séances des cinémas proches), page personne (`/person/:id` :
   biographie, « Connu pour », films et séries à part ; ouverte depuis
   la distribution et la recherche), recherche (filtres type / genre / années, tri, grande image
   sur grand écran, résultats groupés, recherches récentes synchronisées), notes IMDb (jeux de

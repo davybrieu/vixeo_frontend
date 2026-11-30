@@ -66,6 +66,8 @@ dependencies:
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
   flutter_local_notifications: ^23.0.4
+  # « Sorties »: the device's exact position, for the cinemas near it (asked when the page opens).
+  geolocator: ^14.0.2
   # Native photo/video selection on Android, iOS and Windows.
   file_picker: ^13.4.1
   # « Continuer avec Google / Apple » (features/auth/social_sign_in.dart): the sign-in page in a

@@ -45,7 +45,8 @@ const _feed = _Destination(
   Icons.dynamic_feed_rounded,
 );
 
-const _releases = _Destination('/releases', 'Sorties', Icons.calendar_month_outlined, Icons.calendar_month_rounded);
+/// « Sorties »: the cinemas near a place and their showtimes.
+const _releases = _Destination('/releases', 'Sorties', Icons.theaters_outlined, Icons.theaters_rounded);
 
 /// Phone (developer's requests, 23/11/2026): Accueil · Fil · Recherche · Messages · Profil.
 /// « Messages » has its own tab (not in the feed); « Notifications » (developer's request,

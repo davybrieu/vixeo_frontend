@@ -1,0 +1,331 @@
+import 'dart:convert';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:vixeo/core/links.dart';
+import 'package:vixeo/core/local_store.dart';
+import 'package:vixeo/core/theme.dart';
+import 'package:vixeo/core/widgets/common.dart';
+import 'package:vixeo/core/widgets/focusable.dart';
+import 'package:vixeo/features/cinemas/cinema_place_screen.dart';
+import 'package:vixeo/features/cinemas/cinemas.dart';
+import 'package:vixeo/features/cinemas/cinemas_screen.dart';
+import 'package:vixeo/features/cinemas/location.dart';
+
+// « Sorties » (developer's request, 30/11/2026): the cinemas near the device's position (or a
+// place chosen at the top right), with their logo, their films and their showtimes of the day
+// with the version (VF, VOST…). The API's copy of API Cinéma: vixeo_backend/docs/cinemas.md.
+
+Finder _pressable(String label) =>
+    find.byWidgetPredicate((widget) => widget is VxFocusable && widget.semanticLabel == label);
+
+class _RecordingLinks extends ExternalLinks {
+  final opened = <Uri>[];
+
+  @override
+  Future<bool> open(Uri uri) async {
+    opened.add(uri);
+    return true;
+  }
+}
+
+/// The device's position: a point, or a refusal ([LocationProblem]).
+class _Locator implements DeviceLocator {
+  _Locator(this.result);
+
+  Object result;
+  int asked = 0;
+  final settings = <LocationProblem>[];
+
+  @override
+  Future<GeoPoint> locate() async {
+    asked++;
+    final result = this.result;
+    if (result is LocationProblem) throw LocationFailure(result);
+    return result as GeoPoint;
+  }
+
+  @override
+  Future<bool> openSettings(LocationProblem problem) async {
+    settings.add(problem);
+    return true;
+  }
+}
+
+Map<String, dynamic> _cinema({String id = 'ugc', String name = 'UGC Ciné Cité Les Halles', String? logo}) => {
+  'id': id,
+  'name': name,
+  'address': '7 place de la Rotonde',
+  'city': 'Paris',
+  'postal_code': '75001',
+  'distance_km': 1.1,
+  'lat': 48.86,
+  'lng': 2.35,
+  'website': 'https://www.ugc.fr/cinema.html?id=10',
+  'ticketing_url': null,
+  'logo_url': logo,
+  'art_et_essai': false,
+  'screens': 27,
+  'movies': [
+    {
+      'id': 'm1',
+      'title': 'Dune : Deuxième partie',
+      'original_title': 'Dune: Part Two',
+      'year': 2024,
+      'duration_min': 166,
+      'director': 'Denis Villeneuve',
+      'poster_url': null,
+      'tmdb_id': 693134,
+      'genres': ['Science-fiction', 'Aventure', 'Drame'],
+      'min_age': null,
+      'showtimes': [
+        {
+          'id': 's1',
+          'starts_at': '2026-11-30T16:30:00',
+          'time': '16:30',
+          'version': 'VOST',
+          'audio_language': 'en',
+          'subtitle_language': 'fr',
+          'format': 'IMAX',
+          'is_3d': false,
+          'room': 'Salle 1',
+          'booking_url': 'https://www.ugc.fr/reservation.html?id=s1',
+        },
+        {
+          'id': 's2',
+          'starts_at': '2026-11-30T21:00:00',
+          'time': '21:00',
+          'version': 'VF',
+          'audio_language': 'fr',
+          'subtitle_language': null,
+          'format': '2D',
+          'is_3d': false,
+          'room': null,
+          'booking_url': null,
+        },
+      ],
+    },
+  ],
+};
+
+Map<String, dynamic> _page(List<Map<String, dynamic>> cinemas, {bool available = true}) => {
+  'data': cinemas,
+  'meta': {
+    'page': 1,
+    'total_pages': 1,
+    'total_results': cinemas.length,
+    'date': '2026-11-30',
+    'radius_km': 20,
+    'synced_at': null,
+    'available': available,
+  },
+};
+
+class _Setup {
+  _Setup(this.store, this.locator, this.links, this.asked, this.searched);
+
+  final MemoryLocalStore store;
+  final _Locator locator;
+  final _RecordingLinks links;
+  final List<NearbyQuery> asked;
+  final List<String> searched;
+}
+
+Future<_Setup> _pump(
+  WidgetTester tester, {
+  Object position = (lat: 48.853, lng: 2.369),
+  List<Map<String, dynamic>>? cinemas,
+  bool available = true,
+}) async {
+  tester.view.physicalSize = const Size(430, 1400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final store = MemoryLocalStore();
+  final locator = _Locator(position);
+  final links = _RecordingLinks();
+  final asked = <NearbyQuery>[];
+  final searched = <String>[];
+  final router = GoRouter(
+    initialLocation: CinemasScreen.location,
+    routes: [
+      GoRoute(path: CinemasScreen.location, builder: (_, _) => const Scaffold(body: CinemasScreen())),
+      GoRoute(path: CinemaPlaceScreen.location, builder: (_, _) => const CinemaPlaceScreen()),
+      GoRoute(path: '/title/:type/:id', builder: (_, state) => Scaffold(body: Text('Fiche ${state.pathParameters['id']}'))),
+    ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      retry: (_, _) => null,
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        deviceLocatorProvider.overrideWithValue(locator),
+        externalLinksProvider.overrideWithValue(links),
+        nearbyCinemasProvider.overrideWith((ref, query) async {
+          asked.add(query);
+          return CinemasPage.fromJson(_page(cinemas ?? [_cinema()], available: available));
+        }),
+        cinemaPlacesProvider.overrideWith((ref, search) async {
+          searched.add(search);
+          return [
+            CinemaPlace.fromJson({
+              'label': 'Paris 11e Arrondissement',
+              'city': 'Paris',
+              'postcode': '75011',
+              'context': '75, Paris, Île-de-France',
+              'type': 'municipality',
+              'lat': 48.8592,
+              'lng': 2.3800,
+            }),
+          ];
+        }),
+      ],
+      child: MaterialApp.router(theme: buildVixeoTheme(), routerConfig: router),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return _Setup(store, locator, links, asked, searched);
+}
+
+void main() {
+  test('reads the cinemas of the API, their films and showtimes', () {
+    final page = CinemasPage.fromJson(_page([_cinema()], available: false));
+    expect(page.available, isFalse);
+    expect(page.radiusKm, 20);
+    final cinema = page.items.single;
+    expect(cinema.name, 'UGC Ciné Cité Les Halles');
+    expect(cinema.where, '7 place de la Rotonde · Paris');
+    expect(cinema.initials, 'UC');
+    final film = cinema.films.single;
+    expect(film.tmdbId, 693134);
+    expect(film.facts, '2 h 46 · Science-fiction · Aventure');
+    final (first, second) = (film.showtimes[0], film.showtimes[1]);
+    expect((first.time, first.versionLabel, first.formatLabel), ('16:30', 'VOST', 'IMAX'));
+    expect(first.versionName, 'version originale sous-titrée');
+    // An ordinary 2D room: nothing to say.
+    expect((second.versionLabel, second.formatLabel), ('VF', null));
+    expect(const CinemaShowtime(id: 'x', time: '20:00', format: 'UNKNOWN', is3d: true).formatLabel, '3D');
+    expect(const CinemaShowtime(id: 'x', time: '20:00', version: 'UNKNOWN').versionLabel, isNull);
+  });
+
+  test('distances, days and the date sent to the API', () {
+    expect(formatDistance(0.846), '850 m');
+    expect(formatDistance(1.14), '1,1 km');
+    expect(formatDistance(12.6), '13 km');
+    final now = DateTime(2026, 11, 30, 23, 50);
+    final days = cinemaDays(now);
+    expect(days, hasLength(7));
+    expect([for (final day in days.take(3)) cinemaDayLabel(day, now)], ['Aujourd’hui', 'Demain', 'Mer. 2']);
+    expect(cinemaDayName(days[2], now), 'mercredi 2 décembre');
+    expect(cinemaDayName(days[0], now), 'aujourd’hui');
+    expect(cinemaDateKey(days[1]), '2026-12-01');
+    // Calendar days: the change of time in March keeps them.
+    expect(cinemaDays(DateTime(2027, 3, 27, 12))[2], DateTime(2027, 3, 29));
+  });
+
+  testWidgets('the cinemas near the device, their films and showtimes; a showtime opens its booking', (tester) async {
+    final setup = await _pump(tester);
+
+    expect(setup.locator.asked, 1);
+    expect(setup.asked.single.lat, 48.853);
+    expect(setup.asked.single.date, cinemaDateKey(DateTime.now()));
+    expect(find.text('Cinémas autour de votre position'), findsOneWidget);
+    expect(_pressable('Lieu : Ma position. Changer de lieu'), findsOneWidget);
+    expect(find.text('UGC Ciné Cité Les Halles'), findsOneWidget);
+    expect(find.text('1,1 km'), findsOneWidget);
+    // No logo: the initials.
+    expect(find.text('UC'), findsOneWidget);
+    expect(find.text('Dune : Deuxième partie'), findsOneWidget);
+    expect(find.text('16:30'), findsOneWidget);
+    expect(find.text('VOST · IMAX'), findsOneWidget);
+    expect(find.text('VF'), findsOneWidget);
+
+    await tester.tap(find.text('16:30'));
+    await tester.pumpAndSettle();
+    expect(setup.links.opened, [Uri.parse('https://www.ugc.fr/reservation.html?id=s1')]);
+
+    // No booking link: nothing to press.
+    expect(_pressable('21 h 00, version française'), findsOneWidget);
+    await tester.tap(find.text('21:00'));
+    await tester.pumpAndSettle();
+    expect(setup.links.opened, hasLength(1));
+
+    // Another day.
+    await tester.tap(find.text('Demain'));
+    await tester.pumpAndSettle();
+    final now = DateTime.now();
+    expect(setup.asked.last.date, cinemaDateKey(DateTime(now.year, now.month, now.day + 1)));
+
+    // The film: its page.
+    await tester.tap(find.text('Dune : Deuxième partie'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fiche 693134'), findsOneWidget);
+  });
+
+  testWidgets('no position: choose a place; it is kept and used', (tester) async {
+    final setup = await _pump(tester, position: LocationProblem.denied);
+
+    expect(find.text('Où êtes-vous ?'), findsOneWidget);
+    expect(setup.asked, isEmpty);
+    // « Autoriser »: asked again.
+    await tester.tap(find.text('Autoriser'));
+    await tester.pumpAndSettle();
+    expect(setup.locator.asked, 2);
+
+    await tester.tap(find.text('Choisir un lieu'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CinemaPlaceScreen), findsOneWidget);
+    expect(_pressable('Ma position, La position exacte de l’appareil, sélectionné'), findsOneWidget);
+
+    // Two letters: nothing asked.
+    await tester.enterText(find.byType(TextField), 'Pa');
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(setup.searched, isEmpty);
+    await tester.enterText(find.byType(TextField), 'Paris 11');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(setup.searched, ['Paris 11']);
+    expect(find.text('75011 · 75, Paris, Île-de-France'), findsOneWidget);
+
+    await tester.tap(find.text('Paris 11e Arrondissement'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CinemaPlaceScreen), findsNothing);
+    expect(find.text('Cinémas autour de Paris 11e Arrondissement'), findsOneWidget);
+    expect(_pressable('Lieu : Paris 11e Arrondissement. Changer de lieu'), findsOneWidget);
+    expect((setup.asked.last.lat, setup.asked.last.lng), (48.8592, 2.38));
+    expect(find.text('UGC Ciné Cité Les Halles'), findsOneWidget);
+    final saved = jsonDecode(setup.store.values[CinemaPlaceSetting.key]!) as Map<String, dynamic>;
+    expect(saved['label'], 'Paris 11e Arrondissement');
+
+    // Back to « Ma position »: the device again.
+    await tester.tap(_pressable('Lieu : Paris 11e Arrondissement. Changer de lieu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ma position'));
+    await tester.pumpAndSettle();
+    expect(setup.store.values[CinemaPlaceSetting.key], isNull);
+    expect(find.text('Où êtes-vous ?'), findsOneWidget);
+  });
+
+  testWidgets('location refused for good: the system settings', (tester) async {
+    final setup = await _pump(tester, position: LocationProblem.deniedForever);
+
+    await tester.tap(find.text('Ouvrir les réglages'));
+    await tester.pumpAndSettle();
+    expect(setup.locator.settings, [LocationProblem.deniedForever]);
+    expect(setup.locator.asked, 2);
+  });
+
+  testWidgets('no cinema nearby: an empty state', (tester) async {
+    await _pump(tester, cinemas: const []);
+    expect(find.byType(EmptyState), findsOneWidget);
+    expect(find.text('Aucune séance à proximité'), findsOneWidget);
+    expect(find.text('Choisir un lieu'), findsOneWidget);
+  });
+
+  testWidgets('no showtimes on the server yet: an empty state', (tester) async {
+    await _pump(tester, cinemas: const [], available: false);
+    expect(find.text('Séances bientôt disponibles'), findsOneWidget);
+  });
+}

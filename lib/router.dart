@@ -16,8 +16,9 @@ import 'features/catalog/details_screen.dart';
 import 'features/catalog/title_shortcuts.dart';
 import 'features/catalog/description_screen.dart';
 import 'features/catalog/home_screen.dart';
-import 'features/catalog/weekly_releases_screen.dart';
 import 'features/catalog/where_to_watch.dart' show WatchCountryScreen;
+import 'features/cinemas/cinema_place_screen.dart';
+import 'features/cinemas/cinemas_screen.dart';
 import 'features/catalog/list_screen.dart';
 import 'features/catalog/models.dart';
 import 'features/catalog/person_screen.dart';
@@ -157,7 +158,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
         routes: [
           GoRoute(path: '/home', pageBuilder: (_, state) => tab(state, const HomeScreen())),
-          GoRoute(path: '/releases', pageBuilder: (_, state) => tab(state, const WeeklyReleasesScreen())),
+          // « Sorties »: the cinemas near a place and their showtimes (vixeo_backend/docs/cinemas.md).
+          GoRoute(path: CinemasScreen.location, pageBuilder: (_, state) => tab(state, const CinemasScreen())),
           GoRoute(
             path: '/search',
             pageBuilder: (_, state) => tab(state, SearchScreen(initialType: state.extra as MediaType?)),
@@ -342,6 +344,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           // The countries of « Où regarder », with their flags.
           GoRoute(path: WatchCountryScreen.location, builder: (_, _) => const WatchCountryScreen()),
+          // « Lieu » of « Sorties »: the device's position, or a town or an address.
+          GoRoute(path: CinemaPlaceScreen.location, builder: (_, _) => const CinemaPlaceScreen()),
           GoRoute(
             path: '/title/:type/:id/where-to-watch',
             builder: (_, state) => TitleInfoScreen(type: MediaType.parse(state.pathParameters['type']), id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0, section: TitleInfoSection.providers),

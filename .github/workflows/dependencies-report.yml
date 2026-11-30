@@ -1,0 +1,39 @@
+name: Dependencies report
+
+# Temporary (30/11/2026): geolocator added to pubspec.yaml; pub.dev can't be reached from the
+# development container, so the lock file resolved here is printed in the log, then copied into
+# the repository and this workflow removed. Read-only: nothing is committed or published.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'pubspec.yaml'
+      - '.github/workflows/dependencies-report.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    name: Resolve and print the lock file
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve the packages
+        run: flutter pub get
+
+      - name: Print pubspec.lock
+        run: |
+          echo "----- BEGIN pubspec.lock -----"
+          cat pubspec.lock
+          echo "----- END pubspec.lock -----"
+          git diff --stat
