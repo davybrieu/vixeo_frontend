@@ -929,8 +929,9 @@ lib/
 - **« Sorties » : les séances des cinémas proches** (`CinemasScreen`, `/releases`, onglet et entrée
   du rail après « Accueil », icône de salle de cinéma ; demande du développeur, 30/11/2026 : elle
   remplace les sorties de la semaine de TMDb, `WeeklyReleasesScreen` supprimé ; API :
-  `vixeo_backend/docs/cinemas.md`, copie d'API Cinéma faite par l'API toutes les 30 min, l'appli
-  ne parle jamais à API Cinéma) : `VxPageHeader` avec, **en haut à droite, le lieu**
+  `vixeo_backend/docs/cinemas.md`, copie d'API Cinéma faite par l'API toutes les 30 min **autour
+  des lieux regardés dans l'appli** (offre gratuite : 100 requêtes par semaine), l'appli ne parle
+  jamais à API Cinéma) : `VxPageHeader` avec, **en haut à droite, le lieu**
   (`VxHeaderAction`, « Lieu : Ma position. Changer de lieu ») ; dessous « Cinémas autour de … »
   et les jours (aujourd'hui et les 6 suivants, « Aujourd’hui », « Demain », « Mer. 2 », dates du
   calendrier) ; puis les cinémas, **le plus proche d'abord, 20 par 20 en défilant**
@@ -953,7 +954,9 @@ lib/
   (`cinemaPlacesProvider`, `GET /cinemas/places?q=`, 3 lettres au moins, après une pause de la
   saisie) ; un appui choisit et revient ; choix gardé sur l'appareil (`cinemaPlaceSettingProvider`,
   `vixeo.cinemas.place`). Aucune séance : `EmptyState` « Aucune séance à proximité » (« Choisir un
-  lieu ») ; serveur sans séances : « Séances bientôt disponibles ». Test : `test/cinemas_test.dart`.
+  lieu ») ; lieu copié pour la première fois (`meta.syncing`, `CinemasPage.syncing`) : « Recherche
+  des séances » et « Actualiser » ; serveur sans séances : « Séances bientôt disponibles ». Distance
+  par défaut : celle de l'API (le rayon copié, 10 km). Test : `test/cinemas_test.dart`.
 - **« Bandes-annonces »** (demande du développeur, 25/11/2026 : une rangée comme la filmographie,
   **plus de bouton « Bande-annonce »**) : sur la fiche, après les épisodes, une rangée de toutes
   les bandes-annonces et teasers (`TitleDetails.trailers`, `trailers` de l'API, le meilleur

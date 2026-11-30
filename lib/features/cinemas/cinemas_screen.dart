@@ -236,6 +236,20 @@ class _CinemaList extends ConsumerWidget {
                     title: 'Séances bientôt disponibles',
                     message: 'Les horaires des cinémas ne sont pas encore disponibles. Revenez un peu plus tard.',
                   )
+                else if (meta != null && meta.syncing)
+                  EmptyState(
+                    icon: Icons.hourglass_top_rounded,
+                    title: 'Recherche des séances',
+                    message:
+                        'Vixeo récupère les séances des cinémas autour de ce lieu. Revenez dans quelques minutes, '
+                        'ou tirez la page vers le bas.',
+                    action: VxButton(
+                      label: 'Actualiser',
+                      icon: Icons.refresh_rounded,
+                      kind: VxButtonKind.secondary,
+                      onPressed: () => ref.invalidate(nearbyCinemasProvider),
+                    ),
+                  )
                 else
                   EmptyState(
                     icon: Icons.theaters_rounded,

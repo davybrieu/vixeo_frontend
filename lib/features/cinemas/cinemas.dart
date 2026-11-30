@@ -216,6 +216,7 @@ class CinemasPage extends Paged<NearbyCinema> {
     this.available = true,
     this.radiusKm = 20,
     this.syncedAt,
+    this.syncing = false,
   });
 
   factory CinemasPage.fromJson(Map<String, dynamic> json) {
@@ -231,6 +232,7 @@ class CinemasPage extends Paged<NearbyCinema> {
       available: meta['available'] != false,
       radiusKm: meta['radius_km'] as int? ?? 20,
       syncedAt: DateTime.tryParse(meta['synced_at'] as String? ?? '')?.toLocal(),
+      syncing: meta['syncing'] == true,
     );
   }
 
@@ -238,8 +240,12 @@ class CinemasPage extends Paged<NearbyCinema> {
   final bool available;
   final int radiusKm;
 
-  /// When the showtimes were last copied.
+  /// When the showtimes of this place were last copied.
   final DateTime? syncedAt;
+
+  /// The showtimes of this place are being copied for the first time (the API copies those around
+  /// the places the apps look at): come back in a few minutes.
+  final bool syncing;
 }
 
 /// A place chosen on « Lieu » (a town, an address), kept on the device.

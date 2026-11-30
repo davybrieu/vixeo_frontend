@@ -110,7 +110,7 @@ Map<String, dynamic> _cinema({String id = 'ugc', String name = 'UGC Ciné Cité 
   ],
 };
 
-Map<String, dynamic> _page(List<Map<String, dynamic>> cinemas, {bool available = true}) => {
+Map<String, dynamic> _page(List<Map<String, dynamic>> cinemas, {bool available = true, bool syncing = false}) => {
   'data': cinemas,
   'meta': {
     'page': 1,
@@ -120,6 +120,7 @@ Map<String, dynamic> _page(List<Map<String, dynamic>> cinemas, {bool available =
     'radius_km': 20,
     'synced_at': null,
     'available': available,
+    'syncing': syncing,
   },
 };
 
@@ -138,6 +139,7 @@ Future<_Setup> _pump(
   Object position = (lat: 48.853, lng: 2.369),
   List<Map<String, dynamic>>? cinemas,
   bool available = true,
+  bool syncing = false,
 }) async {
   tester.view.physicalSize = const Size(430, 1400);
   tester.view.devicePixelRatio = 1;
@@ -165,7 +167,7 @@ Future<_Setup> _pump(
         externalLinksProvider.overrideWithValue(links),
         nearbyCinemasProvider.overrideWith((ref, query) async {
           asked.add(query);
-          return CinemasPage.fromJson(_page(cinemas ?? [_cinema()], available: available));
+          return CinemasPage.fromJson(_page(cinemas ?? [_cinema()], available: available, syncing: syncing));
         }),
         cinemaPlacesProvider.overrideWith((ref, search) async {
           searched.add(search);
@@ -327,5 +329,16 @@ void main() {
   testWidgets('no showtimes on the server yet: an empty state', (tester) async {
     await _pump(tester, cinemas: const [], available: false);
     expect(find.text('Séances bientôt disponibles'), findsOneWidget);
+  });
+
+  testWidgets('a place copied for the first time: « Recherche des séances », and « Actualiser » asks again', (tester) async {
+    final setup = await _pump(tester, cinemas: const [], syncing: true);
+    expect(find.text('Recherche des séances'), findsOneWidget);
+    expect(find.text('Aucune séance à proximité'), findsNothing);
+    final asked = setup.asked.length;
+
+    await tester.tap(find.text('Actualiser'));
+    await tester.pumpAndSettle();
+    expect(setup.asked.length, greaterThan(asked));
   });
 }
