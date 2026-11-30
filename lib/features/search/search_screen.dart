@@ -453,6 +453,10 @@ class _SearchRows extends ConsumerWidget {
     final accounts = others ? ref.watch(socialSearchProvider(query)) : const AsyncData(<SocialProfile>[]);
     final noAccounts = accounts.hasError || (accounts.value?.isEmpty ?? false);
 
+    // The numbers next to « Voir tout »: TMDb's, right for a search by text only (a filtered one
+    // reads a few pages of it).
+    int? total(int? value) => filters.hasTitleFilters ? null : value;
+
     return switch (results) {
       AsyncData(:final value) when value.isEmpty && noChannel && noAccounts && !accounts.isLoading => SliverFillRemaining(
         hasScrollBody: false,
@@ -467,6 +471,7 @@ class _SearchRows extends ConsumerWidget {
               onFocused: onFocused,
               onHovered: onHovered,
               onSeeAll: () => onSeeAll(SearchKind.movie),
+              count: total(value.moviesTotal),
             ),
           if (value.shows.isNotEmpty) ...[
             if (value.movies.isNotEmpty) gap,
@@ -476,6 +481,7 @@ class _SearchRows extends ConsumerWidget {
               onFocused: onFocused,
               onHovered: onHovered,
               onSeeAll: () => onSeeAll(SearchKind.tv),
+              count: total(value.showsTotal),
             ),
           ],
           if (others) ...[
@@ -485,6 +491,7 @@ class _SearchRows extends ConsumerWidget {
               people: AsyncData(value.people),
               query: query,
               onSeeAll: () => onSeeAll(SearchKind.person),
+              count: value.peopleTotal,
             ),
             gap,
             _AccountsSection(accounts: accounts, onSeeAll: () => onSeeAll(SearchKind.accounts)),
@@ -530,10 +537,13 @@ class _ChannelsSection extends ConsumerWidget {
 /// « Personnes » of "Tout": the people matching the text, or the popular ones without a text.
 /// Always there, with a short line when there is none.
 class _PeopleSection extends StatelessWidget {
-  const _PeopleSection({required this.people, required this.query, required this.onSeeAll});
+  const _PeopleSection({required this.people, required this.query, required this.onSeeAll, this.count});
 
   final AsyncValue<List<Person>> people;
   final String query;
+
+  /// Every person found, next to « Voir tout » (null: unknown).
+  final int? count;
 
   /// Every person found: the « Personnes » type.
   final VoidCallback onSeeAll;
@@ -545,7 +555,7 @@ class _PeopleSection extends StatelessWidget {
       AsyncData(:final value) when value.isNotEmpty => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionHeader('Personnes', onSeeAll: onSeeAll),
+          SectionHeader('Personnes', onSeeAll: onSeeAll, count: count),
           FocusTraversalGroup(
             policy: vxTraversalPolicy,
             child: SizedBox(

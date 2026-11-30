@@ -20,6 +20,10 @@ enum ActivityType {
   listLike('list_like'),
   listComment('list_comment'),
 
+  /// A reply to my comment on a title, or a J'aime on it (title_comments.dart).
+  titleCommentReply('title_comment_reply'),
+  titleCommentLike('title_comment_like'),
+
   /// A decision of the moderation about my content or my report (vixeo_backend/docs/moderation.md).
   moderation('moderation'),
 
@@ -45,6 +49,7 @@ class Activity {
     this.review,
     this.list,
     this.comment,
+    this.titleComment,
     this.text,
   });
 
@@ -62,11 +67,15 @@ class Activity {
       {'id': final int id, 'title': final String title} => (id: id, title: title),
       _ => null,
     },
-    comment: switch (json['comment']) {
-      {'body': final String body} => (
+    comment: switch (json['comment'] ?? json['title_comment']) {
+      {'body': final String body} && final Map<String, dynamic> comment => (
         body: body,
-        spoilers: (json['comment'] as Map<String, dynamic>)['contains_spoilers'] as bool? ?? false,
+        spoilers: comment['contains_spoilers'] as bool? ?? false,
       ),
+      _ => null,
+    },
+    titleComment: switch (json['title_comment']) {
+      {'id': final int id} && final Map<String, dynamic> comment => (id: id, title: comment['title'] as String?),
       _ => null,
     },
     text: json['text'] as String?,
@@ -86,6 +95,9 @@ class Activity {
 
   /// The comment (its beginning), hidden when it has spoilers.
   final ({String body, bool spoilers})? comment;
+
+  /// The comment on a title whose thread opens: the reply, or my comment liked; with the title.
+  final ({int id, String? title})? titleComment;
 
   /// The sentence of the moderation.
   final String? text;
@@ -111,6 +123,9 @@ class Activity {
     ActivityType.reviewComment => 'a commenté votre avis sur ${review?.label ?? 'un titre'}$_said',
     ActivityType.listLike => 'aime votre liste « ${list?.title ?? ''} ».',
     ActivityType.listComment => 'a commenté votre liste « ${list?.title ?? ''} »$_said',
+    ActivityType.titleCommentReply =>
+      'a répondu à votre commentaire sur ${titleComment?.title ?? 'un titre'}$_said',
+    ActivityType.titleCommentLike => 'aime votre commentaire sur ${titleComment?.title ?? 'un titre'}.',
     ActivityType.moderation => text ?? '',
     ActivityType.unknown => '',
   };
@@ -120,6 +135,8 @@ class Activity {
     ActivityType.reviewLike || ActivityType.reviewComment when review != null =>
       review!.reviewId != null ? '/avis/${review!.reviewId}' : ReviewScreen.location(review!.target),
     ActivityType.listLike || ActivityType.listComment when list != null => '/listes/${list!.id}',
+    ActivityType.titleCommentReply || ActivityType.titleCommentLike when titleComment != null =>
+      '/commentaires/${titleComment!.id}',
     ActivityType.moderation => '/notifications',
     _ => '/membre/${Uri.encodeComponent(actor.username)}',
   };

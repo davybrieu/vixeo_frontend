@@ -124,6 +124,15 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       subtitle: 'No spoil, langues, lecture automatique, note à la fin.',
                       onPressed: () => context.push('/profil/parametres'),
                     ),
+                    // The home rows: their order, shown or hidden (developer's request,
+                    // 30/11/2026: here, no button on the home page any more).
+                    _SettingsTile(
+                      scale: s,
+                      icon: Icons.view_agenda_outlined,
+                      title: 'Rangées de l’accueil',
+                      subtitle: 'Trier, afficher ou masquer les rangées.',
+                      onPressed: () => context.push(RowsSettingsScreen.homeLocation),
+                    ),
                     _SettingsTile(
                       scale: s,
                       icon: Icons.notifications_outlined,

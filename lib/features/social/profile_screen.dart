@@ -180,6 +180,7 @@ class ProfileScreen extends ConsumerWidget {
               mine: true,
               emptyMessage: 'Notez un film, une série ou un épisode depuis sa fiche : votre avis apparaîtra ici.',
               onSeeAll: () => context.push('/avis'),
+              count: reviewsPage.value?.totalResults,
             ),
           ],
         ),
@@ -195,6 +196,7 @@ class ProfileScreen extends ConsumerWidget {
               emptyMessage:
                   'Aimez des films et des séries avec le cœur de leur fiche : ils apparaîtront ici.',
               onSeeAll: () => context.push('/profil/social/aimes'),
+              count: library.value?.liked.length,
             ),
           ],
         ),
@@ -222,6 +224,7 @@ class ProfileScreen extends ConsumerWidget {
               emptyTitle: 'Aucun titre vu',
               emptyMessage: 'Les films et les séries que vous marquez comme vus, ou que vous notez, apparaîtront ici.',
               onSeeAll: () => context.push('/profil/social/vus'),
+              count: library.value?.watched.length,
             ),
           ],
         ),
@@ -426,9 +429,12 @@ class PublicProfileScreen extends ConsumerWidget {
   /// Their activity, lists, reviews, likes and titles watched.
   List<ProfileTab> _tabs(BuildContext context, WidgetRef ref) {
     // The first page of each (20 items): the rest is behind « Voir tout ».
-    final liked = ref.watch(socialLikedProvider((username, 1))).whenData((page) => page.items);
-    final watched = ref.watch(socialWatchedProvider((username, 1))).whenData((page) => page.items);
-    final reviews = ref.watch(socialReviewsProvider((username, 1))).whenData((page) => page.items);
+    final likedPage = ref.watch(socialLikedProvider((username, 1)));
+    final watchedPage = ref.watch(socialWatchedProvider((username, 1)));
+    final reviewsPage = ref.watch(socialReviewsProvider((username, 1)));
+    final liked = likedPage.whenData((page) => page.items);
+    final watched = watchedPage.whenData((page) => page.items);
+    final reviews = reviewsPage.whenData((page) => page.items);
     AsyncValue<List<MediaItem>> titles(AsyncValue<List<MediaItem>> value) => switch (value.value) {
       final list? => withCatalogDetails(ref, list.take(profileGridShown).toList()),
       null when value.hasError => AsyncError<List<MediaItem>>(value.error!, StackTrace.empty),
@@ -446,6 +452,7 @@ class PublicProfileScreen extends ConsumerWidget {
             mine: false,
             emptyMessage: 'Ses notes et ses commentaires apparaîtront ici.',
             onSeeAll: () => context.push(_section('avis')),
+            count: reviewsPage.value?.totalResults,
           ),
         ],
       ),
@@ -460,6 +467,7 @@ class PublicProfileScreen extends ConsumerWidget {
             emptyTitle: 'Aucun J’aime',
             emptyMessage: 'Les films et les séries qu’il aime apparaîtront ici.',
             onSeeAll: () => context.push(_section('aimes')),
+            count: likedPage.value?.totalResults,
           ),
         ],
       ),
@@ -487,6 +495,7 @@ class PublicProfileScreen extends ConsumerWidget {
             emptyTitle: 'Aucun titre vu',
             emptyMessage: 'Les films et les séries qu’il a vus apparaîtront ici.',
             onSeeAll: () => context.push(_section('vus')),
+            count: watchedPage.value?.totalResults,
           ),
         ],
       ),

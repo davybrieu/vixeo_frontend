@@ -127,6 +127,7 @@ class _PersonViewState extends ConsumerState<_PersonView> {
                 title: 'Films',
                 items: p.movies.take(_rowLength).toList(),
                 onSeeAll: () => context.push(PersonTitlesScreen.location(p.id, PersonCreditsType.movie)),
+                count: p.moviesCount,
               ),
             ),
           ),
@@ -136,6 +137,7 @@ class _PersonViewState extends ConsumerState<_PersonView> {
               title: 'Séries',
               items: p.shows.take(_rowLength).toList(),
               onSeeAll: () => context.push(PersonTitlesScreen.location(p.id, PersonCreditsType.tv)),
+              count: p.showsCount,
             ),
           ),
         if (p.movies.isEmpty && p.shows.isEmpty)

@@ -643,6 +643,7 @@ class ProfileTitlesSection extends ConsumerWidget {
     this.emptyTitle = 'Rien pour l’instant',
     this.emptyIcon = Icons.movie_outlined,
     this.onSeeAll,
+    this.count,
     this.grid = false,
   });
 
@@ -652,6 +653,9 @@ class ProfileTitlesSection extends ConsumerWidget {
   final String emptyTitle;
   final IconData emptyIcon;
   final VoidCallback? onSeeAll;
+
+  /// Every title « Voir tout » opens, next to its button (null: unknown).
+  final int? count;
   final bool grid;
 
   @override
@@ -670,12 +674,12 @@ class ProfileTitlesSection extends ConsumerWidget {
           : ProfileSectionLoading(title: title, height: rowHeight);
     }
     if (items.isEmpty) return EmptyState(icon: emptyIcon, title: emptyTitle, message: emptyMessage);
-    if (!grid) return PosterRow(title: title, items: items, onSeeAll: onSeeAll);
+    if (!grid) return PosterRow(title: title, items: items, onSeeAll: onSeeAll, count: count);
     final shown = items.take(profileGridShown).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(title, onSeeAll: onSeeAll),
+        SectionHeader(title, onSeeAll: onSeeAll, count: count),
         FocusTraversalGroup(
           policy: vxTraversalPolicy,
           child: GridView.builder(
@@ -707,6 +711,7 @@ class ProfileReviewsSection extends StatelessWidget {
     required this.mine,
     this.emptyTitle = 'Aucun avis',
     this.onSeeAll,
+    this.count,
   });
 
   final String title;
@@ -715,6 +720,9 @@ class ProfileReviewsSection extends StatelessWidget {
   final String emptyTitle;
   final bool mine;
   final VoidCallback? onSeeAll;
+
+  /// Every review « Voir tout » opens, next to its button (null: unknown).
+  final int? count;
 
   @override
   Widget build(BuildContext context) {
@@ -731,7 +739,7 @@ class ProfileReviewsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(title, onSeeAll: onSeeAll),
+        SectionHeader(title, onSeeAll: onSeeAll, count: count),
         ProfileColumn(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

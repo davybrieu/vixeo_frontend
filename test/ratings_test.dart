@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vixeo/core/api/api_client.dart';
+import 'package:vixeo/core/links.dart';
 import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/features/auth/models.dart';
 import 'package:vixeo/features/auth/session.dart';
@@ -43,7 +44,21 @@ class _OtherSites extends CatalogRepository {
   @override
   Future<Map<RatingSite, SiteRating>> externalRatings(MediaType type, int id) async {
     asked.add((type, id));
-    return const {RatingSite.tomatoes: SiteRating(79, 0), RatingSite.letterboxd: SiteRating(4.3, 0)};
+    return const {
+      RatingSite.tomatoes: SiteRating(79, 0),
+      RatingSite.letterboxd: SiteRating(4.3, 900000, url: 'https://letterboxd.com/film/fight-club/'),
+    };
+  }
+}
+
+/// What « Notes » would open, without leaving the app.
+class _RecordingLinks extends ExternalLinks {
+  final opened = <Uri>[];
+
+  @override
+  Future<bool> open(Uri uri) async {
+    opened.add(uri);
+    return true;
   }
 }
 
@@ -239,12 +254,14 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final catalog = _OtherSites();
+      final links = _RecordingLinks();
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             sessionProvider.overrideWith(_Session.new),
             libraryProvider.overrideWith(_NoLibrary.new),
             catalogRepositoryProvider.overrideWithValue(catalog),
+            externalLinksProvider.overrideWithValue(links),
           ],
           child: MaterialApp(
             theme: buildVixeoTheme(),
@@ -266,15 +283,45 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(catalog.asked, [(MediaType.movie, 550)]);
-      expect(find.text('Rotten Tomatoes'), findsOneWidget);
-      expect(find.text('Letterboxd'), findsOneWidget);
+      // Only the logos name the sites (no name, no « Note MDBList »).
+      expect(find.text('Rotten Tomatoes'), findsNothing);
+      expect(find.text('Letterboxd'), findsNothing);
+      expect(find.text('Note MDBList'), findsNothing);
       expect(_logo(RatingSite.tomatoes), findsOneWidget);
       expect(_logo(RatingSite.letterboxd), findsOneWidget);
       // No rating on Metacritic: no line, no logo.
-      expect(find.text('Metacritic'), findsNothing);
       expect(_logo(RatingSite.metacritic), findsNothing);
       expect(find.bySemanticsLabel('Rotten Tomatoes : 79 sur 100'), findsOneWidget);
-      expect(find.bySemanticsLabel('Letterboxd : 4,3 sur 5'), findsOneWidget);
+      expect(find.bySemanticsLabel('Letterboxd : 4,3 sur 5, 900\u202F000 votants'), findsOneWidget);
+      // Votes known, or « – ».
+      expect(find.text('900\u202F000 votants'), findsOneWidget);
+      expect(find.text('–'), findsOneWidget);
+
+      // A press opens the title's page on the site: the API's link, else a search there.
+      await tester.tap(find.bySemanticsLabel(RegExp('^Voir la note sur Letterboxd')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Voir la note sur Rotten Tomatoes')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Voir la note sur TMDb')));
+      await tester.pumpAndSettle();
+      expect(links.opened, [
+        Uri.parse('https://letterboxd.com/film/fight-club/'),
+        Uri.parse('https://www.rottentomatoes.com/search?search=Fight%20Club'),
+        Uri.parse('https://www.themoviedb.org/movie/550'),
+      ]);
+    });
+
+    test('reads the votes and the pages of the other sites', () {
+      final ratings = externalRatingsFromJson({
+        'trakt': 88,
+        'metacritic': 67,
+        'mal': null,
+        'votes': {'trakt': 60000, 'metacritic': null},
+        'links': {'trakt': 'https://trakt.tv/search/tmdb/550?id_type=movie', 'metacritic': null},
+      });
+      expect(ratings.keys, [RatingSite.trakt, RatingSite.metacritic]);
+      expect(ratings[RatingSite.trakt], const SiteRating(88, 60000, url: 'https://trakt.tv/search/tmdb/550?id_type=movie'));
+      expect(ratings[RatingSite.metacritic], const SiteRating(67, 0));
     });
 
     test('every rating site has its logo', () {

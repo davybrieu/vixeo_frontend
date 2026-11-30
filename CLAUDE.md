@@ -397,6 +397,12 @@ lib/
   (`TitleListScreen`, `catalog/list_screen.dart`, `/liste/:type/:list?titre=…`) : bouton retour,
   titre de la rangée, grille qui charge la page suivante en arrivant à la fin (`PagedGrid`, le
   même que la recherche ; API `/catalog/{type}/lists/{list}`, `titleListProvider`).
+- **Nombre à gauche de « Voir tout »** (demande du développeur, 30/11/2026) :
+  `SectionHeader(count:)` écrit en petit, juste à gauche du bouton rond, le nombre de ce que la
+  page ouvre : rangées de l'accueil (`Section.total`), distribution, équipe et recommandations
+  (`castCount`, `crewCount`, `recommendedCount`), films et séries d'une personne, résultats de la
+  recherche par texte, sections d'un profil (avis, J'aime, vus, listes), avis d'un titre ; rien
+  quand l'API ne le donne pas.
 - **« Voir tout » de la fiche et de la page d'une personne** (demande du développeur,
   20/11/2026) : le même bouton rond sur « Vous pourriez aussi aimer »
   (`RecommendationsScreen`, `/titre/:type/:id/recommandations`, paginé,
@@ -439,7 +445,8 @@ lib/
   pas synchronisé : il faudrait un champ de profil côté API). Une rangée jamais placée (nouvelle
   liste, nouvelle catégorie) vient après les autres, affichée. Appliqué par `HomeScreen` et
   `TvChannelsScreen` (`visible`). « Continuer à regarder » et le carrousel ne sont pas concernés.
-  Test : `test/row_preferences_test.dart`.
+  Test : `test/row_preferences_test.dart`. **Pas de bouton sur l'accueil** (demande du développeur,
+  30/11/2026) : la tuile « Rangées de l’accueil » est dans « Paramètres » → « Général ».
 - **Page « Notifications »** (`/notifications`, `InboxScreen`, `features/notifications/inbox_screen.dart`
   et `inbox.dart` ; demande du développeur, 21/11/2026 ; API : `vixeo_backend/docs/social.md`) :
   **plus dans la navigation** (demande du développeur, 25/11/2026 : ni onglet ni rail) : une
@@ -625,6 +632,17 @@ lib/
     mieux notés, série de l'année) ; **« Partager en image »** d'un avis, d'une liste ou de l'année
     (`StoryScreen`, format story 1080 × 1920 : feuille de partage d'Android, dossier
     Téléchargements sur Windows ; pas sur TV).
+  - **Commentaires d'un film ou d'une série, comme sur Twitter** (demande du développeur,
+    30/11/2026 ; `title_comments.dart`, `title_comments_screen.dart`) : « Commentaires » sous le
+    résumé de la fiche (avec leur nombre, `TitleSocial.commentsCount` ; « Avis » est la ligne
+    suivante) ouvre `TitleCommentsScreen` (`/titre/:type/:id/commentaires?titre=`) : le champ
+    (`CommentComposer`, 500 caractères, spoilers, « Publier » ; pas sur TV), « Populaires » /
+    « Récents », les commentaires 20 par 20 (`TitleCommentPost` : auteur, texte, « Répondre » avec le
+    nombre de réponses, cœur avec le nombre de J'aime, « … » : supprimer le mien ou signaler,
+    `ReportSubject.titleComment`). Un appui ouvre le fil (`CommentThreadScreen`, `/commentaires/:id`) :
+    le titre, les commentaires auxquels il répond, le commentaire, ses réponses et, en bas,
+    « Répondre à … ». Notifications `title_comment_reply` / `title_comment_like` (ouvrent le fil).
+    Test : `test/title_comments_test.dart`.
   - **Fiche** : `TitleSocialSection` (`GET /social/titles/{type}/{id}`) : abonnés qui l'ont vu,
     leur moyenne, avis populaires, listes qui l'ont ; rien pour un invité ou un titre sans activité.
   - **Note en fin de lecture** (demande du développeur, 23/11/2026) : dans les derniers 8 % d'un
@@ -756,7 +774,11 @@ lib/
   ouvre « Notes » ; rien en No spoil. Logo TMDb :
   `assets/images/tmdb_short.png` (« Primary short » de themoviedb.org converti en PNG sans
   modification). Pas de page de confidentialité ni de mention TMDb dans l'appli (décision du
-  développeur). Tests : `test/ratings_test.dart`, `test/details_people_test.dart`.
+  développeur). **Dans « Notes », seul le logo nomme le site** (demande du développeur, 30/11/2026 :
+  ni nom ni « Note MDBList ») ; nombre de votants (aussi des autres sites, `votes` de l'API) ou
+  « – » ; **un appui sur une ligne ouvre la page du titre sur le site** (`links` de l'API, sinon
+  IMDb / TMDb par leurs identifiants, sinon une recherche du titre sur le site ; pas sur TV ;
+  `SiteRating.url`). Tests : `test/ratings_test.dart`, `test/details_people_test.dart`.
 - **Recherche** (`features/search`, API : filtres de `/catalog/{type}/discover` et `/catalog/search`) :
   barre de filtres `SearchFilterBar` (Tout / Films / Séries / Chaînes TV / Personnes, genre,
   années, tri ; « Catégorie » pour les chaînes) ; `SearchFilters` donne les paramètres de l'API.
@@ -828,9 +850,16 @@ lib/
   (sinon le lecteur montrera un bouton « Passer »). Champs du profil unique : synchronisés. Le lecteur n'existe pas encore : `features/playback` (`PlaybackRepository`,
   `SkipSegments.at`, `SkipKind.autoFor`) prépare ce qu'il utilisera. Les applis ne parlent jamais
   à OpenSubtitles ni à TheIntroDB : tout passe par l'API (clé Vixeo commune).
+- **En haut à droite de la fiche : « Partager » puis « Personnaliser »** (demande du développeur,
+  30/11/2026 ; pas de bouton « Envoyer à un ami » à côté de « Noter ») : « Partager » (`_ShareButton`,
+  pas sur TV) ouvre une liste déroulante : « Partager via… » (feuille de partage d'Android,
+  `LinkSharer.hasShareSheet`), « Envoyer à un ami » (messagerie, `recommendToFriend`) et « Copier le
+  lien » (`TitleDetails.link` : `share_url` de l'API, `vixeo.app/titre/{type}/{id}`, ouvert par
+  l'appli Android : `pathPrefix="/titre/"` du manifeste). « Personnaliser » (icône palette) est
+  l'ancien « ⋮ » ci-dessous. Tests : `test/tmdb_test.dart`.
 - **Affiches, arrière-plans et logos** (demande du développeur, 25/11/2026, d'après une autre appli
   de films ; API : `vixeo_backend/docs/images-des-titres.md`) : le **« ⋮ » en haut à droite de la
-  fiche** (connecté avec un profil ; plus de bouton rond « Affiches, arrière-plans et logos »,
+  fiche** (devenu « Personnaliser », 30/11/2026) (connecté avec un profil ; plus de bouton rond « Affiches, arrière-plans et logos »,
   demande du développeur, 25/11/2026 : `_TitleMenuButton`, liste déroulante `showVxMenu`) propose
   « Changer l’affiche », « Changer l’arrière-plan », « Changer le logo », qui ouvrent chacun leur
   onglet de `ArtworkScreen` (`/titre/:type/:id/images?sorte=affiche|arriere-plan|logo`,
@@ -849,7 +878,11 @@ lib/
   d'abord ; une API d'avant ne donnait que `trailer`) : `_TrailersRow`, cartes `_TrailerCard`
   (image 16:9 de YouTube recadrée, rond « lecture », badge « Teaser », nom sur deux lignes ; 240
   téléphone, 280 tablette, 440 TV ; lues « Bande-annonce : … » / « Teaser : … ») ; un appui
-  l'ouvre sur YouTube (`launchUrl`, application externe).
+  l'ouvre sur YouTube (`launchUrl`, application externe). **« Voir la bande-annonce »** (sous le
+  résumé, `TitleShortcuts`) ouvre **directement la vidéo** (la meilleure, `openTrailer`,
+  `externalLinksProvider` de `core/links.dart`), sans page ni fenêtre (demande du développeur,
+  30/11/2026 ; plus d'adresse `/titre/:type/:id/bandes-annonces`) ; la ligne n'existe pas sans
+  bande-annonce.
 - **Bouton retour toujours visible** (demande du développeur, 25/11/2026) : sur une page dont le
   contenu défile sous le haut de l'écran (fiche, page d'une personne, pages de profil, « Voir
   tout » du catalogue, chaîne), le retour (et les boutons de droite : « ⋮ », partage…) reste en
@@ -868,7 +901,14 @@ lib/
   gauche, la date de diffusion à droite ; ni durée, ni date, ni note en No spoil. En haut à
   droite, l'étoile pour noter l'épisode et, après « Épisode 3 », « Ma note : 8/10 » (voir « Avis »). Hauteur de carte fixe (`_EpisodeCard.heightOf` : 16:9, plus haute
   seulement si le texte du système est très grand). Changer de saison revient au premier épisode. Test :
-  `test/details_people_test.dart`.
+  `test/details_people_test.dart`. **Saisons : « Texte » ou « Affiches »** (demande du développeur,
+  30/11/2026) : à droite de « Épisodes », un interrupteur à deux choix (`_SeasonViewToggle`) montre
+  les saisons en puces (« Saison 1 ») ou en affiches 2:3 avec le nombre d'épisodes
+  (`_SeasonPoster`, `SeasonSummary.posterUrl`, anneau vert sur la saison choisie) ; choix gardé sur
+  l'appareil (`seasonPostersProvider`, `vixeo.seasons.posters`). **Statut d'une série** : badge
+  « En cours », « Terminée », « Annulée »… (`TitleDetails.statusLabel`) puis les années
+  « 2011 – 2019 » une fois finie, « 2019 – » sinon (`TitleDetails.years`). Tests :
+  `test/models_test.dart`.
 - **Affiches : format vertical seulement** (demande du développeur, 25/11/2026 : plus de réglage
   « Format des affiches », `PosterFormat` et `poster_format` supprimés, ni de carte horizontale ;
   l'affiche porte déjà le titre, **aucun logo à charger pour une carte**, `cardLogoUrl` et

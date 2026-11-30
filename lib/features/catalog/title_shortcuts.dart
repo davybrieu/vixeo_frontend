@@ -1,21 +1,35 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
+import '../../core/links.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
 import '../network/network.dart';
+import '../network/review_screen.dart' show TitleReviewsScreen;
+import '../network/title_comments_screen.dart' show TitleCommentsScreen;
 import '../profiles/avatars.dart';
 import '../social/profile_view.dart' show AccountTile, ProfileHeader;
 import 'catalog_repository.dart';
 import 'models.dart';
 import 'where_to_watch.dart';
 
+/// « Voir la bande-annonce »: the best trailer, straight in YouTube (developer's request,
+/// 30/11/2026: no page nor window before the video). A message when nothing could open it.
+Future<void> openTrailer(BuildContext context, WidgetRef ref, Trailer trailer) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final uri = Uri.tryParse(trailer.url);
+  final opened = uri != null && await ref.read(externalLinksProvider).open(uri);
+  if (!opened) showVxSnackOn(messenger, 'Impossible d’ouvrir la bande-annonce.', icon: Icons.error_outline_rounded);
+}
+
+/// The rows under the summary of a title page: « Où regarder », « Voir la bande-annonce » (the
+/// video itself), « Commentaires » (as on Twitter, title_comments_screen.dart), « Avis » and « Vu
+/// par », each with a preview on the right.
 class TitleShortcuts extends ConsumerWidget {
   const TitleShortcuts({super.key, required this.title});
   final TitleDetails title;
@@ -36,7 +50,15 @@ class TitleShortcuts extends ConsumerWidget {
       ...(data['buy'] as List? ?? const []),
     ].whereType<Map<String, dynamic>>().take(4).toList();
     final friends = social?.friends.take(4).toList() ?? const [];
-    final count = social?.reviewsCount ?? 0;
+    final reviews = social?.reviewsCount ?? 0;
+    final comments = social?.commentsCount ?? 0;
+    final trailer = title.trailers.firstOrNull ?? title.trailer;
+
+    Widget count(IconData icon, int value) => Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, color: VxColors.textSoft, size: 19),
+      const SizedBox(width: 6),
+      Text(formatCount(value), style: VxText.body(layout.captionSize, color: VxColors.textSecondary, weight: FontWeight.w700)),
+    ]);
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: layout.gutter),
@@ -52,16 +74,18 @@ class TitleShortcuts extends ConsumerWidget {
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                 : _ProviderIcons(items: providerList),
             onTap: () => context.push(_location('ou-regarder'))),
-          _ShortcutRow(label: 'Voir la bande-annonce',
-            preview: const Icon(Icons.smart_display_rounded, color: Color(0xFFFF3333), size: 25),
-            onTap: () => context.push(_location('bandes-annonces'))),
+          // The video itself, no page nor window before it.
+          if (trailer != null)
+            _ShortcutRow(label: 'Voir la bande-annonce',
+              preview: const Icon(Icons.smart_display_rounded, color: Color(0xFFFF3333), size: 25),
+              trailing: Icons.open_in_new_rounded,
+              onTap: () => openTrailer(context, ref, trailer)),
           _ShortcutRow(label: 'Commentaires',
-            preview: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.mode_comment_outlined, color: VxColors.textSoft, size: 19),
-              const SizedBox(width: 6),
-              Text('$count', style: VxText.body(layout.captionSize, color: VxColors.textSecondary, weight: FontWeight.w700)),
-            ]),
-            onTap: () => context.push('/titre/${title.type.name}/${title.id}/avis?titre=${Uri.encodeComponent(title.title)}')),
+            preview: count(Icons.forum_outlined, comments),
+            onTap: () => context.push(TitleCommentsScreen.location(title.type, title.id, title: title.title))),
+          _ShortcutRow(label: 'Avis',
+            preview: count(Icons.rate_review_outlined, reviews),
+            onTap: () => context.push(TitleReviewsScreen.location(title.type, title.id, title: title.title))),
           _ShortcutRow(label: 'Vu par',
             preview: Row(mainAxisSize: MainAxisSize.min, children: [
               if (friends.isEmpty)
@@ -103,10 +127,18 @@ class _ProviderIcons extends StatelessWidget {
 }
 
 class _ShortcutRow extends StatelessWidget {
-  const _ShortcutRow({required this.label, required this.preview, required this.onTap});
+  const _ShortcutRow({
+    required this.label,
+    required this.preview,
+    required this.onTap,
+    this.trailing = Icons.chevron_right_rounded,
+  });
   final String label;
   final Widget preview;
   final VoidCallback onTap;
+
+  /// The arrow on the right; « open in another app » for the trailer.
+  final IconData trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -119,14 +151,14 @@ class _ShortcutRow extends StatelessWidget {
           Expanded(child: Text(label, style: VxText.body(layout.bodySize, weight: FontWeight.w600))),
           preview,
           SizedBox(width: layout.space(VxSpace.s)),
-          Icon(Icons.chevron_right_rounded, color: VxColors.textSoft, size: layout.size(22, tv: 30)),
+          Icon(trailing, color: VxColors.textSoft, size: layout.size(trailing == Icons.chevron_right_rounded ? 22 : 18, tv: 30)),
         ]),
       ),
     );
   }
 }
 
-enum TitleInfoSection { providers, trailers, watchedBy }
+enum TitleInfoSection { providers, watchedBy }
 
 class TitleInfoScreen extends ConsumerWidget {
   const TitleInfoScreen({super.key, required this.type, required this.id, required this.section});
@@ -138,27 +170,16 @@ class TitleInfoScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final label = switch (section) {
       TitleInfoSection.providers => 'Où regarder',
-      TitleInfoSection.trailers => 'Bandes-annonces',
       TitleInfoSection.watchedBy => 'Vu par',
     };
     final layout = Layout.of(context);
     final social = ref.watch(titleSocialProvider((type: type, id: id)));
-    final details = ref.watch(titleProvider((type, id)));
     return Scaffold(
       appBar: AppBar(title: Text(label)),
       body: ListView(
         padding: EdgeInsets.fromLTRB(layout.gutter, layout.space(VxSpace.m), layout.gutter, pageBottomPadding(context)),
         children: [
           if (section == TitleInfoSection.providers) WhereToWatchSection(type: type, id: id),
-          if (section == TitleInfoSection.trailers)
-            AsyncView(value: details, data: (value) => Column(children: [
-              for (final trailer in value.trailers)
-                ListTile(
-                  leading: const Icon(Icons.smart_display_rounded, color: Color(0xFFFF3333)),
-                  title: Text(trailer.name?.isNotEmpty == true ? trailer.name! : trailer.kind),
-                  trailing: const Icon(Icons.open_in_new_rounded),
-                  onTap: () => launchUrl(Uri.parse(trailer.url), mode: LaunchMode.externalApplication)),
-            ])),
           if (section == TitleInfoSection.watchedBy)
             AsyncView(value: social, data: (value) => value.friends.isEmpty
                 ? const Center(child: Text('Aucun abonnement ne l’a encore vu.'))

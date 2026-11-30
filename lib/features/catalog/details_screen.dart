@@ -2,11 +2,14 @@ import 'dart:math' show max;
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
+import '../../core/local_store.dart';
+import '../../core/share.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
@@ -15,8 +18,7 @@ import '../../core/widgets/page_header.dart';
 import '../../core/widgets/focus_navigation.dart';
 import '../auth/session.dart';
 import '../library/actions.dart';
-import '../network/actions.dart' show recommendToFriend;
-import '../notifications/inbox.dart' show socialAvailable;
+import '../network/actions.dart' show canRecommend, recommendToFriend;
 import '../profiles/no_spoiler.dart';
 import '../ratings/rating_view.dart';
 import '../ratings/ratings_sheet.dart';
@@ -66,8 +68,9 @@ void _play(BuildContext context, TitleDetails title, {int? season, int? episode}
 
 String _ageLabel(int age) => age == 0 ? 'Tous publics' : '$age+';
 
+/// The year (a show: « 2011 – 2019 » once finished, « 2019 – » while running), then the length.
 List<String> _meta(TitleDetails t) => [
-  if (t.year != null) '${t.year}',
+  if (t.years != null) t.years!,
   if (t.type == MediaType.movie && t.runtime != null) formatRuntime(t.runtime),
   if (t.type == MediaType.tv && t.numberOfSeasons > 0) '${t.numberOfSeasons} saison${t.numberOfSeasons > 1 ? 's' : ''}',
 ];
@@ -94,10 +97,10 @@ class _BackButton extends StatelessWidget {
   );
 }
 
-/// « Ajouter à une liste » (« À voir » first) / J'aime ❤ / Vu / Noter / Envoyer à un ami: the same round
-/// icon-only button for each action. Each click confirms with an alert (« Ajouté à « À voir » »…).
-/// No « Bande-annonce » (the « Bandes-annonces » row, developer's request, 25/11/2026) nor images
-/// (the « ⋮ » at the top right).
+/// « Ajouter à une liste » (« À voir » first) / J'aime ❤ / Vu / Noter: the same round icon-only
+/// button for each action. Each click confirms with an alert (« Ajouté à « À voir » »…). No
+/// « Bande-annonce » (« Voir la bande-annonce » under the summary), no images (« Personnaliser »)
+/// nor sending to a friend (« Partager »), both at the top right (developer's request, 30/11/2026).
 class _Actions extends ConsumerWidget {
   const _Actions({required this.title});
 
@@ -107,7 +110,6 @@ class _Actions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = Layout.of(context);
     final item = title.asItem;
-    final social = socialAvailable(ref.watch(sessionProvider)) && !DeviceInfo.isTv;
     return Wrap(
       spacing: layout.isLarge ? layout.tv(20) : 14,
       runSpacing: 12,
@@ -116,26 +118,68 @@ class _Actions extends ConsumerWidget {
         LikedButton(item: item),
         if (title.type == MediaType.movie) WatchedButton(item: item),
         if (ref.watch(canRateProvider)) RateTitleButton(item: item),
-        // The social network (not on a TV): send it to a friend.
-        if (social)
-          VxIconAction(
-            icon: Icons.send_outlined,
-            label: 'Envoyer à un ami',
-            onPressed: () => recommendToFriend(
-              context,
-              (type: 'title', id: '${title.type.name}:${title.id}', label: title.title),
-            ),
-          ),
       ],
     );
   }
 }
 
-/// « ⋮ » at the top right of a title page (developer's request, 25/11/2026, as on the profile
-/// page): a drop-down to change the images this profile sees for the title, each opening its tab
-/// of « Affiches, arrière-plans, logos ». Nothing for a guest.
-class _TitleMenuButton extends ConsumerWidget {
-  const _TitleMenuButton({required this.title});
+/// The buttons at the top right of a title page: « Partager », then « Personnaliser »
+/// (developer's request, 30/11/2026).
+List<Widget> _topActions(TitleDetails title) => [
+  if (canShareLinks) _ShareButton(title: title),
+  _CustomizeButton(title: title),
+];
+
+/// « Partager » (developer's request, 30/11/2026; not on a TV): a drop-down to send the title's
+/// link with the system's share sheet (« Partager via… », Android), to a friend in the messaging
+/// (« Envoyer à un ami ») or to copy it (« Copier le lien »).
+class _ShareButton extends ConsumerWidget {
+  const _ShareButton({required this.title});
+
+  final TitleDetails title;
+
+  Future<void> _copy(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: title.link));
+    if (context.mounted) showVxSnack(context, 'Lien copié', icon: Icons.link_rounded);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sharer = ref.watch(linkSharerProvider);
+    return Builder(
+      builder: (anchor) => VxIconAction(
+        icon: Icons.share_outlined,
+        label: 'Partager',
+        dense: true,
+        onPressed: () => showVxMenu(
+          anchor,
+          label: 'Partager',
+          items: [
+            if (sharer.hasShareSheet)
+              vxMenuItem(
+                Icons.ios_share_rounded,
+                'Partager via…',
+                () => shareLink(ref, context, url: title.link, message: '${title.title} sur Vixeo', subject: title.title),
+              ),
+            if (canRecommend(ref))
+              vxMenuItem(
+                Icons.send_outlined,
+                'Envoyer à un ami',
+                () => recommendToFriend(context, (type: 'title', id: title.syncId, label: title.title)),
+              ),
+            vxMenuItem(Icons.link_rounded, 'Copier le lien', () => _copy(context)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// « Personnaliser » at the top right of a title page (the former « ⋮ »): a drop-down to change the
+/// images this profile sees for the title, each opening its tab of « Affiches, arrière-plans,
+/// logos ». Nothing for a guest.
+class _CustomizeButton extends ConsumerWidget {
+  const _CustomizeButton({required this.title});
 
   final TitleDetails title;
 
@@ -144,8 +188,8 @@ class _TitleMenuButton extends ConsumerWidget {
     if (ref.watch(sessionProvider.select((s) => s.profile == null))) return const SizedBox.shrink();
     return Builder(
       builder: (anchor) => VxIconAction(
-        icon: Icons.more_vert_rounded,
-        label: 'Plus d’options',
+        icon: Icons.palette_outlined,
+        label: 'Personnaliser',
         dense: true,
         onPressed: () => showVxMenu(
           anchor,
@@ -185,6 +229,7 @@ class _PeopleRow extends StatelessWidget {
         SectionHeader(
           heading,
           onSeeAll: () => context.push(CreditsScreen.location(title.type, title.id, crew: crew)),
+          count: crew ? title.crewCount : title.castCount,
         ),
         FocusTraversalGroup(
           policy: vxTraversalPolicy,
@@ -209,7 +254,34 @@ class _PeopleRow extends StatelessWidget {
 Widget _episodeSpoiler(Widget child, bool enabled) =>
     enabled ? ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7), child: child) : child;
 
-/// Season picker + episodes: a horizontal row of large 16:9 cards.
+/// How the seasons of a show are chosen on its page (developer's request, 30/11/2026: a toggle):
+/// their names (« Saison 1 », false) or their posters (true). Kept on the device.
+final seasonPostersProvider = AsyncNotifierProvider<SeasonPostersSetting, bool>(SeasonPostersSetting.new);
+
+class SeasonPostersSetting extends AsyncNotifier<bool> {
+  static const key = 'vixeo.seasons.posters';
+
+  @override
+  Future<bool> build() async {
+    try {
+      return await ref.read(localStoreProvider).read(key) == '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> set(bool posters) async {
+    state = AsyncData(posters);
+    try {
+      await ref.read(localStoreProvider).write(key, posters ? '1' : null);
+    } catch (_) {
+      // Not kept: for this launch only.
+    }
+  }
+}
+
+/// Season picker + episodes: a horizontal row of large 16:9 cards. The seasons are chips with their
+/// names or a row of their posters, chosen with the toggle on the right of « Épisodes ».
 class _Episodes extends ConsumerStatefulWidget {
   const _Episodes({required this.title});
 
@@ -236,23 +308,51 @@ class _EpisodesState extends ConsumerState<_Episodes> {
     // Room for the focus zoom on TV.
     final vPad = layout.isLarge ? layout.tv(16) : 0.0;
     final rowHeight = _EpisodeCard.heightOf(context) + vPad * 2;
+    final posters = ref.watch(seasonPostersProvider).value ?? false;
+    final seasons = widget.title.seasons;
+    final posterWidth = _SeasonPoster.widthOf(layout);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader('Épisodes'),
+        // « Épisodes », and on the right the toggle « Texte » / « Affiches » of the seasons.
+        Padding(
+          padding: EdgeInsets.fromLTRB(layout.gutter, 0, layout.gutter, layout.titleGap),
+          child: Row(
+            children: [
+              Expanded(child: Text('Épisodes', style: VxText.title(layout.isLarge ? layout.tv(30) : 18))),
+              _SeasonViewToggle(
+                posters: posters,
+                scale: s,
+                onChanged: (value) => ref.read(seasonPostersProvider.notifier).set(value),
+              ),
+            ],
+          ),
+        ),
         FocusTraversalGroup(
           policy: vxTraversalPolicy,
           child: SizedBox(
-            height: 44 * s,
+            height: posters ? _SeasonPoster.heightOf(context, posterWidth) + vPad * 2 : 44 * s,
             child: ListView.separated(
+              // The other view starts at its beginning.
+              key: ValueKey(posters),
               scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.symmetric(horizontal: layout.gutter),
-              itemCount: widget.title.seasons.length,
-              separatorBuilder: (_, _) => SizedBox(width: FilterBar.gapOf(layout)),
+              clipBehavior: posters ? Clip.none : Clip.hardEdge,
+              padding: EdgeInsets.symmetric(horizontal: layout.gutter, vertical: posters ? vPad : 0),
+              itemCount: seasons.length,
+              separatorBuilder: (_, _) => SizedBox(width: posters ? layout.cardGap : FilterBar.gapOf(layout)),
               itemBuilder: (_, i) {
-                final item = widget.title.seasons[i];
+                final item = seasons[i];
                 final selected = item.number == _season;
+                if (posters) {
+                  return _SeasonPoster(
+                    season: item,
+                    selected: selected,
+                    width: posterWidth,
+                    seed: widget.title.id,
+                    onPressed: () => setState(() => _season = item.number),
+                  );
+                }
                 return VxFocusable(
                   borderRadius: 22 * s,
                   semanticLabel: item.name,
@@ -266,7 +366,7 @@ class _EpisodesState extends ConsumerState<_Episodes> {
                       borderRadius: BorderRadius.circular(22 * s),
                     ),
                     child: Text(
-                      item.number == 0 ? 'Épisodes spéciaux' : 'Saison ${item.number}',
+                      item.label,
                       style: VxText.body(
                         14 * s,
                         weight: FontWeight.w600,
@@ -302,6 +402,7 @@ class _EpisodesState extends ConsumerState<_Episodes> {
                   final e = data.episodes[i];
                   return _EpisodeCard(
                     episode: e,
+                    showId: widget.title.id,
                     noSpoiler: noSpoiler,
                     myRating: myRatings[e.number],
                     onPressed: () => _play(context, widget.title, season: _season, episode: e.number),
@@ -326,6 +427,148 @@ class _EpisodesState extends ConsumerState<_Episodes> {
   }
 }
 
+/// « Texte » / « Affiches »: how the seasons are shown, on the right of « Épisodes ».
+class _SeasonViewToggle extends StatelessWidget {
+  const _SeasonViewToggle({required this.posters, required this.scale, required this.onChanged});
+
+  final bool posters;
+  final double scale;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = scale;
+    return Container(
+      padding: EdgeInsets.all(3 * s),
+      decoration: BoxDecoration(color: VxColors.surfaceHigh, borderRadius: BorderRadius.circular(18 * s)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (value, icon, label) in [
+            (false, Icons.short_text_rounded, 'Texte'),
+            (true, Icons.photo_library_outlined, 'Affiches'),
+          ])
+            VxFocusable(
+              borderRadius: 15 * s,
+              semanticLabel: 'Saisons : $label${value == posters ? ', choisi' : ''}',
+              onPressed: () => onChanged(value),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: EdgeInsets.symmetric(horizontal: 10 * s, vertical: 5 * s),
+                decoration: BoxDecoration(
+                  color: value == posters ? VxColors.accent.withValues(alpha: 0.18) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(15 * s),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 16 * s, color: value == posters ? VxColors.accent : VxColors.textSecondary),
+                    SizedBox(width: 5 * s),
+                    Text(
+                      label,
+                      style: VxText.body(
+                        12.5 * s,
+                        weight: FontWeight.w600,
+                        color: value == posters ? VxColors.accent : VxColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A season as a poster (2:3) with its name and its number of episodes under it; the chosen one
+/// has a green ring. Without a poster from TMDb, a tone of the show.
+class _SeasonPoster extends StatelessWidget {
+  const _SeasonPoster({
+    required this.season,
+    required this.selected,
+    required this.width,
+    required this.seed,
+    required this.onPressed,
+  });
+
+  final SeasonSummary season;
+  final bool selected;
+  final double width;
+  final int seed;
+  final VoidCallback onPressed;
+
+  static double _scaleOf(Layout layout) => layout.isLarge ? layout.scale * 2 : 1.0;
+
+  static double widthOf(Layout layout) => layout.isLarge ? layout.tv(170) : (layout.isPhone ? 96.0 : 112.0);
+
+  /// The poster, then its two lines (following the system's text size).
+  static double heightOf(BuildContext context, double width) {
+    final s = _scaleOf(Layout.of(context));
+    final scaler = MediaQuery.textScalerOf(context);
+    return width * 1.5 + 6 * s + scaler.scale(13 * s) * 1.3 + scaler.scale(12 * s) * 1.3;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _scaleOf(Layout.of(context));
+    final radius = VxRadius.poster * s;
+    final ring = 2.5 * s;
+    final episodes = season.episodeCount;
+    return VxFocusable(
+      borderRadius: radius,
+      focusScale: 1.04,
+      semanticLabel: [
+        season.label,
+        if (episodes > 0) '$episodes épisode${episodes > 1 ? 's' : ''}',
+        if (selected) 'choisie',
+      ].join(', '),
+      onPressed: onPressed,
+      child: SizedBox(
+        width: width,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: width,
+              height: width * 1.5,
+              padding: EdgeInsets.all(ring),
+              decoration: BoxDecoration(
+                color: selected ? VxColors.accent : Colors.transparent,
+                borderRadius: BorderRadius.circular(radius),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(radius - ring),
+                child: NetImage(url: season.posterUrl, seed: seed + season.number),
+              ),
+            ),
+            SizedBox(height: 6 * s),
+            Text(
+              season.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: VxText.body(
+                13 * s,
+                weight: FontWeight.w600,
+                color: selected ? VxColors.accent : VxColors.text,
+                height: 1.3,
+              ),
+            ),
+            Text(
+              episodes > 0 ? '$episodes épisode${episodes > 1 ? 's' : ''}' : ' ',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: VxText.body(12 * s, color: VxColors.textSecondary, height: 1.3),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// An episode in the row: a large 16:9 image with the "Épisode 3" badge (then « Ma note : 8/10 »)
 /// at the top left, the star that rates it at the top right ([rateButton]) and, at the bottom of
 /// the image over a dark gradient, the name, the overview (2 lines at most) and, on the last line,
@@ -336,6 +579,7 @@ class _EpisodesState extends ConsumerState<_Episodes> {
 class _EpisodeCard extends StatelessWidget {
   const _EpisodeCard({
     required this.episode,
+    required this.showId,
     required this.noSpoiler,
     required this.onPressed,
     this.myRating,
@@ -343,6 +587,9 @@ class _EpisodeCard extends StatelessWidget {
   });
 
   final Episode episode;
+
+  /// The show (the episode's page on TMDb, from « Notes »).
+  final int showId;
   final bool noSpoiler;
   final VoidCallback onPressed;
 
@@ -394,7 +641,12 @@ class _EpisodeCard extends StatelessWidget {
     final rating = noSpoiler ? null : e.ratings.shown;
     final showFacts = !noSpoiler && (e.runtime != null || rating != null || e.airDate != null);
     // IMDb and TMDb only: the other sites don't rate episodes.
-    void showRatings() => showAllRatings(context, ratings: e.ratings, name: 'Épisode ${e.number} · ${e.name}');
+    void showRatings() => showAllRatings(
+      context,
+      ratings: e.ratings,
+      name: 'Épisode ${e.number} · ${e.name}',
+      tmdbUrl: 'https://www.themoviedb.org/tv/$showId/season/${e.seasonNumber}/episode/${e.number}',
+    );
 
     return SizedBox(
       width: width,
@@ -640,6 +892,8 @@ class _PhoneDetailsState extends State<_PhoneDetails> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       if (!t.ratings.isEmpty) RatingButton(ratings: t.ratings, name: t.title, title: (type: t.type, id: t.id)),
+                      // A show's status (« En cours », « Terminée »…), before its years.
+                      if (t.statusLabel != null) VxBadge(t.statusLabel!),
                       for (final m in _meta(t)) Text(m, style: VxText.body(14, color: VxColors.textSoft)),
                       if (t.ageRating != null) VxBadge(_ageLabel(t.ageRating!), outlined: true),
                     ],
@@ -674,7 +928,7 @@ class _PhoneDetailsState extends State<_PhoneDetails> {
         ..._lowerSections(context, layout, t),
       ],
     );
-    // Back and « ⋮ » stay at the top while the page scrolls under them.
+    // Back, « Partager » and « Personnaliser » stay at the top while the page scrolls under them.
     return Stack(
       children: [
         list,
@@ -682,7 +936,7 @@ class _PhoneDetailsState extends State<_PhoneDetails> {
           top: 0,
           left: 0,
           right: 0,
-          child: VxFloatingBar(actions: [_TitleMenuButton(title: t)]),
+          child: VxFloatingBar(actions: _topActions(t)),
         ),
       ],
     );
@@ -703,6 +957,7 @@ List<Widget> _lowerSections(BuildContext context, Layout layout, TitleDetails t)
         title: 'Vous pourriez aussi aimer',
         items: t.recommended,
         onSeeAll: () => context.push(RecommendationsScreen.location(t.type, t.id)),
+        count: t.recommendedCount,
       ),
     ],
   ];
@@ -791,6 +1046,7 @@ class _LargeDetails extends StatelessWidget {
                             title: (type: t.type, id: t.id),
                             fontSize: layout.tv(22),
                           ),
+                        if (t.statusLabel != null) VxBadge(t.statusLabel!, fontSize: layout.tv(18)),
                         for (final m in _meta(t)) Text(m, style: VxText.body(layout.tv(22), color: VxColors.textSoft)),
                         if (t.genres.isNotEmpty)
                           Text(
@@ -836,7 +1092,7 @@ class _LargeDetails extends StatelessWidget {
           right: 0,
           child: VxFloatingBar(
             leading: const _LargeBack(),
-            actions: [_TitleMenuButton(title: t)],
+            actions: _topActions(t),
             safeArea: false,
             padding: EdgeInsets.fromLTRB(layout.gutter, layout.tv(64), layout.gutter, 0),
           ),

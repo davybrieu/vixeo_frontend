@@ -167,11 +167,15 @@ class PosterRow extends ConsumerWidget {
     this.onFocused,
     this.onHovered,
     this.onSeeAll,
+    this.count,
     this.autofocusFirst = false,
   });
 
   final String title;
   final List<MediaItem> items;
+
+  /// Every title « Voir tout » opens, written next to its button (null: unknown).
+  final int? count;
 
   /// The first card takes the focus on arrival (first row of a screen).
   final bool autofocusFirst;
@@ -192,7 +196,7 @@ class PosterRow extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(title, onSeeAll: onSeeAll),
+        SectionHeader(title, onSeeAll: onSeeAll, count: count),
         FocusTraversalGroup(
           policy: vxTraversalPolicy,
           child: SizedBox(

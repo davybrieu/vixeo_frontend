@@ -36,6 +36,7 @@ import 'features/network/onboarding_screen.dart';
 import 'features/network/profile_pages.dart';
 import 'features/network/profile_sections.dart' show WatchlistCard;
 import 'features/network/review_screen.dart';
+import 'features/network/title_comments_screen.dart';
 import 'features/playback/player_screen.dart';
 import 'features/profiles/profile_editor_screen.dart';
 import 'features/profiles/profile_preferences_screen.dart';
@@ -186,6 +187,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/avis/:id',
             redirect: (context, state) => socialOnly(context, state) ?? (idOf(state) == null ? '/avis' : null),
             builder: (_, state) => ReviewThreadScreen(id: idOf(state)!),
+          ),
+          // A comment on a title with what it answers and its replies (`/commentaires/12`).
+          GoRoute(
+            path: '/commentaires/:id',
+            redirect: (_, state) => idOf(state) == null ? '/accueil' : null,
+            builder: (_, state) => CommentThreadScreen(id: idOf(state)!),
           ),
           // "Mon avis": one review, to change or remove (/avis/tv/1399?saison=1&episode=2 for an episode).
           GoRoute(
@@ -361,9 +368,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/titre/:type/:id/ou-regarder',
             builder: (_, state) => TitleInfoScreen(type: MediaType.parse(state.pathParameters['type']), id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0, section: TitleInfoSection.providers),
           ),
+          // « Commentaires » of a title, as on Twitter (vixeo_backend/docs/social.md).
           GoRoute(
-            path: '/titre/:type/:id/bandes-annonces',
-            builder: (_, state) => TitleInfoScreen(type: MediaType.parse(state.pathParameters['type']), id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0, section: TitleInfoSection.trailers),
+            path: '/titre/:type/:id/commentaires',
+            builder: (_, state) => TitleCommentsScreen(
+              type: MediaType.parse(state.pathParameters['type']),
+              id: idOf(state) ?? 0,
+              title: state.uri.queryParameters['titre'],
+            ),
           ),
           GoRoute(
             path: '/titre/:type/:id/vus',

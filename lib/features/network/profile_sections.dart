@@ -146,6 +146,7 @@ class ProfileListsSection extends ConsumerWidget {
           onSeeAll: (value?.length ?? 0) > shown || (page?.hasMore ?? false)
               ? () => context.push(profileSectionLocation(mine ? null : username, 'listes'))
               : null,
+          count: page?.totalResults,
         ),
         ProfileColumn(
           child: Column(

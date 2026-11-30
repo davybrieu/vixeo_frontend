@@ -16,6 +16,9 @@ class LinkSharer {
 
   static const _channel = MethodChannel('app.vixeo/share');
 
+  /// The system has a share sheet here (Android): « Partager via… » is offered.
+  bool get hasShareSheet => !kIsWeb && Platform.isAndroid;
+
   /// True when the share sheet opened.
   Future<bool> share({required String text, String? subject}) async {
     if (kIsWeb || !Platform.isAndroid) return false;

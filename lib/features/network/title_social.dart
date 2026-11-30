@@ -57,6 +57,7 @@ class TitleSocialSection extends ConsumerWidget {
             onSeeAll: social.reviewsCount > social.reviews.length
                 ? () => context.push(TitleReviewsScreen.location(type, id, title: name))
                 : null,
+            count: social.reviewsCount,
           ),
           inColumn(
             Column(

@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vixeo/app.dart';
 import 'package:vixeo/core/api/api_client.dart';
+import 'package:vixeo/core/links.dart';
+import 'package:vixeo/core/share.dart';
 import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/core/widgets/common.dart';
 import 'package:vixeo/features/auth/models.dart';
@@ -23,6 +25,31 @@ import 'package:vixeo/features/tmdb/tmdb.dart';
 import 'package:vixeo/features/network/network.dart' show TitleSocial, titleSocialProvider;
 
 const davy = User(id: 1, name: 'Davy', email: 'davy@exemple.fr');
+
+/// What would open outside the app (a trailer…), without leaving it.
+class _RecordingLinks extends ExternalLinks {
+  final opened = <Uri>[];
+
+  @override
+  Future<bool> open(Uri uri) async {
+    opened.add(uri);
+    return true;
+  }
+}
+
+/// A share sheet (Android), recording what it sends.
+class _Sharer extends LinkSharer {
+  final texts = <String>[];
+
+  @override
+  bool get hasShareSheet => true;
+
+  @override
+  Future<bool> share({required String text, String? subject}) async {
+    texts.add(text);
+    return true;
+  }
+}
 
 class WithProfile extends SessionController {
   @override
@@ -130,12 +157,8 @@ Future<void> pumpPage(
         builder: (_, state) => Scaffold(body: Text('Fiche ${state.pathParameters['id']}')),
       ),
       GoRoute(
-        path: '/titre/:type/:id/bandes-annonces',
-        builder: (_, state) => TitleInfoScreen(
-          type: state.pathParameters['type'] == 'tv' ? MediaType.tv : MediaType.movie,
-          id: int.parse(state.pathParameters['id']!),
-          section: TitleInfoSection.trailers,
-        ),
+        path: '/titre/:type/:id/commentaires',
+        builder: (_, state) => Scaffold(body: Text('Commentaires ${state.pathParameters['id']}')),
       ),
       GoRoute(
         path: '/titre/:type/:id/images',
@@ -468,8 +491,14 @@ void main() {
       trailer: Trailer(url: 'https://www.youtube.com/watch?v=a', name: 'Bande-annonce VF'),
     );
 
-    testWidgets('« Voir la bande-annonce » opens the dedicated page with every trailer', (tester) async {
-      await pumpPage(tester, const DetailsScreen(type: MediaType.movie, id: 3), tmdb: FakeTmdb(), overrides: details(full));
+    testWidgets('« Voir la bande-annonce » opens the best trailer itself, no page nor window', (tester) async {
+      final links = _RecordingLinks();
+      await pumpPage(
+        tester,
+        const DetailsScreen(type: MediaType.movie, id: 3),
+        tmdb: FakeTmdb(),
+        overrides: [...details(full), externalLinksProvider.overrideWithValue(links)],
+      );
 
       final shortcuts = find.byType(TitleShortcuts);
       expect(shortcuts, findsOneWidget);
@@ -477,21 +506,78 @@ void main() {
       await tester.pumpAndSettle();
       final shortcut = find.text('Voir la bande-annonce');
       expect(shortcut, findsOneWidget);
-      expect(find.text('Bande-annonce VF'), findsNothing);
 
       await tester.tap(shortcut);
       await tester.pumpAndSettle();
-      expect(find.text('Bandes-annonces'), findsOneWidget);
-      expect(find.text('Bande-annonce VF'), findsOneWidget);
-      expect(find.text('Teaser officiel'), findsOneWidget);
+      expect(links.opened, [Uri.parse('https://www.youtube.com/watch?v=a')]);
+      // Still the title page.
+      expect(find.byType(TitleShortcuts), findsOneWidget);
+      expect(find.text('Bandes-annonces'), findsNothing);
     });
 
-    testWidgets('« ⋮ » changes the poster, backdrop or logo; no images button any more', (tester) async {
+    testWidgets('« Commentaires » opens the comments of the title', (tester) async {
+      await pumpPage(tester, const DetailsScreen(type: MediaType.movie, id: 3), tmdb: FakeTmdb(), overrides: details(full));
+
+      final comments = find.text('Commentaires');
+      await tester.ensureVisible(comments);
+      await tester.pumpAndSettle();
+      await tester.tap(comments);
+      await tester.pumpAndSettle();
+      expect(find.text('Commentaires 3'), findsOneWidget);
+    });
+
+    testWidgets('« Partager » at the top right: send to a friend or copy the link; none beside « Noter »', (
+      tester,
+    ) async {
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String);
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      await pumpPage(tester, const DetailsScreen(type: MediaType.movie, id: 3), tmdb: FakeTmdb(), overrides: details(full));
+
+      // Not in the actions under « Lecture » any more.
+      expect(find.bySemanticsLabel('Envoyer à un ami'), findsNothing);
+      final share = find.bySemanticsLabel('Partager');
+      final customize = find.bySemanticsLabel('Personnaliser');
+      // At the top right: « Partager », then « Personnaliser ».
+      expect(tester.getCenter(share).dx, lessThan(tester.getCenter(customize).dx));
+      expect(tester.getCenter(share).dx, greaterThan(tester.getCenter(find.bySemanticsLabel('Retour')).dx));
+
+      await tester.tap(share);
+      await tester.pumpAndSettle();
+      // No share sheet here (not Android).
+      expect(find.text('Partager via…'), findsNothing);
+      expect(find.text('Envoyer à un ami'), findsOneWidget);
+      await tester.tap(find.text('Copier le lien'));
+      await tester.pumpAndSettle();
+      expect(copied, ['https://vixeo.app/titre/movie/3']);
+      expect(find.text('Lien copié'), findsOneWidget);
+    });
+
+    testWidgets('« Partager via… » opens the system\'s share sheet with the title\'s link', (tester) async {
+      final sharer = _Sharer();
+      await pumpPage(
+        tester,
+        const DetailsScreen(type: MediaType.movie, id: 3),
+        tmdb: FakeTmdb(),
+        overrides: [...details(full), linkSharerProvider.overrideWithValue(sharer)],
+      );
+
+      await tester.tap(find.bySemanticsLabel('Partager'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Partager via…'));
+      await tester.pumpAndSettle();
+      expect(sharer.texts, ['Le Phare sur Vixeo\nhttps://vixeo.app/titre/movie/3']);
+    });
+
+    testWidgets('« Personnaliser » changes the poster, backdrop or logo; no images button any more', (tester) async {
       await pumpPage(tester, const DetailsScreen(type: MediaType.movie, id: 3), tmdb: FakeTmdb(), overrides: details(full));
 
       expect(find.bySemanticsLabel('Affiches, arrière-plans et logos'), findsNothing);
       // At the top right, across from « Retour ».
-      final menu = find.bySemanticsLabel('Plus d’options');
+      final menu = find.bySemanticsLabel('Personnaliser');
       expect(tester.getCenter(menu).dx, greaterThan(tester.getCenter(find.bySemanticsLabel('Retour')).dx));
       await tester.tap(menu);
       await tester.pumpAndSettle();
@@ -505,11 +591,11 @@ void main() {
       expect(find.text('Images 3 arriere-plan'), findsOneWidget);
     });
 
-    testWidgets('« Retour » and « ⋮ » stay at the top while the page scrolls', (tester) async {
+    testWidgets('« Retour » and « Personnaliser » stay at the top while the page scrolls', (tester) async {
       await pumpPage(tester, const DetailsScreen(type: MediaType.movie, id: 3), tmdb: FakeTmdb(), overrides: details(full));
 
       final back = find.bySemanticsLabel('Retour');
-      final menu = find.bySemanticsLabel('Plus d’options');
+      final menu = find.bySemanticsLabel('Personnaliser');
       final backAt = tester.getTopLeft(back);
       final menuAt = tester.getTopLeft(menu);
       final playAt = tester.getTopLeft(find.text('Lecture'));
@@ -530,7 +616,8 @@ void main() {
         tmdb: FakeTmdb(),
         overrides: details(full),
       );
-      expect(find.bySemanticsLabel('Plus d’options'), findsOneWidget);
+      expect(find.bySemanticsLabel('Personnaliser'), findsOneWidget);
+      expect(find.bySemanticsLabel('Partager'), findsOneWidget);
       expect(find.bySemanticsLabel('Retour'), findsOneWidget);
     });
   });

@@ -135,7 +135,14 @@ String? tmdbImageSize(String? url, String size) =>
 
 /// Home row (SectionResource).
 class Section {
-  const Section({required this.key, required this.title, required this.type, required this.list, required this.items});
+  const Section({
+    required this.key,
+    required this.title,
+    required this.type,
+    required this.list,
+    required this.items,
+    this.total,
+  });
 
   factory Section.fromJson(Map<String, dynamic> json) => Section(
     key: json['key'] as String,
@@ -143,6 +150,7 @@ class Section {
     type: MediaType.parse(json['type']),
     list: json['list'] as String,
     items: _list(json['items'], MediaItem.fromJson),
+    total: json['total'] as int?,
   );
 
   final String key;
@@ -150,6 +158,9 @@ class Section {
   final MediaType type;
   final String list;
   final List<MediaItem> items;
+
+  /// Titles of the whole row (its « Voir tout », written next to the button); null when unknown.
+  final int? total;
 }
 
 class Home {
@@ -325,17 +336,24 @@ class Trailer {
 }
 
 class SeasonSummary {
-  const SeasonSummary({required this.number, required this.name, required this.episodeCount});
+  const SeasonSummary({required this.number, required this.name, required this.episodeCount, this.posterUrl});
 
   factory SeasonSummary.fromJson(Map<String, dynamic> json) => SeasonSummary(
     number: json['season_number'] as int,
     name: json['name'] as String? ?? '',
     episodeCount: json['episode_count'] as int? ?? 0,
+    posterUrl: json['poster_url'] as String?,
   );
 
   final int number;
   final String name;
   final int episodeCount;
+
+  /// The season's poster (w342), null when TMDb has none.
+  final String? posterUrl;
+
+  /// « Saison 2 », « Épisodes spéciaux » (season 0).
+  String get label => number == 0 ? 'Épisodes spéciaux' : 'Saison $number';
 }
 
 /// A site whose rating the app shows: IMDb's (imported from IMDb's datasets by the API), else
@@ -379,27 +397,42 @@ enum RatingSite {
   String format(double value) => scale == 100 ? '${value.round()}' : formatRating(value);
 }
 
-/// A rating and its number of votes (0: the site's count is not known, the other sites of « Notes »).
+/// A rating and its number of votes (0: the site's count is not known) and, for the other sites of
+/// « Notes », the title's page on the site ([url]).
 @immutable
 class SiteRating {
-  const SiteRating(this.value, this.votes);
+  const SiteRating(this.value, this.votes, {this.url});
 
   final double value;
   final int votes;
 
-  @override
-  bool operator ==(Object other) => other is SiteRating && other.value == value && other.votes == votes;
+  /// The title's page on the site (https), opened from « Notes »; null when not known.
+  final String? url;
 
   @override
-  int get hashCode => Object.hash(value, votes);
+  bool operator ==(Object other) =>
+      other is SiteRating && other.value == value && other.votes == votes && other.url == url;
+
+  @override
+  int get hashCode => Object.hash(value, votes, url);
 }
 
-/// The ratings of the other sites of a title (an item of `/catalog/ratings`, on their own scales);
-/// a site without a rating is left out.
-Map<RatingSite, SiteRating> externalRatingsFromJson(Map<String, dynamic> json) => {
-  for (final site in RatingSite.external)
-    if (json[site.name] case final num value when value > 0) site: SiteRating(value.toDouble(), 0),
-};
+/// The ratings of the other sites of a title (an item of `/catalog/ratings`, on their own scales),
+/// with their votes and the title's page on each site (`votes`, `links`); a site without a rating
+/// is left out.
+Map<RatingSite, SiteRating> externalRatingsFromJson(Map<String, dynamic> json) {
+  final votes = json['votes'] is Map ? json['votes'] as Map : const {};
+  final links = json['links'] is Map ? json['links'] as Map : const {};
+  return {
+    for (final site in RatingSite.external)
+      if (json[site.name] case final num value when value > 0)
+        site: SiteRating(
+          value.toDouble(),
+          (votes[site.name] as num?)?.toInt() ?? 0,
+          url: links[site.name] is String ? links[site.name] as String : null,
+        ),
+  };
+}
 
 /// IMDb's and TMDb's ratings of a movie, a TV show or an episode, with their votes (`ratings` of the
 /// API, RatingsResource). [imdb] null: IMDb doesn't rate it (or the title has no IMDb id); [tmdb]
@@ -482,6 +515,12 @@ class TitleDetails {
     this.crew = const [],
     this.seasons = const [],
     this.recommended = const [],
+    this.status,
+    this.lastAirDate,
+    this.shareUrl,
+    this.castCount,
+    this.crewCount,
+    this.recommendedCount,
   });
 
   factory TitleDetails.fromJson(Map<String, dynamic> json) {
@@ -536,6 +575,12 @@ class TitleDetails {
       seasons: _list(json['seasons'], SeasonSummary.fromJson)
         ..sort((a, b) => (a.number == 0 ? 9999 : a.number).compareTo(b.number == 0 ? 9999 : b.number)),
       recommended: _list(json['recommended'], MediaItem.fromJson),
+      status: json['status'] as String?,
+      lastAirDate: DateTime.tryParse(json['last_air_date'] as String? ?? ''),
+      shareUrl: json['share_url'] as String?,
+      castCount: json['cast_count'] as int?,
+      crewCount: json['crew_count'] as int?,
+      recommendedCount: json['recommended_count'] as int?,
     );
   }
 
@@ -582,7 +627,51 @@ class TitleDetails {
   final List<SeasonSummary> seasons;
   final List<MediaItem> recommended;
 
+  /// A show's status on TMDb (« Returning Series », « Ended », « Canceled »…); null for a movie.
+  final String? status;
+
+  /// A show's last broadcast: its last year once it is finished.
+  final DateTime? lastAirDate;
+
+  /// The title's page on the site, sent by « Partager » (made here for an older API).
+  final String? shareUrl;
+
+  /// Everyone of « Distribution » and « Équipe technique », every recommendation: the numbers
+  /// next to their « Voir tout » (null: an older API).
+  final int? castCount;
+  final int? crewCount;
+  final int? recommendedCount;
+
   String get syncId => '${type.name}:$id';
+
+  /// The link « Partager » sends: `vixeo.app/titre/movie/550`, opened by the Android app.
+  String get link => shareUrl ?? 'https://vixeo.app/titre/${type.name}/$id';
+
+  /// A show's status in French (« En cours », « Terminée »…); null for a movie or an unknown one.
+  String? get statusLabel => type != MediaType.tv
+      ? null
+      : switch (status) {
+          'Returning Series' => 'En cours',
+          'Ended' => 'Terminée',
+          'Canceled' || 'Cancelled' => 'Annulée',
+          'In Production' => 'En production',
+          'Planned' => 'Prévue',
+          'Pilot' => 'Pilote',
+          _ => null,
+        };
+
+  /// The show is over (finished or canceled): its last year is written.
+  bool get isFinished => status == 'Ended' || status == 'Canceled' || status == 'Cancelled';
+
+  /// « 2011 – 2019 » for a finished show, « 2019 – » for one still running (developer's request,
+  /// 30/11/2026); the year alone for a movie.
+  String? get years {
+    final start = year;
+    if (start == null) return null;
+    if (type != MediaType.tv) return '$start';
+    final end = isFinished ? lastAirDate?.year : null;
+    return end == null ? '$start –' : '$start – $end';
+  }
 
   /// Background of the title page: the backdrop without text if TMDb has one, else the main one.
   String? background(String size) =>
@@ -667,17 +756,32 @@ class Season {
 }
 
 class SearchResults {
-  const SearchResults({required this.movies, required this.shows, required this.people});
+  const SearchResults({
+    required this.movies,
+    required this.shows,
+    required this.people,
+    this.moviesTotal,
+    this.showsTotal,
+    this.peopleTotal,
+  });
 
   factory SearchResults.fromJson(Map<String, dynamic> json) => SearchResults(
     movies: _list((json['movies'] as Map?)?['data'], MediaItem.fromJson),
     shows: _list((json['shows'] as Map?)?['data'], MediaItem.fromJson),
     people: _list((json['people'] as Map?)?['data'], Person.fromJson),
+    moviesTotal: (json['movies'] as Map?)?['total_results'] as int?,
+    showsTotal: (json['shows'] as Map?)?['total_results'] as int?,
+    peopleTotal: (json['people'] as Map?)?['total_results'] as int?,
   );
 
   final List<MediaItem> movies;
   final List<MediaItem> shows;
   final List<Person> people;
+
+  /// Every movie, show and person found (« Voir tout »); null when unknown.
+  final int? moviesTotal;
+  final int? showsTotal;
+  final int? peopleTotal;
 
   bool get isEmpty => movies.isEmpty && shows.isEmpty && people.isEmpty;
 }
@@ -695,6 +799,8 @@ class PersonDetails {
     this.profileUrl,
     this.movies = const [],
     this.shows = const [],
+    this.moviesCount,
+    this.showsCount,
   });
 
   factory PersonDetails.fromJson(Map<String, dynamic> json) => PersonDetails(
@@ -708,6 +814,8 @@ class PersonDetails {
     profileUrl: json['profile_url'] as String?,
     movies: _list(json['movies'], MediaItem.fromJson),
     shows: _list(json['shows'], MediaItem.fromJson),
+    moviesCount: json['movies_count'] as int?,
+    showsCount: json['shows_count'] as int?,
   );
 
   final int id;
@@ -724,6 +832,10 @@ class PersonDetails {
 
   /// TV shows the person appeared in.
   final List<MediaItem> shows;
+
+  /// Every movie and every show of the person (their « Voir tout »); null: an older API.
+  final int? moviesCount;
+  final int? showsCount;
 
   /// "Interprétation", "Réalisation"…
   String? get department => switch (knownForDepartment) {

@@ -655,6 +655,8 @@ void main() {
       expect(find.text(gone), findsNothing, reason: gone);
     }
     expect(top('COMPTE'), lessThan(top('GÉNÉRAL')));
+    // The home rows are arranged here (no button on the home page any more).
+    expect(top('GÉNÉRAL'), lessThan(top('Rangées de l’accueil')));
   });
 
   testWidgets('« Partager » sends the profile\'s page, or copies it', (tester) async {

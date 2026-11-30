@@ -1,6 +1,7 @@
 import 'dart:ui' show Color;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vixeo/core/widgets/common.dart' show SectionHeader;
 import 'package:vixeo/features/auth/models.dart';
 import 'package:vixeo/features/catalog/models.dart';
 import 'package:vixeo/features/library/library.dart';
@@ -269,6 +270,62 @@ void main() {
     expect(show.runtime, 60);
     expect(show.crew.single.name, 'David Benioff');
     expect(show.seasons.map((s) => s.number), [1, 0]);
+    expect(show.seasons.last.label, 'Épisodes spéciaux');
+  });
+
+  test('a show\'s status and years: « Terminée · 2011 – 2019 », « En cours · 2019 – »', () {
+    TitleDetails show(String status, {String? last}) => TitleDetails.fromJson({
+      'id': 1399,
+      'type': 'tv',
+      'title': 'Game of Thrones',
+      'year': 2011,
+      'status': status,
+      'last_air_date': last,
+    });
+
+    final ended = show('Ended', last: '2019-05-19');
+    expect(ended.statusLabel, 'Terminée');
+    expect(ended.years, '2011 – 2019');
+    expect(show('Canceled', last: '2013-03-01').years, '2011 – 2013');
+    // Still running: no last year, even with a last broadcast.
+    final running = show('Returning Series', last: '2026-11-01');
+    expect(running.statusLabel, 'En cours');
+    expect(running.years, '2011 –');
+    expect(show('Something new').statusLabel, isNull);
+
+    final movie = TitleDetails.fromJson({'id': 550, 'type': 'movie', 'title': 'Fight Club', 'year': 1999, 'status': 'Released'});
+    expect(movie.statusLabel, isNull);
+    expect(movie.years, '1999');
+  });
+
+  test('reads the counts of « Voir tout », the season posters and the link to share', () {
+    final page = TitleDetails.fromJson({
+      'id': 1399,
+      'type': 'tv',
+      'title': 'Game of Thrones',
+      'cast_count': 412,
+      'crew_count': 37,
+      'recommended_count': 400,
+      'share_url': 'https://vixeo.app/titre/tv/1399',
+      'seasons': [
+        {'id': 2, 'season_number': 1, 'name': 'Saison 1', 'episode_count': 10, 'poster_url': 'https://image.tmdb.org/t/p/w342/s1.jpg'},
+      ],
+    });
+    expect(page.castCount, 412);
+    expect(page.crewCount, 37);
+    expect(page.recommendedCount, 400);
+    expect(page.link, 'https://vixeo.app/titre/tv/1399');
+    expect(page.seasons.single.posterUrl, 'https://image.tmdb.org/t/p/w342/s1.jpg');
+    // An older API: no count, a link made here.
+    final older = TitleDetails.fromJson({'id': 550, 'type': 'movie', 'title': 'Fight Club'});
+    expect(older.castCount, isNull);
+    expect(older.link, 'https://vixeo.app/titre/movie/550');
+
+    final section = Section.fromJson({'key': 'movie_trending', 'title': 'Films tendance', 'type': 'movie', 'list': 'trending', 'items': [], 'total': 1000});
+    expect(section.total, 1000);
+    final person = PersonDetails.fromJson({'id': 287, 'name': 'Brad Pitt', 'movies_count': 84, 'shows_count': 12});
+    expect((person.moviesCount, person.showsCount), (84, 12));
+    expect(SectionHeader.formatCount(12400), '12\u202F400');
   });
 
   test('reads the length, genres and age rating given with home and search items', () {

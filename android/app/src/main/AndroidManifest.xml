@@ -38,13 +38,15 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
             </intent-filter>
-            <!-- Public Flutter profile links (vixeo.app/membre/pseudo) open directly in the app.
+            <!-- Public Flutter profile links (vixeo.app/membre/pseudo) and title links
+                 (vixeo.app/titre/movie/550, « Partager » of a title page) open directly in the app.
                  Android App Links are verified by web/.well-known/assetlinks.json. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="vixeo.app" android:pathPrefix="/membre/"/>
+                <data android:scheme="https" android:host="vixeo.app" android:pathPrefix="/titre/"/>
             </intent-filter>
             <!-- The link's path goes to go_router (router.dart: /pseudo → /membre/pseudo). -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="true"/>

@@ -370,6 +370,7 @@ class TitleSocial {
     this.friendsAverage,
     this.reviews = const [],
     this.reviewsCount = 0,
+    this.commentsCount = 0,
     this.lists = const [],
   });
 
@@ -386,6 +387,7 @@ class TitleSocial {
     friendsAverage: (json['friends_average'] as num?)?.toDouble(),
     reviews: _list(json['reviews'], SocialReview.fromJson),
     reviewsCount: json['reviews_count'] as int? ?? 0,
+    commentsCount: json['comments_count'] as int? ?? 0,
     lists: _list(json['lists'], SocialList.fromJson),
   );
 
@@ -394,6 +396,9 @@ class TitleSocial {
   final double? friendsAverage;
   final List<SocialReview> reviews;
   final int reviewsCount;
+
+  /// Comments on the title, replies included (« Commentaires », title_comments.dart).
+  final int commentsCount;
   final List<SocialList> lists;
 
   bool get isEmpty => friends.isEmpty && reviews.isEmpty && lists.isEmpty;
@@ -470,8 +475,21 @@ typedef Suggestion = ({SocialProfile profile, int? compatibility, String reason}
 /// A reason to report, and its text.
 typedef ReportReason = ({String reason, String label});
 
-/// What « Signaler » points to.
-enum ReportSubject { profile, review, list, comment, message }
+/// What « Signaler » points to ([key]: its `type` for the API).
+enum ReportSubject {
+  profile('profile'),
+  review('review'),
+  list('list'),
+  comment('comment'),
+
+  /// A comment on a movie or a TV show (title_comments.dart).
+  titleComment('title_comment'),
+  message('message');
+
+  const ReportSubject(this.key);
+
+  final String key;
+}
 
 /// What a message can carry (« Recommander à un ami »).
 typedef ShareTarget = ({String type, String id, String label});
@@ -650,7 +668,7 @@ class NetworkRepository {
 
   Future<void> report(ReportSubject subject, int id, String reason, {String? details}) => _api.post(
     '/social/reports',
-    body: {'type': subject.name, 'id': id, 'reason': reason, 'details': ?details},
+    body: {'type': subject.key, 'id': id, 'reason': reason, 'details': ?details},
   );
 
   /// Sends [share] in a conversation (« Recommander à un ami »), with an optional text.

@@ -322,11 +322,19 @@ class VxProgressBar extends StatelessWidget {
 
 /// Row title, with an optional "Voir tout" link on the right.
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.title, {super.key, this.padding, this.onSeeAll});
+  const SectionHeader(this.title, {super.key, this.padding, this.onSeeAll, this.count});
 
   final String title;
   final EdgeInsetsGeometry? padding;
   final VoidCallback? onSeeAll;
+
+  /// Everything « Voir tout » opens, written small just left of its button (developer's request,
+  /// 30/11/2026); null when unknown.
+  final int? count;
+
+  /// "12 400" (thousands separated by a narrow no-break space, as in French).
+  static String formatCount(int count) =>
+      '$count'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '\u202F');
 
   @override
   Widget build(BuildContext context) {
@@ -334,6 +342,7 @@ class SectionHeader extends StatelessWidget {
     final large = layout.isLarge;
     final heading = Text(title, style: VxText.title(large ? layout.tv(30) : 18));
     final seeAllSize = large ? layout.tv(48) : 28.0;
+    final count = this.count;
     return Padding(
       padding: padding ?? EdgeInsets.fromLTRB(layout.gutter, 0, layout.gutter, layout.titleGap),
       child: onSeeAll == null
@@ -341,6 +350,13 @@ class SectionHeader extends StatelessWidget {
           : Row(
               children: [
                 Expanded(child: heading),
+                if (count != null && count > 0) ...[
+                  Text(
+                    formatCount(count),
+                    style: VxText.body(large ? layout.tv(18) : 12, weight: FontWeight.w600, color: VxColors.textSecondary),
+                  ),
+                  SizedBox(width: large ? layout.tv(12) : 8),
+                ],
                 // Round arrow on the right of the title: opens the whole list.
                 VxFocusable(
                   borderRadius: seeAllSize / 2,
