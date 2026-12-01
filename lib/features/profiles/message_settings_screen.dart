@@ -10,10 +10,11 @@ import '../auth/session.dart';
 import 'profile_settings_screen.dart';
 import 'settings_rows.dart';
 
-/// « Qui peut m’écrire » (« Paramètres » → « Messages », developer's request, 01/12/2026): everyone
-/// (the default), the people I follow, or nobody (`messages_from` of the profile, applied by the API
-/// when someone starts a conversation, adds me to a group or keeps writing in a request). A tap
-/// chooses at once ([saveProfile]); the chosen row has a check. Only for an account with a username.
+/// « Messages » (« Paramètres » → « Général » → « Messages », developer's request, 01/12/2026):
+/// « Qui peut m’écrire »: everyone (the default), the people I follow, or nobody (`messages_from` of
+/// the profile, applied by the API when someone starts a conversation, adds me to a group or keeps
+/// writing in a request). A tap chooses at once ([saveProfile]); the chosen row has a check. Only for
+/// an account with a username.
 class MessageSettingsScreen extends ConsumerWidget {
   const MessageSettingsScreen({super.key});
 
@@ -37,10 +38,11 @@ class MessageSettingsScreen extends ConsumerWidget {
     }
 
     return InfoPage(
-      title: 'Qui peut m’écrire',
+      title: 'Messages',
       fallback: '/settings',
       children: [
         SettingsGroup(
+          title: 'Qui peut m’écrire',
           footer:
               'Les conversations que vous avez déjà acceptées continuent. Vous pouvez toujours accepter '
               'une demande reçue.',

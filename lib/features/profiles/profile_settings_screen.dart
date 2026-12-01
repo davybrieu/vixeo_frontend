@@ -116,20 +116,6 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       ),
                   ],
                 ),
-                // « Messages » (developer's request, 01/12/2026): who may write to me, on its page.
-                if (withPage)
-                  SettingsGroup(
-                    title: 'Messages',
-                    children: [
-                      SettingsTile(
-                        icon: Icons.chat_bubble_rounded,
-                        color: SettingsColors.green,
-                        title: 'Qui peut m’écrire',
-                        value: profile.messagesFrom.label,
-                        onPressed: () => context.push(MessageSettingsScreen.location),
-                      ),
-                    ],
-                  ),
                 SettingsGroup(
                   title: 'Général',
                   last: version == null,
@@ -154,6 +140,15 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       title: 'Notifications',
                       onPressed: () => context.push(NotificationsScreen.location),
                     ),
+                    // « Messages » (developer's request, 01/12/2026): its page holds « Qui peut
+                    // m’écrire »; for an account with a username.
+                    if (withPage)
+                      SettingsTile(
+                        icon: Icons.chat_bubble_rounded,
+                        color: SettingsColors.green,
+                        title: 'Messages',
+                        onPressed: () => context.push(MessageSettingsScreen.location),
+                      ),
                   ],
                 ),
                 // « À propos »: the version only (no « Licences » since 01/12/2026, developer's request).

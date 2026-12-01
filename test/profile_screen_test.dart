@@ -690,10 +690,13 @@ void main() {
     expect(top('COMPTE'), lessThan(top('Confidentialité')));
     expect(top('Confidentialité'), lessThan(top('GÉNÉRAL')));
     expect(find.bySemanticsLabel(RegExp(r'^Compte privé')), findsNothing);
-    // « Messages » (01/12/2026): who may write to me, everyone by default, on its page.
-    expect(find.bySemanticsLabel('Qui peut m’écrire : Tout le monde'), findsOneWidget);
-    expect(top('COMPTE'), lessThan(top('MESSAGES')));
-    expect(top('MESSAGES'), lessThan(top('GÉNÉRAL')));
+    // « Messages » (01/12/2026): a row of « Général », after « Notifications »; « Qui peut m’écrire »
+    // is on its page.
+    expect(find.text('MESSAGES'), findsNothing);
+    expect(find.bySemanticsLabel('Messages'), findsOneWidget);
+    expect(find.textContaining('Qui peut m’écrire'), findsNothing);
+    expect(top('Notifications'), lessThan(top('Messages')));
+    expect(top('Messages'), lessThan(top('À PROPOS')));
     // The home rows are arranged here (no button on the home page any more).
     expect(top('GÉNÉRAL'), lessThan(top('Rangées de l’accueil')));
     // « Lecture » without its value on the right; the spoilers are in « Lecture » now.
@@ -707,7 +710,7 @@ void main() {
     expect(find.text('Licences'), findsNothing);
   });
 
-  testWidgets('« Qui peut m’écrire »: everyone by default, a tap chooses at once', (tester) async {
+  testWidgets('« Messages »: « Qui peut m’écrire », everyone by default, a tap chooses at once', (tester) async {
     tester.view.physicalSize = const Size(600, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -720,7 +723,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Qui peut m’écrire'), findsOneWidget);
+    expect(find.text('Messages'), findsOneWidget);
+    expect(find.text('QUI PEUT M’ÉCRIRE'), findsOneWidget);
     expect(find.bySemanticsLabel('Tout le monde, choisi'), findsOneWidget);
     expect(find.bySemanticsLabel('Les personnes que je suis'), findsOneWidget);
     expect(find.bySemanticsLabel('Personne'), findsOneWidget);
