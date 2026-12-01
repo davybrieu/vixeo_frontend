@@ -38,8 +38,9 @@ extension VxSizes on Layout {
   /// A step of the spacing scale ([VxSpace]), 1.5× on large screens.
   double space(double step) => isLarge ? tv(step * VxSpace.tvFactor) : step;
 
-  /// Page title size: 28 on phones, 56 on TV.
-  double get pageTitleSize => size(28, tv: 56);
+  /// Page title size (the title of [VxPageHeader]): 22 on phones, 44 on TV (smaller since
+  /// 01/12/2026, developer's request: it was 28, TV 56).
+  double get pageTitleSize => size(22, tv: 44);
 
   /// Row / section title size: 18 on phones, 30 on TV.
   double get sectionTitleSize => size(18, tv: 30);

@@ -74,7 +74,7 @@ suivent la même règle ; une hauteur de ligne calculée à la main passe par `V
 | Rôle | Téléphone | TV (1920 × 1080) | Graisse | Dans le code |
 | --- | --- | --- | --- | --- |
 | Titre de la grande image | 32–36 | 88–100 | 800 | `VxText.title(…, weight: w800)` |
-| Titre de page (Recherche, Ma liste, Mes avis) | 28 | 56 | 700 | `layout.pageTitleSize` |
+| Titre de page (Recherche, Ma liste, Mes avis), titre de l'en-tête | 22 | 44 | 700 | `layout.pageTitleSize` (plus petit depuis le 01/12/2026, demande du développeur ; avant : 28, TV 56) |
 | Titre de rangée ou de section | 18 | 30 | 700 | `layout.sectionTitleSize`, `SectionHeader` |
 | Corps (résumé, commentaire) | 15–16 | 22–24 | 400 | `layout.bodySize` |
 | Légende (date, durée) | 13 | 18 | 400–600 | `layout.captionSize` |
@@ -150,7 +150,7 @@ avec ou sans flèche. Les onglets n'ont pas de flèche. Un test le vérifie (`te
 
 ```
 ↕ 8 (TV 12)
-← Titre de page              ⋮ +   ligne de 44 (TV 76) ; titre 28 (TV 56), Sora 700
+← Titre de page              ⋮ +   ligne de 44 (TV 76) ; titre 22 (TV 44), Sora 700
 ↕ 16 (TV 24)
 [ Champ de recherche ]             largeur max. 720 (TV 1100), pleine largeur sur téléphone
 ↕ 12 (TV 18)
@@ -207,8 +207,8 @@ sous leur `VxPageHeader` :
 
 ### Réglages (`SettingsGroup`, `SettingsTile`, `SettingsSwitchTile`)
 
-« Paramètres » et ses pages (Lecture, Notifications, Mon compte, Appareils connectés, Rangées de
-l'accueil) ressemblent aux réglages d'iOS (demande du développeur, 30/11/2026, d'après Bingers) :
+« Paramètres » et ses pages (Lecture, Notifications, Mon compte, Confidentialité, Appareils
+connectés, Rangées de l'accueil) ressemblent aux réglages d'iOS (demande du développeur, 30/11/2026, d'après Bingers) :
 
 ```
 TITRE DU GROUPE                     12 (TV 18) capitales, textMuted, à 14 (TV 24) du bord

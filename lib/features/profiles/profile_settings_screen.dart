@@ -8,11 +8,10 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
 import '../account/info_page.dart';
 import '../auth/session.dart';
-import '../notifications/inbox.dart' show followRequestsProvider, socialAvailable;
+import '../notifications/inbox.dart' show socialAvailable;
 import '../notifications/notifications_screen.dart';
-import '../social/find_friends.dart';
-import '../social/social_repository.dart' show socialProfileProvider;
 import '../updates/updates.dart' show appVersionProvider;
+import 'privacy_settings_screen.dart';
 import 'profile_editor_screen.dart';
 import 'profile_preferences_screen.dart';
 import 'profiles_screen.dart';
@@ -92,6 +91,15 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       title: 'Compte',
                       onPressed: () => context.push('/profile/account'),
                     ),
+                    // « Confidentialité »: a page of its own (developer's request, 01/12/2026: not a
+                    // group of this page); for an account with a username.
+                    if (withPage)
+                      SettingsTile(
+                        icon: Icons.lock_rounded,
+                        color: SettingsColors.teal,
+                        title: 'Confidentialité',
+                        onPressed: () => context.push(PrivacySettingsScreen.location),
+                      ),
                     SettingsTile(
                       icon: Icons.devices_rounded,
                       color: SettingsColors.green,
@@ -107,72 +115,9 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       ),
                   ],
                 ),
-                // « Confidentialité » (developer's request, 01/12/2026; « Compte privé » was in
-                // « Modifier le profil »).
-                if (withPage)
-                  SettingsGroup(
-                    title: 'Confidentialité',
-                    children: [
-                      SettingsSwitchTile(
-                        icon: Icons.lock_rounded,
-                        color: SettingsColors.blue,
-                        title: 'Compte privé',
-                        subtitle: 'Seuls les abonnés que vous acceptez voient votre activité, vos listes et vos avis.',
-                        value: profile.isPrivate,
-                        onChanged: (value) async {
-                          // The page may be closed before the answer.
-                          final container = ProviderScope.containerOf(context, listen: false);
-                          final saved = await saveProfile(
-                            context,
-                            {'is_private': value},
-                            done: value ? 'Votre compte est privé' : 'Votre compte est public',
-                            icon: value ? Icons.lock_outline_rounded : Icons.lock_open_rounded,
-                          );
-                          if (!saved) return;
-                          container.invalidate(socialProfileProvider);
-                          // A public account accepts the requests waiting.
-                          if (!value) container.invalidate(followRequestsProvider);
-                        },
-                      ),
-                      SettingsSwitchTile(
-                        icon: Icons.travel_explore_rounded,
-                        color: SettingsColors.teal,
-                        title: 'Afficher mon profil dans les moteurs de recherche',
-                        value: profile.showInSearchEngines,
-                        onChanged: (value) => saveProfile(
-                          context,
-                          {'show_in_search_engines': value},
-                          done: value
-                              ? 'Profil visible dans les moteurs de recherche'
-                              : 'Profil masqué des moteurs de recherche',
-                          icon: Icons.travel_explore_rounded,
-                        ),
-                      ),
-                      SettingsTile(
-                        icon: Icons.person_search_rounded,
-                        color: SettingsColors.green,
-                        title: 'Retrouver mes amis',
-                        subtitle: 'Ajoutez votre numéro, vérifié par SMS',
-                        onPressed: () => context.push(FindFriendsScreen.location),
-                      ),
-                      SettingsSwitchTile(
-                        icon: Icons.group_rounded,
-                        color: SettingsColors.purple,
-                        title: 'Laisser mes amis me retrouver',
-                        subtitle: 'Les personnes qui ont votre adresse e-mail ou votre numéro dans leurs contacts '
-                            'peuvent trouver votre compte.',
-                        value: profile.discoverableByContacts,
-                        onChanged: (value) => saveProfile(
-                          context,
-                          {'discoverable_by_contacts': value},
-                          done: value ? 'Vos amis peuvent vous retrouver' : 'Vos amis ne peuvent plus vous retrouver',
-                          icon: Icons.group_rounded,
-                        ),
-                      ),
-                    ],
-                  ),
                 SettingsGroup(
                   title: 'Général',
+                  last: version == null,
                   children: [
                     SettingsTile(
                       icon: Icons.play_arrow_rounded,
@@ -196,29 +141,20 @@ class ProfileSettingsScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-                SettingsGroup(
-                  title: 'À propos',
-                  last: true,
-                  children: [
-                    if (version != null)
+                // « À propos »: the version only (no « Licences » since 01/12/2026, developer's request).
+                if (version != null)
+                  SettingsGroup(
+                    title: 'À propos',
+                    last: true,
+                    children: [
                       SettingsTile(
                         icon: Icons.info_rounded,
                         color: SettingsColors.gray,
                         title: 'Version',
                         value: '${version.version} (${version.build})',
                       ),
-                    SettingsTile(
-                      icon: Icons.description_rounded,
-                      color: SettingsColors.gray,
-                      title: 'Licences',
-                      onPressed: () => showLicensePage(
-                        context: context,
-                        applicationName: 'Vixeo',
-                        applicationVersion: version == null ? null : '${version.version} (${version.build})',
-                      ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
               ],
             ),
           ),

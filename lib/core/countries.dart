@@ -254,5 +254,5 @@ const countryNames = <String, String>{
   'ZW': 'Zimbabwe',
 };
 
-/// The flag of a country ([countryNames]), 4:3 (flag-icons, MIT licence, in « Licences »).
+/// The flag of a country ([countryNames]), 4:3 (flag-icons, MIT licence: assets/licenses).
 String flagAsset(String code) => 'assets/images/flags/${code.toLowerCase()}.png';

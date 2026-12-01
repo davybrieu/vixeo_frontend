@@ -19,6 +19,7 @@ import 'package:vixeo/features/library/my_list_screen.dart';
 import 'package:vixeo/features/network/network.dart';
 import 'package:vixeo/features/notifications/inbox.dart';
 import 'package:vixeo/features/profiles/avatars.dart';
+import 'package:vixeo/features/profiles/privacy_settings_screen.dart';
 import 'package:vixeo/features/profiles/profile_settings_screen.dart';
 import 'package:vixeo/features/social/profile_screen.dart';
 import 'package:vixeo/features/social/profile_view.dart';
@@ -28,6 +29,7 @@ import 'package:vixeo/features/social/social_search.dart';
 import 'package:vixeo/features/social/social_repository.dart';
 import 'package:vixeo/features/tmdb/reviews_screen.dart';
 import 'package:vixeo/features/tmdb/tmdb.dart';
+import 'package:vixeo/features/updates/updates.dart' show InstalledVersion, appVersionProvider;
 
 const _user = User(id: 1, name: 'Davy', email: 'davy@exemple.fr');
 
@@ -642,7 +644,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [sessionProvider.overrideWith(_Signed.new)],
+        overrides: [
+          sessionProvider.overrideWith(_Signed.new),
+          appVersionProvider.overrideWith((ref) async => const InstalledVersion(version: '1.0.0', build: 401)),
+        ],
         child: MaterialApp(theme: buildVixeoTheme(), home: const Scaffold(body: ProfileSettingsScreen())),
       ),
     );
@@ -664,13 +669,12 @@ void main() {
     ]) {
       expect(find.text(gone), findsNothing, reason: gone);
     }
-    expect(top('COMPTE'), lessThan(top('CONFIDENTIALITÉ')));
-    // « Confidentialité » (01/12/2026): private account, search engines, friends.
-    expect(find.bySemanticsLabel(RegExp(r'^Compte privé, désactivé')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(r'^Afficher mon profil dans les moteurs de recherche, activé')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(r'^Retrouver mes amis')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(r'^Laisser mes amis me retrouver, activé')), findsOneWidget);
-    expect(top('CONFIDENTIALITÉ'), lessThan(top('GÉNÉRAL')));
+    // « Confidentialité »: a row of « Compte » that opens its page (01/12/2026), no group here.
+    expect(find.text('CONFIDENTIALITÉ'), findsNothing);
+    expect(find.bySemanticsLabel('Confidentialité'), findsOneWidget);
+    expect(top('COMPTE'), lessThan(top('Confidentialité')));
+    expect(top('Confidentialité'), lessThan(top('GÉNÉRAL')));
+    expect(find.bySemanticsLabel(RegExp(r'^Compte privé')), findsNothing);
     // The home rows are arranged here (no button on the home page any more).
     expect(top('GÉNÉRAL'), lessThan(top('Rangées de l’accueil')));
     // « Lecture » without its value on the right; the spoilers are in « Lecture » now.
@@ -678,7 +682,33 @@ void main() {
     expect(find.text('Version originale'), findsNothing);
     expect(find.textContaining('Masquer les spoilers'), findsNothing);
     expect(top('Rangées de l’accueil'), lessThan(top('À PROPOS')));
-    expect(find.bySemanticsLabel('Licences'), findsOneWidget);
+    expect(find.text('Version'), findsOneWidget);
+    expect(find.text('1.0.0 (401)'), findsOneWidget);
+    // No « Licences » (01/12/2026).
+    expect(find.text('Licences'), findsNothing);
+  });
+
+  testWidgets('« Confidentialité »: its own page, with the private account, search engines and friends', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(600, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sessionProvider.overrideWith(_Signed.new)],
+        child: MaterialApp(theme: buildVixeoTheme(), home: const PrivacySettingsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Confidentialité'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Compte privé, désactivé')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Afficher mon profil dans les moteurs de recherche, activé')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Retrouver mes amis')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Laisser mes amis me retrouver, activé')), findsOneWidget);
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('PROFIL'), lessThan(top('AMIS')));
   });
 
   testWidgets('« Partager » sends the profile\'s page, or copies it', (tester) async {

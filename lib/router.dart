@@ -40,6 +40,7 @@ import 'features/network/profile_sections.dart' show WatchlistCard;
 import 'features/network/review_screen.dart';
 import 'features/network/title_comments_screen.dart';
 import 'features/playback/player_screen.dart';
+import 'features/profiles/privacy_settings_screen.dart';
 import 'features/profiles/profile_editor_screen.dart';
 import 'features/profiles/profile_preferences_screen.dart';
 import 'features/profiles/profile_settings_screen.dart';
@@ -301,6 +302,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: RowsSettingsScreen.homeLocation, builder: (_, _) => const RowsSettingsScreen()),
           // « Confidentialité » → « Retrouver mes amis »: the number verified by SMS, the contacts.
           GoRoute(path: FindFriendsScreen.location, redirect: socialOnly, builder: (_, _) => const FindFriendsScreen()),
+          GoRoute(
+            path: PrivacySettingsScreen.location,
+            redirect: socialOnly,
+            builder: (_, _) => const PrivacySettingsScreen(),
+          ),
           GoRoute(path: PhoneNumberScreen.location, builder: (_, _) => const PhoneNumberScreen()),
           GoRoute(path: '/profile/account', builder: (_, _) => const AccountScreen()),
           GoRoute(path: ChangeEmailScreen.location, builder: (_, _) => const ChangeEmailScreen()),

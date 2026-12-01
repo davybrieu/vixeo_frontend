@@ -333,14 +333,19 @@ lib/
   `destructive` en rouge, `busy` : cercle ; sans `onPressed` : une valeur à lire, non focalisable ;
   lue « nom : valeur ») et **`SettingsSwitchTile`** (interrupteur, toute la ligne bascule ; lue
   « nom, activé »). Utilisés par « Paramètres », « Lecture », « Notifications », « Mon compte »,
-  « Appareils connectés », « Rangées de l’accueil » et « Retrouver mes amis ».
+  « Appareils connectés », « Rangées de l’accueil », « Confidentialité » et « Retrouver mes amis ».
   Les couleurs des icônes sont la seule exception à l'accent unique de la charte.
-  **« Paramètres »** (`/settings`, `ProfileSettingsScreen`) : « Compte » (Compte, Appareils
-  connectés, Connecter une TV), **« Confidentialité »** (voir ci-dessous ; compte avec un pseudo),
-  « Général » (Lecture, **sans valeur à droite**, Rangées de l’accueil, Notifications ; demande du
-  développeur, 01/12/2026), « À propos » (Version, `appVersionProvider`, et Licences,
-  `showLicensePage`). « Masquer les spoilers des épisodes » est dans « Lecture » (01/12/2026).
+  **« Paramètres »** (`/settings`, `ProfileSettingsScreen`) : « Compte » (Compte,
+  **Confidentialité** (une page, voir ci-dessous ; compte avec un pseudo), Appareils connectés,
+  Connecter une TV), « Général » (Lecture, **sans valeur à droite**, Rangées de l’accueil,
+  Notifications ; demande du développeur, 01/12/2026), « À propos » (Version seule,
+  `appVersionProvider` ; **plus de « Licences »**, demande du développeur, 01/12/2026 : les textes
+  des licences restent dans les fichiers de l'appli, `assets/licenses`, `assets/fonts/OFL-*.txt`).
+  « Masquer les spoilers des épisodes » est dans « Lecture » (01/12/2026).
 - **« Confidentialité »** (demande du développeur, 01/12/2026 ; API : `vixeo_backend/docs/social.md`) :
+  **une page** (`PrivacySettingsScreen`, `/settings/privacy`, `profiles/privacy_settings_screen.dart`,
+  ouverte par la ligne « Confidentialité » du groupe « Compte » de « Paramètres » ; demande du
+  développeur, 01/12/2026 : plus un groupe de « Paramètres ») : groupe « Profil » puis « Amis » :
   **« Compte privé »** (sorti de « Modifier le profil »), **« Afficher mon profil dans les moteurs
   de recherche »** (`show_in_search_engines`, activé par défaut ; les pages de profil du web demandent
   encore d'être connecté : aucun moteur ne les voit), **« Retrouver mes amis »** et **« Laisser mes
@@ -803,7 +808,7 @@ lib/
   chacun sur son échelle (`RatingSite.scale`, `RatingSite.format` : « 79 / 100 », « 4,3 / 5 »),
   chacun avec son logo (`RatingLogo`, `RatingSite.logoAsset` : `assets/images/ratings/<site>.png`,
   tirés de `brand/ratings` : Simple Icons CC0, popcorn de Lucide ISC pour le public de Rotten
-  Tomatoes, licence dans « Licences ») ; un site sans note n'apparaît pas ;
+  Tomatoes, licence dans `assets/licenses`) ; un site sans note n'apparaît pas ;
   `externalRatingsFromJson`. L'API importe chaque
   jour les jeux de données d'IMDb et donne `ratings` = `{imdb: {id, rating, votes} | null, tmdb:
   {rating, votes}}` avec la fiche (`TitleDetails.ratings`), chaque épisode d'une saison
@@ -950,7 +955,7 @@ lib/
   249 pays** d'ISO 3166-1 avec leur drapeau (`CountryFlag`), un trait entre deux, coche verte sur le
   choisi ; la liste s'ouvre sur lui) ; un appui choisit et revient. Choix gardé sur l'appareil
   (`watchCountrySettingProvider`, `vixeo.watch.country`), aussi pour la ligne de la fiche
-  (`watchCountryProvider`). Noms français (CLDR) et drapeaux (flag-icons, MIT, dans « Licences ») :
+  (`watchCountryProvider`). Noms français (CLDR) et drapeaux (flag-icons, MIT, licence dans `assets/licenses`) :
   `lib/core/countries.dart` et `assets/images/flags/`, générés par `brand/tools/country_flags.py`.
   Test : `test/where_to_watch_test.dart`.
 - **« Sorties » : les séances des cinémas proches** (`CinemasScreen`, `/releases`, onglet et entrée
