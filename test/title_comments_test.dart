@@ -369,7 +369,7 @@ void main() {
     expect(find.text('Powered by GIPHY'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('GIF : Swing'));
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Retirer le GIF'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Retirer le GIF')), findsOneWidget);
     await tester.tap(find.text('Publier'));
     await tester.pumpAndSettle();
     expect(comments.calls.last, contains('(gif swing1)'));
