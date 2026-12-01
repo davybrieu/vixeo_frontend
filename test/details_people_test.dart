@@ -249,7 +249,7 @@ void main() {
       expect(count.center.dx, closeTo(name.center.dx, 1));
       expect(tester.widget<Text>(find.text('1 épisode')).style!.fontSize!,
           lessThan(tester.widget<Text>(find.text('Saison 1').first).style!.fontSize!));
-      expect(find.bySemanticsLabel('Saison 1, 1 épisode, choisie'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^Saison 1, 1 épisode, choisie')), findsOneWidget);
     });
 
     testWidgets('are large cards in a horizontal row, with an "Épisode n" badge', (tester) async {

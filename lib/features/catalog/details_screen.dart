@@ -422,13 +422,12 @@ class _SeasonChip extends StatelessWidget {
   static const _nameSize = 14.0;
   static const _countSize = 11.5;
 
-  /// Its two lines (following the system's text size) and their margins: every chip the same.
+  /// Its two lines (following the system's text size, each rounded up as the text is laid out),
+  /// its margins and its border: every chip the same.
   static double heightOf(BuildContext context, double s) {
     final scaler = MediaQuery.textScalerOf(context);
-    return 16 * s +
-        scaler.scale(VxText.size(_nameSize * s)) * 1.25 +
-        2 * s +
-        scaler.scale(VxText.size(_countSize * s)) * 1.25;
+    double line(double size) => (scaler.scale(VxText.size(size * s)) * 1.25).ceilToDouble();
+    return 16 * s + line(_nameSize) + 2 * s + line(_countSize) + 2;
   }
 
   @override

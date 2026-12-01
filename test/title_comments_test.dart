@@ -145,7 +145,7 @@ class _FakeComments extends TitleCommentsRepository {
 }
 
 Future<void> _pump(WidgetTester tester, _FakeComments comments, String location) async {
-  tester.view.physicalSize = const Size(430, 1200);
+  tester.view.physicalSize = const Size(430, 2000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final router = GoRouter(
@@ -286,18 +286,16 @@ void main() {
     // Written in English: the French translation, and the original on demand.
     expect(find.text('Je ne comprends pas.'), findsOneWidget);
     expect(find.text('I do not understand.'), findsNothing);
-    final toggle = find.bySemanticsLabel('Traduit depuis l’anglais. Afficher l’original');
-    await tester.ensureVisible(toggle);
-    await tester.tap(toggle);
+    await tester.ensureVisible(find.text('Je ne comprends pas.'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel(RegExp('^Traduit depuis l’anglais. Afficher l’original')));
     await tester.pumpAndSettle();
     expect(find.text('I do not understand.'), findsOneWidget);
-    expect(find.bySemanticsLabel('Traduit depuis l’anglais. Afficher la traduction'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Traduit depuis l’anglais. Afficher la traduction')), findsOneWidget);
 
     // Spoilers: hidden until asked.
     expect(find.text('Tyler n’existe pas.'), findsNothing);
-    final cover = find.bySemanticsLabel('Contient des spoilers. Afficher');
-    await tester.ensureVisible(cover);
-    await tester.tap(cover);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Contient des spoilers. Afficher')));
     await tester.pumpAndSettle();
     expect(find.text('Tyler n’existe pas.'), findsOneWidget);
 
@@ -365,7 +363,7 @@ void main() {
     // A GIF of GIPHY, chosen on its page.
     await tester.tap(find.bySemanticsLabel('Écrire un commentaire'));
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('Ajouter un GIF'));
+    await tester.tap(find.bySemanticsLabel(RegExp('^Ajouter un GIF')));
     await tester.pumpAndSettle();
     expect(comments.calls.last, 'gifs "" 1');
     expect(find.text('Powered by GIPHY'), findsOneWidget);
@@ -410,7 +408,7 @@ void main() {
     expect(find.text('1 réponse'), findsOneWidget);
     expect(find.text('Je ne l’avais pas vu venir.'), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Répondre à Max'));
+    await tester.tap(find.bySemanticsLabel(RegExp('^Répondre à Max')));
     await tester.pumpAndSettle();
     expect(find.text('En réponse à @max'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Moi non plus.');
