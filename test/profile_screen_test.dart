@@ -189,9 +189,11 @@ class _ThreeUnread extends UnreadNotifications {
 
 /// Opens the tab [label] of a profile page (« Activité », « Listes », « Avis », « Aimés », « Vus »).
 Future<void> _tab(WidgetTester tester, String label) async {
-  await tester.tap(
-    find.byWidgetPredicate((w) => w is VxFocusable && (w.semanticLabel ?? '').startsWith('$label, onglet')),
-  );
+  final tab = find.byWidgetPredicate((w) => w is VxFocusable && (w.semanticLabel ?? '').startsWith('$label, onglet'));
+  // The tabs are the chips of « Sorties »: they scroll sideways when they don't all fit.
+  await tester.ensureVisible(tab);
+  await tester.pumpAndSettle();
+  await tester.tap(tab);
   await tester.pumpAndSettle();
 }
 

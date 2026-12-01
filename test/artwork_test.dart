@@ -98,6 +98,9 @@ void main() {
     expect(container.read(catalogEpochProvider), 1);
 
     // Logos: the profile's is chosen; « Par défaut » goes back to TMDb's.
+    // The tabs are the chips of « Sorties »: they scroll sideways when they don't fit.
+    await tester.ensureVisible(find.text('Logos'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Logos'));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Logo 1, choisi'), findsOneWidget);
