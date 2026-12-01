@@ -64,7 +64,7 @@ class _RatingFormState extends State<RatingForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          _value == 0 ? '– / 10' : '${formatScore(_value)} / 10',
+          _value == 0 ? '– / 5' : '${formatReviewScore(_value)} / 5',
           textAlign: TextAlign.center,
           style: VxText.title(
             34 * s,
@@ -111,8 +111,9 @@ class _RatingFormState extends State<RatingForm> {
   }
 }
 
-/// 10 stars, by half points: tap or drag (finger, mouse), ← → (remote, keyboard), digits 1-9 and
-/// 0 (= 10). OK / Enter calls [onSubmitted]. Read as a slider by screen readers.
+/// 5 stars, by half stars (developer's request, 01/12/2026: reviews on 5): tap or drag (finger,
+/// mouse), ← → (remote, keyboard), digits 1-5. OK / Enter calls [onSubmitted]. Read as a slider
+/// by screen readers. The value stays on 10, the API's scale (a half star = 1 point).
 class RatingStars extends StatefulWidget {
   const RatingStars({
     super.key,
@@ -123,7 +124,7 @@ class RatingStars extends StatefulWidget {
     this.autofocus = false,
   });
 
-  /// 0 (nothing chosen) or 0.5 to 10.
+  /// 0 (nothing chosen) or 1 to 10 (an older review: 0.5 to 10), on 10.
   final double value;
   final ValueChanged<double> onChanged;
   final VoidCallback? onSubmitted;
@@ -139,16 +140,11 @@ class _RatingStarsState extends State<RatingStars> {
   late double _value = widget.value;
 
   static final _digits = {
-    LogicalKeyboardKey.digit1: 1.0,
-    LogicalKeyboardKey.digit2: 2.0,
-    LogicalKeyboardKey.digit3: 3.0,
-    LogicalKeyboardKey.digit4: 4.0,
-    LogicalKeyboardKey.digit5: 5.0,
-    LogicalKeyboardKey.digit6: 6.0,
-    LogicalKeyboardKey.digit7: 7.0,
-    LogicalKeyboardKey.digit8: 8.0,
-    LogicalKeyboardKey.digit9: 9.0,
-    LogicalKeyboardKey.digit0: 10.0,
+    LogicalKeyboardKey.digit1: 2.0,
+    LogicalKeyboardKey.digit2: 4.0,
+    LogicalKeyboardKey.digit3: 6.0,
+    LogicalKeyboardKey.digit4: 8.0,
+    LogicalKeyboardKey.digit5: 10.0,
   };
 
   late final _arrows = _RatingArrows(onStep: (delta) => _set(_value + delta));
@@ -159,31 +155,32 @@ class _RatingStarsState extends State<RatingStars> {
     _value = widget.value;
   }
 
+  /// A whole point on 10 (a half star): an older review's half point is rounded at the first move.
   void _set(double value) {
-    _value = value.clamp(0.5, 10).toDouble();
+    _value = value.round().clamp(1, 10).toDouble();
     widget.onChanged(_value);
   }
 
-  /// Half points from the position on the row of stars.
-  void _pick(double dx, double width) => _set(((dx / width) * 20).ceil().clamp(1, 20) / 2);
+  /// Half stars (points on 10) from the position on the row of stars.
+  void _pick(double dx, double width) => _set(((dx / width) * 10).ceil().clamp(1, 10).toDouble());
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     // Narrow dialog (phone): smaller stars, never wider than the room.
-    builder: (context, constraints) => _stars(math.min(widget.starSize, constraints.maxWidth / 10.4)),
+    builder: (context, constraints) => _stars(math.min(widget.starSize * 1.6, constraints.maxWidth / 5.4)),
   );
 
   Widget _stars(double size) {
     final value = widget.value;
-    final width = size * 10;
+    final width = size * 5;
     return Semantics(
       slider: true,
-      label: 'Note sur 10',
-      value: value == 0 ? 'aucune' : formatScore(value),
-      increasedValue: formatScore((value + 0.5).clamp(0.5, 10)),
-      decreasedValue: formatScore((value - 0.5).clamp(0.5, 10)),
-      onIncrease: () => _set(_value + 0.5),
-      onDecrease: () => _set(_value - 0.5),
+      label: 'Note sur 5',
+      value: value == 0 ? 'aucune' : formatReviewScore(value),
+      increasedValue: formatReviewScore((value.round() + 1).clamp(1, 10).toDouble()),
+      decreasedValue: formatReviewScore((value.round() - 1).clamp(1, 10).toDouble()),
+      onIncrease: () => _set(_value + 1),
+      onDecrease: () => _set(_value - 1),
       excludeSemantics: true,
       child: Actions(
         // ← → change the rating; ↑ ↓ still move between the dialog's buttons.
@@ -222,8 +219,8 @@ class _RatingStarsState extends State<RatingStars> {
   }
 }
 
-/// 10 stars, filled by half points up to [value] (0 to 10), read only: the rating of a review in
-/// « Mes avis », the stars of [RatingStars].
+/// 5 stars, filled by half stars up to [value] (on 10, the API's scale: 7 = 3 stars and a half),
+/// read only: the rating of a review in « Mes avis », the stars of [RatingStars].
 class StarRow extends StatelessWidget {
   const StarRow({super.key, required this.value, required this.size});
 
@@ -231,17 +228,23 @@ class StarRow extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      for (var i = 1; i <= 10; i++)
+  Widget build(BuildContext context) {
+    // An older review's half point on 10 is rounded, as its score (formatReviewScore).
+    final value = this.value.roundToDouble();
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 1; i <= 5; i++)
         Icon(
-          value >= i ? Icons.star_rounded : (value >= i - 0.5 ? Icons.star_half_rounded : Icons.star_outline_rounded),
+          value >= 2 * i
+              ? Icons.star_rounded
+              : (value >= 2 * i - 1 ? Icons.star_half_rounded : Icons.star_outline_rounded),
           size: size,
-          color: value >= i - 0.5 ? VxColors.accent : VxColors.lineStrong,
+          color: value >= 2 * i - 1 ? VxColors.accent : VxColors.lineStrong,
         ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 class _RatingArrows extends DirectionalFocusOrFirstAction {
@@ -251,8 +254,8 @@ class _RatingArrows extends DirectionalFocusOrFirstAction {
 
   @override
   void invoke(DirectionalFocusIntent intent) => switch (intent.direction) {
-    TraversalDirection.left => onStep(-0.5),
-    TraversalDirection.right => onStep(0.5),
+    TraversalDirection.left => onStep(-1),
+    TraversalDirection.right => onStep(1),
     _ => move(intent),
   };
 }

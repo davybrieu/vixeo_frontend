@@ -14,7 +14,8 @@ import '../network/network.dart';
 import '../network/review_screen.dart' show TitleReviewsScreen;
 import '../network/title_comments_screen.dart' show TitleCommentsScreen;
 import '../profiles/avatars.dart';
-import '../social/profile_view.dart' show AccountTile, ProfileHeader;
+import '../social/profile_view.dart' show AccountTile, FollowsYouBadge, ProfileHeader;
+import '../tmdb/tmdb.dart' show formatReviewScore;
 import 'models.dart';
 import 'where_to_watch.dart';
 
@@ -271,7 +272,18 @@ class TitleInfoScreen extends ConsumerWidget {
                           radius: 22,
                         ),
                         title: Text(friend.profile.name),
-                        subtitle: Text(friend.rating == null ? 'Vu' : 'Note : ${friend.rating}/10'),
+                        subtitle: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                friend.rating == null ? 'Vu' : 'Note : ${formatReviewScore(friend.rating!)}/5',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (friend.profile.followsYou) ...[const SizedBox(width: 8), const FollowsYouBadge()],
+                          ],
+                        ),
                         onTap: () => context.push(AccountTile.location(friend.profile.username)),
                       ),
                   ],

@@ -112,7 +112,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       await ref.read(tmdbRatingsProvider).rate(widget.target, rating);
       if (!mounted) return;
       _leave((rating,));
-      showVxSnackOn(messenger, 'Note enregistrée : ${formatScore(rating.value)}/10', icon: Icons.star_rounded);
+      showVxSnackOn(messenger, 'Note enregistrée : ${formatReviewScore(rating.value)}/5', icon: Icons.star_rounded);
     } on ApiException catch (e) {
       showVxSnackOn(messenger, e.message, icon: Icons.error_outline_rounded);
     } finally {

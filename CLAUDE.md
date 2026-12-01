@@ -531,6 +531,11 @@ lib/
   notification »). Un appui ouvre la page du membre, mon avis (`ReviewScreen`) ou la série. **Ouvrir la page lit tout** (`POST /notifications/read`, après le
   premier chargement ; les points restent jusqu'à la visite suivante). Dates en français :
   `episodeWhen`, `timeAgo`, `dayLabel`. Test : `test/inbox_test.dart`.
+- **« Te suit »** (demande du développeur, 01/12/2026 ; API : `follows_you`) : un seul composant,
+  **`FollowsYouBadge`** (`social/profile_view.dart` : petite pastille grise), après le @pseudo d'un
+  membre qui suit le profil actif : en-tête d'un profil, comptes (`AccountTile` : abonnés,
+  abonnements, recherche, via `FollowsYouLine` ; lu « Max, @max, te suit ») et « Vu par » de la
+  fiche. Test : `test/profile_screen_test.dart`.
 - **Compte privé, réseaux sociaux, J'aime** (`features/social`, demande du développeur,
   21/11/2026, comme Twitter ; API : `vixeo_backend/docs/social.md`) : **« Biographie »** (160
   caractères au plus), **« Réseaux sociaux »** (un champ par réseau, `SocialNetwork` : Instagram, X,
@@ -540,8 +545,9 @@ lib/
   (`ProfileEditorScreen`, « ⋮ » → « Modifier mon profil » de la page « Profil » ; demande du
   développeur, 25/11/2026 : plus de pages à part dans « Paramètres »), envoyés avec le reste par
   `PUT /profiles/{id}` (`bio`, `social_links`, `is_private`). En-tête du profil (`ProfileHeader`) : cadenas
-  après le nom d'un compte privé, puis les réseaux sous la biographie (`SocialLinkChip` : icône et
-  « @pseudo », ouvre la page dans le navigateur ; sur TV, affichés seulement). Page d'un membre
+  après le nom d'un compte privé, puis les réseaux en bas de l'en-tête (`SocialLinkChip` : **l'icône
+  seule** dans un rond, sur une ligne qui défile au besoin, lue « Instagram : @pseudo » ; demande du
+  développeur, 01/12/2026 ; ouvre la page dans le navigateur ; sur TV, affichés seulement). Page d'un membre
   privé qu'on ne suit pas (`can_view` faux) : en-tête et compteurs seulement, carte « Ce compte est
   privé », abonnés / abonnements non cliquables, aucune liste demandée. Bouton (`_FollowButton`,
   `FollowStatus`) : « Suivre » → abonné tout de suite (compte public) ou **demande** (« Demande
@@ -801,7 +807,7 @@ lib/
   (« Ajouter à une liste » : il ouvre le choix des listes, voir « Listes »).
   Chaque action se confirme par une alerte (`showVxSnack`) : « Ajouté à « À voir » », « Retiré
   de « À voir » », « Marqué comme vu », « Marqué comme non vu » (`features/library/actions.dart`),
-  « Note enregistrée : 8/10 », « Note supprimée ». **Noter un film, une série ou un épisode le
+  « Note enregistrée : 4/5 », « Note supprimée ». **Noter un film, une série ou un épisode le
   marque vu** (l'API le fait pour un nouvel avis, demande du développeur, 23/11/2026 ;
   `TmdbRatings` relit la bibliothèque juste après : « Vu » s'affiche tout de suite).
 - **Avis** (`features/tmdb`, nom historique ; API : `vixeo_backend/docs/avis.md`) : tout profil
@@ -811,15 +817,15 @@ lib/
   réintroduire).
   **Films, séries et épisodes** (avis d'épisodes supprimés le 20/11/2026 puis **rétablis le
   21/11/2026**, demande du développeur) : étoile `RateEpisodeButton` en haut à droite de chaque
-  carte d'épisode (rond sombre, « Noter l’épisode 3 »), badge « Ma note : 8/10 » après
+  carte d'épisode (rond sombre, « Noter l’épisode 3 »), badge « Ma note : 4/5 » après
   « Épisode 3 » (`seasonRatingsProvider`, une requête par saison), filtre « Épisodes » de
   « Mes avis », adresse `/reviews/tv/1399?season=1&episode=2` (« Voir la série »). Bouton
   « Noter » sur la fiche (film, série). **Noter se fait sur une page, jamais dans une fenêtre**
   (demande du développeur, 23/11/2026) : **« Noter » / « Mon avis »** (`ReviewScreen`,
   `/reviews/movie/550`, `editRating(context, target:, subject:)`, `RatingSubject` passé en `extra` :
   titre, ligne, image, note connue ; sans lui, la page demande la note, `myRatingProvider`, et
-  le titre) : `RatingForm` (`tmdb/rating_form.dart` : 10 étoiles par demi-points ; télécommande :
-  ← →, chiffres, OK ; **commentaire facultatif**, « Contient des spoilers »), « Enregistrer » et,
+  le titre) : `RatingForm` (`tmdb/rating_form.dart` : **5 étoiles par demi-étoiles** ; télécommande :
+  ← →, chiffres 1 à 5, OK ; **commentaire facultatif**, « Contient des spoilers »), « Enregistrer » et,
   noté, « Supprimer » (confirmation) ; la page se ferme en rendant `(note,)`, `(null,)` ou rien.
   Fiche, épisodes, fin de lecture, premier lancement et « Mes avis » l'ouvrent. La page ne parle
   pas de TMDb et le bouton s'appelle « Supprimer » (demande du développeur). **« Mes avis »** (`/reviews`,
@@ -834,7 +840,11 @@ lib/
   (confirmation) ramènent à la liste, « Voir la fiche » ouvre le titre. Les avis arrivent 20 par
   20 en défilant (`myReviewsProvider` : type et tri par l'API ; recherche, années, note et tri par
   titre : toutes les pages, l'une après l'autre). Toute écriture passe par `TmdbRatings`, qui
-  rafraîchit la fiche et « Avis ». Les notes vont de 0,5 à 10.
+  rafraîchit la fiche et « Avis ». **Notes des avis sur 5** (demande du développeur, 01/12/2026) :
+  l'API les garde de 0,5 à 10, l'appli montre la moitié, par demi-étoiles (`formatReviewScore` : 8 →
+  « 4/5 », un ancien 7,5 → « 4/5 » ; une moyenne garde une décimale, `average: true` ; `StarRow` :
+  5 étoiles) et enregistre le double (une demi-étoile = 1 point) ; « Note » de « Mes avis » de 0 à 5
+  (`RangeStops.reviewRatings`). Les notes IMDb / TMDb des titres restent sur 10.
 - **Notes des titres : IMDb, sinon TMDb** (`features/ratings`, demande du développeur,
   21/11/2026 ; API : `vixeo_backend/docs/notes.md`). **Plus de « Source des notes »** (supprimé le
   21/11/2026 : réglage `rating_source`, `RatingSource`, `RatingsLoader`). **Les autres sites
@@ -957,11 +967,10 @@ lib/
   l'appli Android : `pathPrefix="/title/"` du manifeste). « Personnaliser » (icône palette) est
   l'ancien « ⋮ » ci-dessous. Tests : `test/tmdb_test.dart`.
 - **Affiches, arrière-plans et logos** (demande du développeur, 25/11/2026, d'après une autre appli
-  de films ; API : `vixeo_backend/docs/images-des-titres.md`) : le **« ⋮ » en haut à droite de la
-  fiche** (devenu « Personnaliser », 30/11/2026) (connecté avec un profil ; plus de bouton rond « Affiches, arrière-plans et logos »,
-  demande du développeur, 25/11/2026 : `_TitleMenuButton`, liste déroulante `showVxMenu`) propose
-  « Changer l’affiche », « Changer l’arrière-plan », « Changer le logo », qui ouvrent chacun leur
-  onglet de `ArtworkScreen` (`/title/:type/:id/images?kind=poster|backdrop|logo`,
+  de films ; API : `vixeo_backend/docs/images-des-titres.md`) : le bouton **« Personnaliser »** en haut à droite
+  de la fiche (`_CustomizeButton`, connecté avec un profil) ouvre **directement** `ArtworkScreen` sur
+  l'onglet « Affiches » (demande du développeur, 01/12/2026 : plus de liste déroulante) ; chaque
+  onglet a son adresse dans `ArtworkScreen` (`/title/:type/:id/images?kind=poster|backdrop|logo`,
   `ArtworkKind.slug`, `catalog/artwork_screen.dart`) : en-tête au nom de l'onglet, `VxTabs`
   Affiches / Arrière-plans / Logos, grille (`imageGridDelegate`) avec **« Par défaut »** (l'image de
   TMDb) en premier puis les images de TMDb (`titleImagesProvider`, `GET /catalog/{type}/{id}/images`) ;
@@ -1059,7 +1068,7 @@ lib/
   pour laisser voir l'image) et, sur la dernière ligne, la durée puis juste à sa droite la note
   (IMDb, sinon TMDb, avec le logo du site, qui ouvre « Notes » : voir « Notes des titres ») à
   gauche, la date de diffusion à droite ; ni durée, ni date, ni note en No spoil. En haut à
-  droite, l'étoile pour noter l'épisode et, après « Épisode 3 », « Ma note : 8/10 » (voir « Avis »). Hauteur de carte fixe (`_EpisodeCard.heightOf` : 16:9, plus haute
+  droite, l'étoile pour noter l'épisode et, après « Épisode 3 », « Ma note : 4/5 » (voir « Avis »). Hauteur de carte fixe (`_EpisodeCard.heightOf` : 16:9, plus haute
   seulement si le texte du système est très grand). Changer de saison revient au premier épisode. Test :
   `test/details_people_test.dart`. **Saisons : « Texte » ou « Affiches »** (demande du développeur,
   30/11/2026) : à droite de « Épisodes », un interrupteur à deux choix (`_SeasonViewToggle`) montre
@@ -1160,10 +1169,12 @@ lib/
   (`/profile/muted-accounts`), **« Se déconnecter »** (rouge).
   **En-tête aligné à gauche** : l'avatar à gauche, à moitié sur la couverture (anneau de la
   couleur de la page) et, à sa droite sous la couverture, les boutons d'un membre (« Envoyer un
-  message » rond, puis « Suivre » / « Ne plus suivre », focus à l'arrivée) ; dessous le nom, @pseudo, « 82 % de goûts en commun », **« 3 Abonnements »,
-  « 12 Abonnés »** (nombre en gras ; chacun ouvre sa liste ; lus « 12 abonnés »),
-  biographie (**160 caractères au plus**, demande du développeur, 21/11/2026 : `bioMaxLength`, même
-  limite dans l'API ; rien quand il n'y en a pas) et réseaux. **Pas de bouton sur ma page**
+  message » rond, puis « Suivre » / « Ne plus suivre », focus à l'arrivée) ; dessous le nom, @pseudo et, **sur
+  la même ligne, « Te suit »** (`FollowsYouBadge`, petite pastille), **la biographie juste dessous**
+  (**160 caractères au plus**, demande du développeur, 21/11/2026 : `bioMaxLength`, même limite dans
+  l'API ; rien quand il n'y en a pas ; avant les abonnés, demande du développeur, 01/12/2026), « 82 %
+  de goûts en commun », **« 3 Abonnements », « 12 Abonnés »** (nombre en gras ; chacun ouvre sa
+  liste ; lus « 12 abonnés ») et les réseaux (icônes seules, une ligne). **Pas de bouton sur ma page**
   (biographie, réseaux et compte privé dans « Modifier mon profil » ; l'onglet affiché prend le
   focus à l'arrivée, `ProfileView(focusTabs:)`). Puis **les chiffres** (`ProfileStats`, une carte
   chacun, libellé en capitales au-dessus de la valeur) : **« Temps de visionnage »**

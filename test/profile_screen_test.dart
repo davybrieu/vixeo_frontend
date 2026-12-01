@@ -937,11 +937,13 @@ void main() {
     expect(social.calls, ['unfollow max']);
   });
 
-  testWidgets('the social networks of a profile, under its bio', (tester) async {
+  testWidgets('the social networks of a profile: icons only, on one line', (tester) async {
     const linked = SocialProfile(
       id: 7,
       username: 'max',
       name: 'Max',
+      bio: 'Cinéphile.',
+      followsYou: true,
       socialLinks: [
         SocialLink(network: SocialNetwork.instagram, handle: 'max.films', url: 'https://www.instagram.com/max.films'),
         SocialLink(network: SocialNetwork.website, handle: 'https://www.max.fr/', url: 'https://www.max.fr/'),
@@ -949,10 +951,45 @@ void main() {
     );
     await _pumpMember(tester, member: linked);
 
-    expect(find.text('@max.films'), findsOneWidget);
-    expect(find.text('max.fr'), findsOneWidget);
-    expect(_pressable('Instagram : @max.films'), findsOneWidget);
-    expect(_pressable('Site web : max.fr'), findsOneWidget);
+    // Icons only (developer's request, 01/12/2026): the handles are for screen readers.
+    expect(find.text('@max.films'), findsNothing);
+    expect(find.text('max.fr'), findsNothing);
+    final instagram = _pressable('Instagram : @max.films');
+    final website = _pressable('Site web : max.fr');
+    expect(instagram, findsOneWidget);
+    expect(website, findsOneWidget);
+    expect(tester.getCenter(instagram).dy, tester.getCenter(website).dy);
+
+    // « @max » then « Te suit » on its line, then the bio, then the counts.
+    final handle = tester.getCenter(find.text('@max'));
+    final badge = tester.getCenter(find.text('Te suit'));
+    expect(badge.dy, closeTo(handle.dy, 2));
+    expect(badge.dx, greaterThan(handle.dx));
+    expect(tester.getTopLeft(find.text('Cinéphile.')).dy, greaterThan(handle.dy));
+    expect(
+      tester.getTopLeft(find.text('Cinéphile.')).dy,
+      lessThan(tester.getTopLeft(find.textContaining('Abonné').first).dy),
+    );
+  });
+
+  testWidgets('« Te suit » in the lists of accounts', (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                AccountTile(profile: SocialProfile(id: 7, username: 'max', name: 'Max', followsYou: true)),
+                AccountTile(profile: SocialProfile(id: 8, username: 'lea', name: 'Léa')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Te suit'), findsOneWidget);
+    expect(_pressable('Max, @max, te suit'), findsOneWidget);
+    expect(_pressable('Léa, @lea'), findsOneWidget);
   });
 
   testWidgets('« J’aime » on a member\'s review', (tester) async {

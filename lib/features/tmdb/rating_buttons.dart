@@ -20,7 +20,7 @@ class RateTitleButton extends ConsumerWidget {
     final rating = ref.watch(titleRatingProvider(target)).value;
     return VxIconAction(
       icon: rating == null ? Icons.star_outline_rounded : Icons.star_rounded,
-      label: rating == null ? 'Noter' : 'Ma note : ${formatScore(rating.value)} sur 10, modifier',
+      label: rating == null ? 'Noter' : 'Ma note : ${formatReviewScore(rating.value)} sur 5, modifier',
       active: rating != null,
       onPressed: () => editRating(
         context,
@@ -64,7 +64,7 @@ class RateEpisodeButton extends StatelessWidget {
     icon: value == null ? Icons.star_outline_rounded : Icons.star_rounded,
     label: value == null
         ? 'Noter l’épisode ${episode.number}'
-        : 'Ma note de l’épisode ${episode.number} : ${formatScore(value!.value)} sur 10, modifier',
+        : 'Ma note de l’épisode ${episode.number} : ${formatReviewScore(value!.value)} sur 5, modifier',
     active: value != null,
     onPressed: () => editRating(
       context,

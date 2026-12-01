@@ -297,7 +297,7 @@ class ReviewPost extends ConsumerWidget {
           VxFocusable(
             borderRadius: layout.size(VxRadius.card, tv: VxRadius.cardTv),
             semanticLabel:
-                '${review.author.name} : ${item.label}, ${formatScore(item.value)} sur 10${comment.isEmpty ? '' : '. Ouvrir l’avis'}',
+                '${review.author.name} : ${item.label}, ${formatReviewScore(item.value)} sur 5${comment.isEmpty ? '' : '. Ouvrir l’avis'}',
             onPressed: () => context.push(reviewLocation(review.id)),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -325,7 +325,7 @@ class ReviewPost extends ConsumerWidget {
                           StarRow(value: item.value, size: layout.size(16, tv: 26)),
                           SizedBox(width: layout.space(VxSpace.xs)),
                           Text(
-                            '${formatScore(item.value)}/10',
+                            '${formatReviewScore(item.value)}/5',
                             style: VxText.body(layout.captionSize, weight: FontWeight.w700, color: VxColors.accent),
                           ),
                         ],

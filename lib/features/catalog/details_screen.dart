@@ -174,9 +174,9 @@ class _ShareButton extends ConsumerWidget {
   }
 }
 
-/// « Personnaliser » at the top right of a title page (the former « ⋮ »): a drop-down to change the
-/// images this profile sees for the title, each opening its tab of « Affiches, arrière-plans,
-/// logos ». Nothing for a guest.
+/// « Personnaliser » at the top right of a title page (the former « ⋮ »): opens « Affiches,
+/// arrière-plans, logos » directly on its « Affiches » tab, no drop-down (developer's request,
+/// 01/12/2026). Nothing for a guest.
 class _CustomizeButton extends ConsumerWidget {
   const _CustomizeButton({required this.title});
 
@@ -185,23 +185,10 @@ class _CustomizeButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(sessionProvider.select((s) => s.profile == null))) return const SizedBox.shrink();
-    return Builder(
-      builder: (anchor) => VxHeaderAction(
-        icon: Icons.palette_outlined,
-        label: 'Personnaliser',
-        onPressed: () => showVxMenu(
-          anchor,
-          label: 'Personnaliser la fiche',
-          items: [
-            for (final (kind, icon, label) in [
-              (ArtworkKind.poster, Icons.image_outlined, 'Changer l’affiche'),
-              (ArtworkKind.backdrop, Icons.wallpaper_rounded, 'Changer l’arrière-plan'),
-              (ArtworkKind.logo, Icons.title_rounded, 'Changer le logo'),
-            ])
-              vxMenuItem(icon, label, () => anchor.push(ArtworkScreen.location(title.type, title.id, kind: kind))),
-          ],
-        ),
-      ),
+    return VxHeaderAction(
+      icon: Icons.palette_outlined,
+      label: 'Personnaliser',
+      onPressed: () => context.push(ArtworkScreen.location(title.type, title.id, kind: ArtworkKind.poster)),
     );
   }
 }
@@ -622,7 +609,7 @@ class _SeasonPoster extends StatelessWidget {
   }
 }
 
-/// An episode in the row: a large 16:9 image with the "Épisode 3" badge (then « Ma note : 8/10 »)
+/// An episode in the row: a large 16:9 image with the "Épisode 3" badge (then « Ma note : 4/5 »)
 /// at the top left, the star that rates it at the top right ([rateButton]) and, at the bottom of
 /// the image over a dark gradient, the name, the overview (2 lines at most) and, on the last line,
 /// the runtime and just to its right the episode's rating with its site's logo (IMDb's, else
@@ -646,7 +633,7 @@ class _EpisodeCard extends StatelessWidget {
   final bool noSpoiler;
   final VoidCallback onPressed;
 
-  /// The profile's review (« Ma note : 8/10 » next to the badge), null when not rated.
+  /// The profile's review (« Ma note : 4/5 » next to the badge), null when not rated.
   final MyRating? myRating;
   final Widget? rateButton;
 
@@ -729,7 +716,7 @@ class _EpisodeCard extends StatelessWidget {
                     noSpoiler
                         ? ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10), child: image)
                         : image,
-                    // Top left: "Épisode 3", then « Ma note : 8/10 » (the star is on the right).
+                    // Top left: "Épisode 3", then « Ma note : 4/5 » (the star is on the right).
                     Positioned(
                       left: inset,
                       top: inset,
@@ -740,7 +727,7 @@ class _EpisodeCard extends StatelessWidget {
                         children: [
                           _ImageBadge('Épisode ${e.number}', scale: s),
                           if (myRating != null)
-                            _ImageBadge('Ma note : ${formatScore(myRating!.value)}/10', scale: s, accent: true),
+                            _ImageBadge('Ma note : ${formatReviewScore(myRating!.value)}/5', scale: s, accent: true),
                         ],
                       ),
                     ),
@@ -856,7 +843,7 @@ class _EpisodeCard extends StatelessWidget {
   }
 }
 
-/// Label on an episode image ("Épisode 3", « Ma note : 8/10 »): dark, readable on any image.
+/// Label on an episode image ("Épisode 3", « Ma note : 4/5 »): dark, readable on any image.
 class _ImageBadge extends StatelessWidget {
   const _ImageBadge(this.label, {required this.scale, this.accent = false});
 

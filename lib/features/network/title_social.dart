@@ -11,7 +11,7 @@ import '../../core/widgets/focusable.dart';
 import '../catalog/models.dart';
 import '../profiles/avatars.dart';
 import '../social/profile_view.dart' show AccountTile, ProfileHeader;
-import '../tmdb/tmdb.dart' show formatScore;
+import '../tmdb/tmdb.dart' show formatReviewScore;
 import 'network.dart';
 import 'review_screen.dart' show TitleReviewsScreen;
 import 'widgets.dart';
@@ -116,7 +116,7 @@ class _Friends extends StatelessWidget {
               ),
               if (social.friendsAverage case final average?)
                 TextSpan(
-                  text: ' · moyenne ${formatScore(average)}/10',
+                  text: ' · moyenne ${formatReviewScore(average, average: true)}/5',
                   style: VxText.body(layout.bodySize, color: VxColors.accent, weight: FontWeight.w700),
                 ),
             ],
@@ -139,7 +139,7 @@ class _Friends extends StatelessWidget {
                 final rating = friend.rating;
                 return VxFocusable(
                   borderRadius: layout.size(VxRadius.button, tv: VxRadius.buttonTv),
-                  semanticLabel: rating == null ? '$name l’a vu' : '$name : ${formatScore(rating)} sur 10',
+                  semanticLabel: rating == null ? '$name l’a vu' : '$name : ${formatReviewScore(rating)} sur 5',
                   onPressed: () => context.push(
                     friend.reviewId != null
                         ? reviewLocation(friend.reviewId!)
@@ -164,7 +164,7 @@ class _Friends extends StatelessWidget {
                           style: VxText.body(layout.captionSize, weight: FontWeight.w600),
                         ),
                         Text(
-                          rating == null ? 'Vu' : '★ ${formatScore(rating)}',
+                          rating == null ? 'Vu' : '★ ${formatReviewScore(rating)}',
                           style: VxText.body(
                             layout.captionSize,
                             color: rating == null ? VxColors.textSecondary : VxColors.accent,

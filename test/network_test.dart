@@ -369,7 +369,7 @@ void main() {
       });
       expect(review.path, '/reviews/31');
       expect(review.title, 'Les Hautes Terres · S1 · É2');
-      expect(review.subtitle, 'Avis de @max · ★ 8,5/10');
+      expect(review.subtitle, 'Avis de @max · ★ 4,5/5');
 
       final list = SharedCard.fromJson(const {'type': 'list', 'list_id': 3, 'title': 'Top', 'items_count': 10});
       expect(list.path, '/lists/3');
@@ -426,7 +426,7 @@ void main() {
     // A review: its author, its title, its stars, its comment.
     expect(find.text('Max'), findsWidgets);
     expect(find.text('Dune : Deuxième Partie'), findsOneWidget);
-    expect(find.text('9/10'), findsOneWidget);
+    expect(find.text('4,5/5'), findsOneWidget);
     expect(find.text('Une claque visuelle.'), findsOneWidget);
     // A list (a « Top 10 » is a list like the others).
     expect(find.text('TOP 10'), findsNothing);

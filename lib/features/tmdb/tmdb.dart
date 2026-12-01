@@ -230,6 +230,12 @@ String foldForSearch(String text) {
 String formatScore(double value) =>
     value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toStringAsFixed(1).replaceAll('.', ',');
 
+/// A review's rating on 5 (developer's request, 01/12/2026): the API keeps 0.5 to 10, the app
+/// shows half of it, by half stars: 8 → « 4 », 7 → « 3,5 », an older 7.5 → « 4 ». [value]: on 10.
+/// [average]: an average, kept to one decimal (7.3 → « 3,7 »).
+String formatReviewScore(double value, {bool average = false}) =>
+    average ? formatScore((value * 5).round() / 10) : formatScore(value.round() / 2);
+
 /// `/profiles/{id}/tmdb/ratings…` of the Vixeo API (historical name: the reviews are Vixeo's).
 class TmdbRepository {
   TmdbRepository(this._api);

@@ -11,7 +11,7 @@ import '../../core/widgets/page_header.dart';
 import '../auth/session.dart';
 import '../catalog/models.dart' show Paged;
 import '../catalog/paging.dart';
-import '../tmdb/tmdb.dart' show formatScore;
+import '../tmdb/tmdb.dart' show formatReviewScore;
 import 'actions.dart' show newListLocation;
 import 'network.dart';
 import 'profile_sections.dart';
@@ -175,7 +175,7 @@ class _YearStatsBody extends StatelessWidget {
       ('${stats.episodesCount}', stats.episodesCount > 1 ? 'épisodes' : 'épisode'),
       ('${stats.showsCount}', stats.showsCount > 1 ? 'séries' : 'série'),
       ('${stats.hours}', stats.hours > 1 ? 'heures' : 'heure'),
-      if (stats.averageRating != null) (formatScore(stats.averageRating!), 'note moyenne'),
+      if (stats.averageRating != null) (formatReviewScore(stats.averageRating!, average: true), 'note moyenne sur 5'),
       if (stats.rewatchesCount > 0) ('${stats.rewatchesCount}', stats.rewatchesCount > 1 ? 'revus' : 'revu'),
     ];
     final busiest = stats.months.isEmpty ? 0 : stats.months.reduce((a, b) => a > b ? a : b);

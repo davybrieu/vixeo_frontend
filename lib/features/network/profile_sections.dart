@@ -16,7 +16,7 @@ import '../notifications/inbox.dart' show dayLabel, hourMinute;
 import '../social/profile_view.dart';
 import '../social/social_repository.dart';
 import '../tmdb/rating_form.dart' show StarRow;
-import '../tmdb/tmdb.dart' show formatScore;
+import '../tmdb/tmdb.dart' show formatReviewScore;
 import 'actions.dart' show newListLocation;
 import 'network.dart';
 import 'widgets.dart';
@@ -279,7 +279,7 @@ class ProfileActivitySection extends ConsumerWidget {
   }
 }
 
-/// An action of the « Activité » tab: what was done (« Vu », « Aimé », « Noté 8/10 », « Liste
+/// An action of the « Activité » tab: what was done (« Vu », « Aimé », « Noté 4/5 », « Liste
 /// créée »), on what, at what time. A press opens the title, the review or the list.
 class ActivityRow extends StatelessWidget {
   const ActivityRow({super.key, required this.item});
@@ -294,7 +294,7 @@ class ActivityRow extends StatelessWidget {
     final (IconData icon, String action, String subject, String location, Widget image) = switch (item) {
       FeedReview(:final review) => (
         Icons.star_rounded,
-        'Noté ${formatScore(review.item.value)}/10',
+        'Noté ${formatReviewScore(review.item.value)}/5',
         review.item.episodeNumber == null
             ? review.item.title
             : '${review.item.title} · S${review.item.seasonNumber} É${review.item.episodeNumber}',

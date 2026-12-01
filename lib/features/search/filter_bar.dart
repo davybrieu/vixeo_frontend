@@ -203,15 +203,15 @@ Future<(int?, int?)?> pickYearRange(BuildContext context, {required int? from, r
   return picked == null ? null : stops.valuesAt(picked);
 }
 
-/// A rating range with a two-thumb slider (0 to 10 by half points): « Note » of the search and of
-/// « Mes avis ». Null when closed without applying.
+/// A rating range with a two-thumb slider ([stops]: 0 to 10 by half points for the search, 0 to 5
+/// for « Mes avis »). Null when closed without applying.
 Future<(double?, double?)?> pickRatingRange(
   BuildContext context, {
   required String title,
   required double? min,
   required double? max,
+  RangeStops<double> stops = RangeStops.ratings,
 }) async {
-  const stops = RangeStops.ratings;
   final picked = await showVxRange(
     context,
     title: title,

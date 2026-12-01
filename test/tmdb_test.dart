@@ -189,11 +189,12 @@ Future<void> pumpPage(
   await tester.pumpAndSettle();
 }
 
-/// Taps the right half of star [n] (1 to 10): rating n.
+/// Taps the stars for rating [n] on 10 (the API's scale; reviews are shown on 5): star n / 2, its
+/// right half (n even) or its left half (n odd).
 Future<void> tapStar(WidgetTester tester, int n) async {
   final stars = find.descendant(of: find.byType(RatingStars).last, matching: find.byType(Icon));
-  final star = tester.getRect(stars.at(n - 1));
-  await tester.tapAt(Offset(star.left + star.width * 0.8, star.center.dy));
+  final star = tester.getRect(stars.at((n + 1) ~/ 2 - 1));
+  await tester.tapAt(Offset(star.left + star.width * (n.isEven ? 0.8 : 0.3), star.center.dy));
   await tester.pump();
 }
 
@@ -226,6 +227,11 @@ void main() {
     expect(MyRating.fromJson({'value': 7.5, 'comment': '  '}).comment, isNull);
     expect(formatScore(8), '8');
     expect(formatScore(7.5), '7,5');
+    // Reviews on 5 (developer's request, 01/12/2026), kept on 10 by the API.
+    expect(formatReviewScore(8), '4');
+    expect(formatReviewScore(7), '3,5');
+    expect(formatReviewScore(7.5), '4');
+    expect(formatReviewScore(7.2, average: true), '3,6');
   });
 
   group('rating page (a page, not a dialog)', () {
@@ -264,7 +270,7 @@ void main() {
       return results;
     }
 
-    testWidgets('stars by half points; saving goes back with the rating', (tester) async {
+    testWidgets('5 stars by half stars; saving goes back with the rating', (tester) async {
       final tmdb = FakeTmdb();
       final results = await open(tester, tmdb: tmdb);
       // A page of its own: its title, the movie, no dialog.
@@ -273,10 +279,13 @@ void main() {
       expect(find.text('Dune'), findsOneWidget);
       expect(find.text('Film · 2021'), findsOneWidget);
       expect(find.text('Voir la fiche'), findsNothing);
-      expect(find.text('– / 10'), findsOneWidget);
+      expect(find.text('– / 5'), findsOneWidget);
+      expect(find.descendant(of: find.byType(RatingStars), matching: find.byType(Icon)), findsNWidgets(5));
 
+      await tapStar(tester, 7);
+      expect(find.text('3,5 / 5'), findsOneWidget, reason: 'a half star');
       await tapStar(tester, 8);
-      expect(find.text('8 / 10'), findsOneWidget, reason: 'tapping a star does not leave the page');
+      expect(find.text('4 / 5'), findsOneWidget, reason: 'tapping a star does not leave the page');
 
       await tester.tap(find.text('Enregistrer'));
       await tester.pumpAndSettle();
@@ -284,7 +293,7 @@ void main() {
       expect(results, [(const MyRating(8),)]);
       // Back where it came from.
       expect(find.text('Ouvrir'), findsOneWidget);
-      expect(find.text('Note enregistrée : 8/10'), findsOneWidget);
+      expect(find.text('Note enregistrée : 4/5'), findsOneWidget);
     });
 
     testWidgets('an optional comment, kept by Vixeo', (tester) async {
@@ -300,24 +309,25 @@ void main() {
       expect(results, [(const MyRating(7, comment: 'Une claque.'),)]);
     });
 
-    testWidgets('TV remote: ← → by half points, digits, OK saves', (tester) async {
+    testWidgets('TV remote: ← → by half stars, digits 1-5, OK saves', (tester) async {
       final results = await open(tester, current: const MyRating(6));
-      expect(find.text('6 / 10'), findsOneWidget);
+      expect(find.text('3 / 5'), findsOneWidget);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump();
-      expect(find.text('6,5 / 10'), findsOneWidget);
+      expect(find.text('3,5 / 5'), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
       await tester.pump();
-      expect(find.text('5,5 / 10'), findsOneWidget);
-      await tester.sendKeyEvent(LogicalKeyboardKey.digit9);
+      expect(find.text('2,5 / 5'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
       await tester.pump();
-      expect(find.text('9 / 10'), findsOneWidget);
+      expect(find.text('4 / 5'), findsOneWidget);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      expect(results, [(const MyRating(9),)]);
+      // Kept on 10 by the API.
+      expect(results, [(const MyRating(8),)]);
     });
 
     testWidgets('the stars fit a small phone', (tester) async {
@@ -331,7 +341,8 @@ void main() {
     testWidgets('an existing rating can be removed, after a confirmation', (tester) async {
       final tmdb = FakeTmdb();
       final results = await open(tester, current: const MyRating(7.5), tmdb: tmdb);
-      expect(find.text('7,5 / 10'), findsOneWidget);
+      // An older review with half a point on 10.
+      expect(find.text('4 / 5'), findsOneWidget);
 
       await tester.tap(find.text('Supprimer'));
       await tester.pumpAndSettle();
@@ -416,10 +427,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tmdb.calls, ['rate movie/3 8.0']);
-      expect(find.text('Note enregistrée : 8/10'), findsOneWidget);
-      expect(find.bySemanticsLabel('Ma note : 8 sur 10, modifier'), findsOneWidget);
+      expect(find.text('Note enregistrée : 4/5'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ma note : 4 sur 5, modifier'), findsOneWidget);
 
-      await tester.tap(find.bySemanticsLabel('Ma note : 8 sur 10, modifier'));
+      await tester.tap(find.bySemanticsLabel('Ma note : 4 sur 5, modifier'));
       await tester.pumpAndSettle();
       expect(find.text('Mon avis'), findsOneWidget);
       await tester.tap(find.text('Supprimer'));
@@ -456,8 +467,8 @@ void main() {
       final rateFirst = find.bySemanticsLabel('Noter l’épisode 1');
       await tester.scrollUntilVisible(rateFirst, 300, scrollable: find.byType(Scrollable).first);
 
-      expect(find.text('Ma note : 8/10'), findsOneWidget);
-      expect(find.bySemanticsLabel('Ma note de l’épisode 2 : 8 sur 10, modifier'), findsOneWidget);
+      expect(find.text('Ma note : 4/5'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ma note de l’épisode 2 : 4 sur 5, modifier'), findsOneWidget);
 
       await tester.tap(rateFirst);
       await tester.pumpAndSettle();
@@ -467,7 +478,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tmdb.calls, ['rate tv/9/season/1/episode/1 6.0']);
-      expect(find.text('Ma note : 6/10'), findsOneWidget);
+      expect(find.text('Ma note : 3/5'), findsOneWidget);
     });
 
     const full = TitleDetails(
@@ -572,7 +583,7 @@ void main() {
       expect(sharer.texts, ['Le Phare sur Vixeo\nhttps://vixeo.app/title/movie/3']);
     });
 
-    testWidgets('« Personnaliser » changes the poster, backdrop or logo; no images button any more', (tester) async {
+    testWidgets('« Personnaliser » opens the images page directly, no drop-down', (tester) async {
       await pumpPage(tester, const DetailsScreen(type: MediaType.movie, id: 3), tmdb: FakeTmdb(), overrides: details(full));
 
       expect(find.bySemanticsLabel('Affiches, arrière-plans et logos'), findsNothing);
@@ -581,14 +592,9 @@ void main() {
       expect(tester.getCenter(menu).dx, greaterThan(tester.getCenter(find.bySemanticsLabel('Retour')).dx));
       await tester.tap(menu);
       await tester.pumpAndSettle();
-      double top(String text) => tester.getTopLeft(find.text(text)).dy;
-      expect(top('Changer l’affiche'), lessThan(top('Changer l’arrière-plan')));
-      expect(top('Changer l’arrière-plan'), lessThan(top('Changer le logo')));
-
-      // Each opens its tab.
-      await tester.tap(find.text('Changer l’arrière-plan'));
-      await tester.pumpAndSettle();
-      expect(find.text('Images 3 backdrop'), findsOneWidget);
+      // Its « Affiches » tab (developer's request, 01/12/2026).
+      expect(find.text('Changer l’affiche'), findsNothing);
+      expect(find.text('Images 3 poster'), findsOneWidget);
     });
 
     testWidgets('« Retour » and « Personnaliser » stay at the top while the page scrolls', (tester) async {
@@ -635,7 +641,7 @@ void main() {
       type: RatedType.episode,
       id: 1399,
       title: 'Les Hautes Terres',
-      value: 9.5,
+      value: 9,
       seasonNumber: 1,
       episodeNumber: 2,
       episodeName: 'La route',
@@ -657,11 +663,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Dune'), findsNothing);
       expect(find.text('Saison 1, épisode 2 · La route'), findsOneWidget);
-      // The rating as stars (9 and a half), no button to change or remove it on the list.
-      expect(find.text('9,5/10'), findsOneWidget);
+      // The rating as 5 stars (4 and a half: 9 on 10), no button to change or remove it on the list.
+      expect(find.text('4,5/5'), findsOneWidget);
       final stars = find.descendant(of: find.byType(StarRow), matching: find.byType(Icon));
       expect(tester.widgetList<Icon>(stars).map((i) => i.icon), [
-        for (var i = 0; i < 9; i++) Icons.star_rounded,
+        for (var i = 0; i < 4; i++) Icons.star_rounded,
         Icons.star_half_rounded,
       ]);
       expect(find.byType(VxIconAction), findsNothing);
@@ -713,7 +719,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Mon avis'), findsOneWidget);
       expect(find.text('Film · 2021'), findsOneWidget);
-      expect(find.text('8 / 10'), findsOneWidget);
+      expect(find.text('4 / 5'), findsOneWidget);
       expect(find.text('Une claque visuelle.'), findsOneWidget);
       await tapStar(tester, 6);
       await tester.enterText(find.byType(TextField), 'Moins bien revu.');
@@ -722,8 +728,8 @@ void main() {
       expect(tmdb.calls, ['rate movie/438631 6.0 « Moins bien revu. »']);
       // Back on the list: changed, and on top (rated again).
       expect(find.text('Mon avis'), findsNothing);
-      expect(find.text('Note enregistrée : 6/10'), findsOneWidget);
-      expect(find.text('6/10'), findsOneWidget);
+      expect(find.text('Note enregistrée : 3/5'), findsOneWidget);
+      expect(find.text('3/5'), findsOneWidget);
       expect(find.text('« Moins bien revu. »'), findsOneWidget);
       expect(tester.getTopLeft(find.text('Dune')).dy, lessThan(tester.getTopLeft(find.text('Les Hautes Terres')).dy));
 

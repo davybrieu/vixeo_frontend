@@ -334,24 +334,34 @@ class ProfileHeader extends StatelessWidget {
             ],
           ],
         ),
-        if (followsYou) ...[
-          SizedBox(height: layout.space(VxSpace.xs)),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: layout.space(VxSpace.s), vertical: layout.space(VxSpace.xxs)),
-            decoration: BoxDecoration(
-              color: VxColors.surfaceHigh,
-              borderRadius: BorderRadius.circular(layout.size(VxRadius.button, tv: VxRadius.buttonTv)),
-            ),
-            child: Text('Te suit', style: VxText.body(layout.captionSize, color: VxColors.textSecondary, weight: FontWeight.w600)),
+        // « @lea » and, on its line, « Te suit » (developer's request, 01/12/2026).
+        if (handle.isNotEmpty || followsYou) ...[
+          SizedBox(height: layout.space(VxSpace.xxs)),
+          Row(
+            children: [
+              if (handle.isNotEmpty)
+                Flexible(
+                  child: Text(
+                    '@$handle',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: VxText.body(layout.bodySize, color: VxColors.textSecondary),
+                  ),
+                ),
+              if (followsYou) ...[
+                if (handle.isNotEmpty) SizedBox(width: layout.space(VxSpace.xs)),
+                const FollowsYouBadge(),
+              ],
+            ],
           ),
         ],
-        if (handle.isNotEmpty) ...[
-          SizedBox(height: layout.space(VxSpace.xxs)),
-          Text(
-            '@$handle',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: VxText.body(layout.bodySize, color: VxColors.textSecondary),
+        // The bio right under the username, before the counts (developer's request, 01/12/2026).
+        if (text.isNotEmpty) ...[
+          SizedBox(height: layout.space(VxSpace.xs)),
+          ConstrainedBox(
+            // A short line, easy to read.
+            constraints: BoxConstraints(maxWidth: layout.size(560, tv: 1000)),
+            child: Text(text, style: VxText.body(layout.bodySize, color: VxColors.textSoft)),
           ),
         ],
         if (compatibility case final score?) ...[
@@ -377,20 +387,22 @@ class ProfileHeader extends StatelessWidget {
             ],
           ),
         ],
-        if (text.isNotEmpty) ...[
-          SizedBox(height: layout.space(VxSpace.xs)),
-          ConstrainedBox(
-            // A short line, easy to read.
-            constraints: BoxConstraints(maxWidth: layout.size(560, tv: 1000)),
-            child: Text(text, style: VxText.body(layout.bodySize, color: VxColors.textSoft)),
-          ),
-        ],
+        // The networks as icons only, on one line (developer's request, 01/12/2026).
         if (links.isNotEmpty) ...[
           SizedBox(height: layout.space(VxSpace.s)),
-          Wrap(
-            spacing: layout.space(VxSpace.xs),
-            runSpacing: layout.space(VxSpace.xs),
-            children: [for (final link in links) SocialLinkChip(link: link)],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: FocusTraversalGroup(
+              policy: vxTraversalPolicy,
+              child: Row(
+                children: [
+                  for (final (i, link) in links.indexed) ...[
+                    if (i > 0) SizedBox(width: layout.space(VxSpace.xs)),
+                    SocialLinkChip(link: link),
+                  ],
+                ],
+              ),
+            ),
           ),
         ],
       ],
@@ -398,8 +410,9 @@ class ProfileHeader extends StatelessWidget {
   }
 }
 
-/// An account of the profile on a social network: its icon and `@lea` (or the website). A press
-/// opens the page in the browser; on a TV (often without a browser), it is only shown.
+/// An account of the profile on a social network: its icon only, in a circle (`@lea` for screen
+/// readers and as a tooltip). A press opens the page in the browser; on a TV (often without a
+/// browser), it is only shown.
 class SocialLinkChip extends StatelessWidget {
   const SocialLinkChip({super.key, required this.link});
 
@@ -415,34 +428,19 @@ class SocialLinkChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    final size = layout.captionSize;
-    final radius = layout.size(VxRadius.button, tv: VxRadius.buttonTv);
+    final box = layout.size(36, tv: 56);
     return VxFocusable(
-      borderRadius: radius,
+      borderRadius: box / 2,
       semanticLabel: '${link.network.label} : ${link.display}',
       onPressed: DeviceInfo.isTv ? null : () => _open(context),
-      child: Container(
-        constraints: BoxConstraints(minHeight: layout.size(36, tv: 56)),
-        padding: EdgeInsets.symmetric(horizontal: layout.space(VxSpace.s)),
-        decoration: BoxDecoration(
-          color: VxColors.text.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(radius),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            FaIcon(link.network.icon, size: size * 1.3, color: VxColors.textSoft),
-            SizedBox(width: layout.space(VxSpace.xxs) * 1.5),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: layout.size(220, tv: 400)),
-              child: Text(
-                link.display,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: VxText.body(size, color: VxColors.textSoft, weight: FontWeight.w600),
-              ),
-            ),
-          ],
+      child: Tooltip(
+        message: link.display,
+        child: Container(
+          width: box,
+          height: box,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: VxColors.text.withValues(alpha: 0.08), shape: BoxShape.circle),
+          child: FaIcon(link.network.icon, size: box * 0.46, color: VxColors.textSoft),
         ),
       ),
     );
@@ -819,7 +817,7 @@ class AccountTile extends StatelessWidget {
     final name = profile.name.trim().isEmpty ? '@${profile.username}' : profile.name;
     return VxFocusable(
       borderRadius: layout.size(VxRadius.button, tv: VxRadius.buttonTv),
-      semanticLabel: '$name, @${profile.username}',
+      semanticLabel: '$name, @${profile.username}${profile.followsYou ? ', te suit' : ''}',
       autofocus: autofocus,
       onPressed: () => context.push(location(profile.username)),
       child: Padding(
@@ -855,10 +853,9 @@ class AccountTile extends StatelessWidget {
                       ],
                     ],
                   ),
-                  Text(
-                    '@${profile.username}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  FollowsYouLine(
+                    username: profile.username,
+                    followsYou: profile.followsYou,
                     style: VxText.body(layout.captionSize, color: VxColors.textSecondary),
                   ),
                 ],
@@ -869,6 +866,50 @@ class AccountTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// « Te suit » (developer's request, 01/12/2026): a small pill after the username of a member who
+/// follows the active profile, the same everywhere (profile page, followers and following, search,
+/// « Vu par »…).
+class FollowsYouBadge extends StatelessWidget {
+  const FollowsYouBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: layout.size(6, tv: 10), vertical: layout.size(1.5, tv: 3)),
+      decoration: BoxDecoration(
+        color: VxColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(layout.size(6, tv: 10)),
+      ),
+      child: Text(
+        'Te suit',
+        maxLines: 1,
+        style: VxText.body(layout.size(11, tv: 18), color: VxColors.textSecondary, weight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+/// « @lea » then, on the same line, « Te suit » when the member follows the active profile.
+class FollowsYouLine extends StatelessWidget {
+  const FollowsYouLine({super.key, required this.username, required this.followsYou, required this.style});
+
+  final String username;
+  final bool followsYou;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    return Row(
+      children: [
+        Flexible(child: Text('@$username', maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
+        if (followsYou) ...[SizedBox(width: layout.space(VxSpace.xs)), const FollowsYouBadge()],
+      ],
     );
   }
 }

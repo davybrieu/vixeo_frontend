@@ -13,7 +13,7 @@ import '../catalog/models.dart' show Paged;
 import '../catalog/paging.dart';
 import '../catalog/widgets.dart' show titlePath;
 import '../search/filter_bar.dart';
-import '../search/search_filters.dart' show ratingRangeLabel, yearRangeLabel;
+import '../search/search_filters.dart' show RangeStops, ratingRangeLabel, yearRangeLabel;
 import '../social/review_likes.dart';
 import '../social/social_repository.dart' show socialReviewsProvider;
 import 'rating_form.dart';
@@ -82,7 +82,13 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
   }
 
   Future<void> _pickRating() async {
-    final range = await pickRatingRange(context, title: 'Note de l’avis', min: _minRating, max: _maxRating);
+    final range = await pickRatingRange(
+      context,
+      title: 'Note de l’avis',
+      min: _minRating,
+      max: _maxRating,
+      stops: RangeStops.reviewRatings,
+    );
     if (range == null) return;
     setState(() {
       _minRating = range.$1;
@@ -272,8 +278,9 @@ class _ReviewFilters {
     if (yearFrom != null || yearTo != null) {
       if (year == null || year < (yearFrom ?? year) || year > (yearTo ?? year)) return false;
     }
-    if (minRating != null && item.value < minRating!) return false;
-    if (maxRating != null && item.value > maxRating!) return false;
+    // The bounds are on 5, the reviews on 10.
+    if (minRating != null && item.value / 2 < minRating!) return false;
+    if (maxRating != null && item.value / 2 > maxRating!) return false;
     return true;
   }
 
@@ -385,7 +392,7 @@ class ReviewRow extends StatelessWidget {
     final row = VxFocusable(
       borderRadius: layout.size(VxRadius.button, tv: VxRadius.buttonTv),
       semanticLabel:
-          '${item.label}, ${mine ? 'ma note' : 'note'} : ${formatScore(item.value)} sur 10'
+          '${item.label}, ${mine ? 'ma note' : 'note'} : ${formatReviewScore(item.value)} sur 5'
           '${item.comment == null ? '' : ', ${item.comment}'}'
           '${likes > 0 ? ', ${likesLabel(likes)}' : ''}',
       onPressed: () => mine
@@ -427,7 +434,7 @@ class ReviewRow extends StatelessWidget {
                     children: [
                       StarRow(value: item.value, size: caption * 1.2),
                       Text(
-                        '${formatScore(item.value)}/10',
+                        '${formatReviewScore(item.value)}/5',
                         style: VxText.body(caption, color: VxColors.accent, weight: FontWeight.w600),
                       ),
                       if (likes > 0)

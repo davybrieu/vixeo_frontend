@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../auth/session.dart';
 import '../notifications/inbox.dart' show socialAvailable;
+import '../tmdb/tmdb.dart' show formatReviewScore;
 
 // The messaging (vixeo_backend/docs/messagerie.md): conversations between adult profiles, requests
 // to accept, groups run by their admins, photos and videos, read receipts. Models written from the
@@ -158,7 +159,8 @@ class SharedCard {
           path: '/reviews/${json['review_id']}',
           subtitle: [
             if (by != null && by.isNotEmpty) 'Avis de @$by',
-            if (value != null) '★ ${value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toStringAsFixed(1).replaceAll('.', ',')}/10',
+            // On 5 (developer's request, 01/12/2026), the API gives it on 10.
+            if (value != null) '★ ${formatReviewScore(value)}/5',
           ].join(' · '),
           excerpt: json['excerpt'] as String?,
           images: [if (json['poster_url'] case final String url) url],

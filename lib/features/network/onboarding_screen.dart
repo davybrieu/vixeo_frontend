@@ -192,7 +192,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   borderRadius: layout.size(VxRadius.poster, tv: 16),
                   semanticLabel: rating == null
                       ? '${title.title}, noter'
-                      : '${title.title}, noté ${formatScore(rating)} sur 10, modifier',
+                      : '${title.title}, noté ${formatReviewScore(rating)} sur 5, modifier',
                   onPressed: () => _rate(title),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(layout.size(VxRadius.poster, tv: 16)),
@@ -209,7 +209,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                 children: [
                                   Icon(Icons.star_rounded, color: VxColors.accent, size: layout.size(28, tv: 44)),
                                   Text(
-                                    formatScore(rating),
+                                    formatReviewScore(rating),
                                     style: VxText.title(layout.size(20, tv: 32), color: VxColors.text),
                                   ),
                                 ],

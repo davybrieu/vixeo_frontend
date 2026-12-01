@@ -90,7 +90,7 @@ class _ReviewThreadScreenState extends ConsumerState<ReviewThreadScreen> {
                   StarRow(value: item.value, size: layout.size(20, tv: 32)),
                   SizedBox(width: layout.space(VxSpace.xs)),
                   Text(
-                    '${formatScore(item.value)}/10',
+                    '${formatReviewScore(item.value)}/5',
                     style: VxText.body(layout.bodySize, weight: FontWeight.w700, color: VxColors.accent),
                   ),
                 ],

@@ -64,6 +64,9 @@ class RangeStops<T extends num> {
     0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10,
   ]);
 
+  /// 0 to 5, by half stars: « Note » of « Mes avis » (reviews on 5, developer's request, 01/12/2026).
+  static const reviewRatings = RangeStops<double>([0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]);
+
   /// 0 to 1 000 000 and more.
   static const votes = RangeStops<int>([
     0, 100, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000,

@@ -249,7 +249,7 @@ Plus serrés depuis le 01/12/2026 (demande du développeur : textes et marges tr
 | Cinéma `CinemaCard` (« Sorties ») | marge intérieure 14 (TV 22), logo 44 (TV 68) | rayon 20 (TV 28), logo 10 (TV 16) | fond `surface`, bordure `surfaceHigh` ; logo sur fond blanc (initiales sur une teinte sans logo), nom 16 (TV 26), adresse et distance en légende ; un trait `line` avant chaque film (affiche 56 (TV 92), titre 15 (TV 24), durée et genres `textSecondary`) |
 | Séance `ShowtimeChip` | largeur min. 64 (TV 104), heure 15 (TV 24) en gras | rayon 10 (TV 14) | fond `surfaceHigh` ; dessous la version et la salle (« VOST · IMAX ») 11 (TV 17) en `accent` ; un appui ouvre la réservation |
 | Badge `VxBadge` | texte 12 (TV 18) | rayon 0,4 × texte | contour pour l'âge (« 12+ »), plein pour « Nouveau » |
-| Alerte `showVxSnack` | — | — | confirme chaque action (« Ajouté à votre liste », « Note enregistrée : 8/10 ») |
+| Alerte `showVxSnack` | — | — | confirme chaque action (« Ajouté à votre liste », « Note enregistrée : 4/5 ») |
 | État vide `EmptyState` | icône 44, titre 20 | — | une phrase qui dit quoi faire, et un bouton si une action existe |
 | Note TMDb `TmdbRating` | taille du texte autour | — | étoile verte, note, petit logo TMDb (0,7 × la taille du texte) |
 | Note IMDb `RatingLabel` | taille du texte autour | — | étoile verte, note sur 10 (« 8,8 »), logo d'IMDb (`RatingLogo`, `brand/ratings`, 0,95 × la taille du texte) ; sans note IMDb, celle de TMDb (`TmdbRating`, logo à 0,7 × la taille du texte) ; fiche : appui → « Notes » (IMDb et TMDb, votants) |

@@ -15,7 +15,7 @@ import '../../core/widgets/common.dart';
 import '../profiles/avatars.dart';
 import '../social/profile_view.dart' show ProfileHeader;
 import '../tmdb/rating_form.dart' show StarRow;
-import '../tmdb/tmdb.dart' show formatScore;
+import '../tmdb/tmdb.dart' show formatReviewScore;
 import 'network.dart';
 import 'title_comments.dart';
 
@@ -227,7 +227,7 @@ class _ReviewStory extends StatelessWidget {
           const SizedBox(height: 12),
           StarRow(value: item.value, size: 20),
           const SizedBox(height: 4),
-          Text('${formatScore(item.value)}/10', style: VxText.title(26, color: VxColors.accent)),
+          Text('${formatReviewScore(item.value)}/5', style: VxText.title(26, color: VxColors.accent)),
           const SizedBox(height: 12),
           if (comment.isNotEmpty)
             Expanded(
@@ -436,7 +436,7 @@ class _YearStory extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text('${formatScore(best.value)}/10', style: VxText.body(11, color: VxColors.accent, weight: FontWeight.w700)),
+                        Text('${formatReviewScore(best.value)}/5', style: VxText.body(11, color: VxColors.accent, weight: FontWeight.w700)),
                       ],
                     ),
                   ),
