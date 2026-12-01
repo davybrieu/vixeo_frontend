@@ -538,7 +538,7 @@ lib/
   fiche. Test : `test/profile_screen_test.dart`.
 - **Compte privé, réseaux sociaux, J'aime** (`features/social`, demande du développeur,
   21/11/2026, comme Twitter ; API : `vixeo_backend/docs/social.md`) : **« Biographie »** (160
-  caractères au plus), **« Réseaux sociaux »** (un champ par réseau, `SocialNetwork` : Instagram, X,
+  caractères au plus), **« Réseaux sociaux »** (un champ par réseau, `SocialNetwork` : Instagram, Facebook, X,
   TikTok, YouTube, Letterboxd, Threads, Bluesky, site web ; le pseudo ou l'adresse, l'API garde le
   pseudo ; champ vidé = retiré) sont dans **« Modifier le profil »** (**« Compte privé »** dans
   « Paramètres » → « Confidentialité » depuis le 01/12/2026)
@@ -1190,7 +1190,10 @@ lib/
   30/11/2026 ; une autre section affiche « Page introuvable ») : **les mêmes pages** « À voir »,
   J'aime, titres vus (`MyListScreen(username:, collection:)`) et « Ses avis »
   (`ReviewsScreen(username:)`), avec recherche, filtres et tri (demande du développeur) ;
-  `SocialCollectionScreen` n'affiche lui-même que les abonnés / abonnements. Ouvertes par-dessus une autre page, elles ont le bouton retour de
+  `SocialCollectionScreen` n'affiche lui-même que les abonnés / abonnements (`AccountTile` sur les
+  marges de la page, sans marge en plus ; **en haut à droite, « Abonnés » et « Abonnements »**,
+  deux icônes, celle de la liste affichée en vert, l'autre la remplace : demande du développeur,
+  01/12/2026). Ouvertes par-dessus une autre page, elles ont le bouton retour de
   `VxPageHeader(back:)` (`VxBackButton`) ; pas les onglets. Un avis d'un membre (`ReviewRow(mine: false)`) ouvre la fiche du
   titre, pas « Mon avis ». Le mien : liste de la synchro (`libraryProvider`) et première page de
   mes avis (`myReviewsProvider`). Un membre (première page de chacun) :
