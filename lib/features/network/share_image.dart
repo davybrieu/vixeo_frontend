@@ -12,11 +12,15 @@ import '../../core/device/layout.dart';
 import '../../core/share.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
+import '../profiles/avatars.dart';
+import '../social/profile_view.dart' show ProfileHeader;
 import '../tmdb/rating_form.dart' show StarRow;
 import '../tmdb/tmdb.dart' show formatScore;
 import 'network.dart';
+import 'title_comments.dart';
 
-// « Partager en image » (developer's request, 23/11/2026): a review, a list or the year's review
+// « Partager en image » (developer's request, 23/11/2026): a review, a list, a comment (« Partager la
+// carte », 01/12/2026) or the year's review
 // drawn as a picture in the story format (9:16), to post on Instagram, WhatsApp… The page shows it
 // as it will be; « Partager » takes a picture of it (the images are loaded since they are shown)
 // and opens Android's share sheet; on Windows, the picture goes to the Downloads folder.
@@ -35,6 +39,12 @@ class StoryContent {
     'vixeo-liste-${list.id}',
     '${list.title} sur Vixeo',
     (_) => _ListStory(list: list),
+  );
+
+  factory StoryContent.comment(TitleComment comment) => StoryContent._(
+    'vixeo-commentaire-${comment.id}',
+    comment.titleName == null ? 'Un commentaire sur Vixeo' : 'Un commentaire sur ${comment.titleName} sur Vixeo',
+    (_) => _CommentStory(comment: comment),
   );
 
   factory StoryContent.year(YearStats stats, String name) => StoryContent._(
@@ -233,6 +243,84 @@ class _ReviewStory extends StatelessWidget {
             const Spacer(),
           Text('@${review.author.username}', style: VxText.body(13, weight: FontWeight.w700)),
           const SizedBox(height: 6),
+        ],
+      ),
+    );
+  }
+}
+
+/// A comment as a card: the title, its author, the text (in French when it was translated), the
+/// photo or the GIF; nothing of it with spoilers.
+class _CommentStory extends StatelessWidget {
+  const _CommentStory({required this.comment});
+
+  final TitleComment comment;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = (comment.isTranslated ? comment.translation! : comment.body).trim();
+    final media = comment.spoilers ? null : comment.attachment;
+    final name = comment.authorName;
+    return _StoryFrame(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (comment.titleName != null)
+            Text(
+              'Sur ${comment.titleName}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: VxText.title(20),
+            ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              AvatarTile(
+                avatarId: comment.author.avatar,
+                photoUrl: comment.author.photoUrl,
+                initial: ProfileHeader.initialOf(comment.author.name),
+                size: 36,
+                radius: 18,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: VxText.body(14, weight: FontWeight.w700)),
+                    Text(
+                      '@${comment.author.username}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: VxText.body(12, color: VxColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (comment.spoilers)
+            Text('Commentaire avec spoilers : à lire sur Vixeo.', style: VxText.body(15, color: VxColors.textSoft))
+          else if (text.isNotEmpty)
+            Text(
+              '« $text »',
+              maxLines: media == null ? 12 : 5,
+              overflow: TextOverflow.ellipsis,
+              style: VxText.body(17, color: VxColors.text, height: 1.4),
+            ),
+          if (media != null) ...[
+            const SizedBox(height: 14),
+            Flexible(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: AspectRatio(
+                  aspectRatio: media.aspectRatio,
+                  child: NetImage(url: media.url, seed: media.url.hashCode),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

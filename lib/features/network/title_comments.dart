@@ -1,8 +1,12 @@
-// Comments on a movie or a TV show, as on Twitter (developer's request, 30/11/2026;
-// vixeo_backend/docs/social.md): a member writes about the title, anyone answers any comment (a
-// thread, as deep as people go), J'aime. The models and the API calls; the pages are in
-// `title_comments_screen.dart`.
-import 'package:flutter/foundation.dart';
+// Comments on a movie or a TV show, or on a review, as on Twitter and Bingers (developer's
+// requests, 30/11/2026 and 01/12/2026; vixeo_backend/docs/social.md): a member writes about the
+// title or the review, with a photo or a GIF if they want; anyone answers any comment (a thread, as
+// deep as people go) and likes it. A comment written in another language comes with its French
+// translation. The models and the API calls; the pages are in `title_comments_screen.dart` and
+// `comment_composer_screen.dart`.
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
@@ -11,7 +15,55 @@ import '../catalog/catalog_repository.dart' show TitleRef;
 import '../catalog/models.dart';
 import '../social/social_repository.dart';
 
-/// A comment on a title, or a reply to another one ([parentId]).
+/// What comments are about: a movie or a show, or a review of one ([reviewId]; [title] is then
+/// the reviewed title, the show of an episode).
+@immutable
+class CommentTarget {
+  const CommentTarget.title(this.title) : reviewId = null;
+  const CommentTarget.review(int this.reviewId, this.title);
+
+  final TitleRef title;
+  final int? reviewId;
+
+  /// The API's comments of the target.
+  String get path => reviewId != null
+      ? '/social/reviews/$reviewId/comments'
+      : '/social/titles/${title.type.name}/${title.id}/comments';
+
+  @override
+  bool operator ==(Object other) => other is CommentTarget && other.title == title && other.reviewId == reviewId;
+
+  @override
+  int get hashCode => Object.hash(title, reviewId);
+}
+
+/// The photo or the GIF of a comment, with its size (its place is kept before it loads).
+@immutable
+class CommentAttachment {
+  const CommentAttachment({required this.url, required this.width, required this.height, this.isGif = false});
+
+  static CommentAttachment? fromJson(Object? json) => switch (json) {
+    {'url': final String url} && final Map<String, dynamic> a when url.isNotEmpty => CommentAttachment(
+      url: url,
+      width: a['width'] as int? ?? 0,
+      height: a['height'] as int? ?? 0,
+      isGif: a['kind'] == 'gif',
+    ),
+    _ => null,
+  };
+
+  final String url;
+  final int width;
+  final int height;
+
+  /// A GIF of GIPHY (otherwise a photo).
+  final bool isGif;
+
+  /// Width over height, kept between a tall portrait and a wide landscape.
+  double get aspectRatio => width <= 0 || height <= 0 ? 16 / 9 : (width / height).clamp(0.6, 2.4);
+}
+
+/// A comment on a title or a review, or a reply to another one ([parentId]).
 @immutable
 class TitleComment {
   const TitleComment({
@@ -21,6 +73,7 @@ class TitleComment {
     required this.title,
     this.titleName,
     this.parentId,
+    this.reviewId,
     this.spoilers = false,
     this.createdAt,
     this.likesCount = 0,
@@ -28,6 +81,10 @@ class TitleComment {
     this.liked = false,
     this.isMine = false,
     this.canDelete = false,
+    this.attachment,
+    this.language,
+    this.translation,
+    this.shareUrl,
   });
 
   factory TitleComment.fromJson(Map<String, dynamic> json) {
@@ -35,6 +92,7 @@ class TitleComment {
     return TitleComment(
       id: json['id'] as int,
       parentId: json['parent_id'] as int?,
+      reviewId: json['review_id'] as int?,
       author: SocialProfile.fromJson((json['author'] as Map<String, dynamic>?) ?? const {'id': 0}),
       body: json['body'] as String? ?? '',
       spoilers: json['contains_spoilers'] as bool? ?? false,
@@ -46,14 +104,23 @@ class TitleComment {
       canDelete: json['can_delete'] as bool? ?? false,
       title: (type: MediaType.parse(title['type']), id: title['id'] as int? ?? 0),
       titleName: title['title'] as String?,
+      attachment: CommentAttachment.fromJson(json['attachment']),
+      language: json['language'] as String?,
+      translation: json['translation'] as String?,
+      shareUrl: json['share_url'] as String?,
     );
   }
 
   final int id;
 
-  /// The comment it answers; null: a comment on the title.
+  /// The comment it answers; null: a comment on the title or the review.
   final int? parentId;
+
+  /// The review it is on; null: a comment on the title.
+  final int? reviewId;
   final SocialProfile author;
+
+  /// May be empty with a photo or a GIF.
   final String body;
   final bool spoilers;
   final DateTime? createdAt;
@@ -64,7 +131,7 @@ class TitleComment {
   final bool liked;
   final bool isMine;
 
-  /// Its author only.
+  /// Its author, or the author of the review it is on.
   final bool canDelete;
 
   /// The movie or show it is about.
@@ -72,10 +139,29 @@ class TitleComment {
 
   /// The title's name, when the API knows it.
   final String? titleName;
+  final CommentAttachment? attachment;
+
+  /// The language it is written in (`en`…), when it isn't French and was translated.
+  final String? language;
+
+  /// Its text in French, when it is written in another language.
+  final String? translation;
+
+  /// Its page on vixeo.app (« Partager le lien »).
+  final String? shareUrl;
+
+  /// The comments it belongs to: those of its review, or of its title.
+  CommentTarget get target => reviewId != null ? CommentTarget.review(reviewId!, title) : CommentTarget.title(title);
+
+  bool get isTranslated => (translation ?? '').trim().isNotEmpty;
+
+  /// The author's name, or « @pseudo » without one.
+  String get authorName => author.name.trim().isEmpty ? '@${author.username}' : author.name;
 
   TitleComment copyWith({bool? liked, int? likesCount, int? repliesCount}) => TitleComment(
     id: id,
     parentId: parentId,
+    reviewId: reviewId,
     author: author,
     body: body,
     spoilers: spoilers,
@@ -87,10 +173,56 @@ class TitleComment {
     canDelete: canDelete,
     title: title,
     titleName: titleName,
+    attachment: attachment,
+    language: language,
+    translation: translation,
+    shareUrl: shareUrl,
   );
 }
 
-/// A page of comments (20): the comments of a title, or the replies to a comment.
+/// French names of the languages DeepL detects, for « Traduit depuis l’anglais ».
+const _languageNames = <String, String>{
+  'ar': 'l’arabe',
+  'bg': 'le bulgare',
+  'cs': 'le tchèque',
+  'da': 'le danois',
+  'de': 'l’allemand',
+  'el': 'le grec',
+  'en': 'l’anglais',
+  'es': 'l’espagnol',
+  'et': 'l’estonien',
+  'fi': 'le finnois',
+  'he': 'l’hébreu',
+  'hu': 'le hongrois',
+  'id': 'l’indonésien',
+  'it': 'l’italien',
+  'ja': 'le japonais',
+  'ko': 'le coréen',
+  'lt': 'le lituanien',
+  'lv': 'le letton',
+  'nb': 'le norvégien',
+  'nl': 'le néerlandais',
+  'pl': 'le polonais',
+  'pt': 'le portugais',
+  'ro': 'le roumain',
+  'ru': 'le russe',
+  'sk': 'le slovaque',
+  'sl': 'le slovène',
+  'sv': 'le suédois',
+  'th': 'le thaï',
+  'tr': 'le turc',
+  'uk': 'l’ukrainien',
+  'vi': 'le vietnamien',
+  'zh': 'le chinois',
+};
+
+/// « Traduit depuis l’anglais » (« Traduit » for a language without a name here).
+String translatedFrom(String? language) {
+  final name = _languageNames[(language ?? '').toLowerCase().split('-').first];
+  return name == null ? 'Traduit' : 'Traduit depuis $name';
+}
+
+/// A page of comments (20): the comments of a title or a review, or the replies to a comment.
 @immutable
 class TitleCommentPage {
   const TitleCommentPage({required this.comments, this.page = 1, this.lastPage = 1, this.total = 0});
@@ -118,21 +250,75 @@ class TitleCommentPage {
   bool get hasMore => page < lastPage;
 }
 
-/// A comment, the comments it answers (the first one first) and its title.
-typedef TitleCommentThread = ({TitleComment comment, List<TitleComment> ancestors, TitleRef title, String? titleName});
+/// A comment, the comments it answers (the first one first), its title and, on a review, the
+/// review's author.
+typedef TitleCommentThread = ({
+  TitleComment comment,
+  List<TitleComment> ancestors,
+  TitleRef title,
+  String? titleName,
+  SocialProfile? reviewAuthor,
+});
+
+/// A GIF of GIPHY, found by `GET /social/gifs`.
+@immutable
+class GiphyGif {
+  const GiphyGif({
+    required this.id,
+    required this.url,
+    required this.previewUrl,
+    required this.width,
+    required this.height,
+    this.title = '',
+  });
+
+  factory GiphyGif.fromJson(Map<String, dynamic> json) => GiphyGif(
+    id: json['id'] as String? ?? '',
+    title: json['title'] as String? ?? '',
+    url: json['url'] as String? ?? '',
+    previewUrl: json['preview_url'] as String? ?? json['url'] as String? ?? '',
+    width: json['width'] as int? ?? 0,
+    height: json['height'] as int? ?? 0,
+  );
+
+  final String id;
+  final String title;
+
+  /// The image shown in a comment.
+  final String url;
+
+  /// A smaller one, for the grid of results.
+  final String previewUrl;
+  final int width;
+  final int height;
+
+  CommentAttachment get attachment => CommentAttachment(url: url, width: width, height: height, isGif: true);
+}
+
+/// A page of GIFs (24); [available] false when the server has no GIPHY key.
+typedef GifPage = ({bool available, List<GiphyGif> gifs, bool hasMore});
+
+/// A photo chosen for a comment, sent with it.
+typedef CommentPhoto = ({Uint8List bytes, String filename});
 
 class TitleCommentsRepository {
   TitleCommentsRepository(this._api);
 
   final ApiClient _api;
 
-  static String _of(TitleRef title) => '/social/titles/${title.type.name}/${title.id}/comments';
-
-  /// The comments on [title] (not the replies): the most liked first ([popular]) or the most recent.
-  Future<TitleCommentPage> comments(TitleRef title, {bool popular = true, int page = 1}) async =>
-      TitleCommentPage.fromJson(
-        await _api.get(_of(title), query: {'sort': popular ? 'popular' : 'recent', 'page': page}),
-      );
+  /// The comments of [target] (not the replies): the most liked first ([popular]) or the most
+  /// recent; [following]: only those of the profiles followed, and mine (« Abonnements »).
+  Future<TitleCommentPage> comments(
+    CommentTarget target, {
+    bool popular = true,
+    bool following = false,
+    int page = 1,
+  }) async => TitleCommentPage.fromJson(
+    await _api.get(
+      target.path,
+      query: {'sort': popular ? 'popular' : 'recent', if (following) 'filter': 'following', 'page': page},
+    ),
+  );
 
   /// The replies to a comment, the oldest first.
   Future<TitleCommentPage> replies(int id, {int page = 1}) async =>
@@ -142,6 +328,7 @@ class TitleCommentsRepository {
     final json = await _api.get('/social/title-comments/$id');
     final comment = TitleComment.fromJson(json['data'] as Map<String, dynamic>);
     final title = json['title'] is Map<String, dynamic> ? json['title'] as Map<String, dynamic> : const {};
+    final review = json['review'] is Map<String, dynamic> ? json['review'] as Map<String, dynamic> : null;
     return (
       comment: comment,
       ancestors: [
@@ -150,18 +337,39 @@ class TitleCommentsRepository {
       ],
       title: comment.title,
       titleName: title['title'] as String? ?? comment.titleName,
+      reviewAuthor: review?['author'] is Map<String, dynamic>
+          ? SocialProfile.fromJson(review!['author'] as Map<String, dynamic>)
+          : null,
     );
   }
 
-  /// Comments [title], or answers [parentId].
-  Future<TitleComment> add(TitleRef title, String body, {bool spoilers = false, int? parentId}) async =>
-      TitleComment.fromJson(
-        (await _api.post(
-              _of(title),
-              body: {'body': body, 'contains_spoilers': spoilers, 'parent_id': ?parentId},
-            ))['data']
-            as Map<String, dynamic>,
+  /// Comments [target], or answers [parentId]; with a [photo] or a GIF ([gifId]).
+  Future<TitleComment> add(
+    CommentTarget target,
+    String body, {
+    bool spoilers = false,
+    int? parentId,
+    CommentPhoto? photo,
+    String? gifId,
+  }) async {
+    final Map<String, dynamic> json;
+    if (photo != null) {
+      json = await _api.upload(
+        target.path,
+        stream: () => Stream.value(photo.bytes),
+        length: photo.bytes.length,
+        filename: photo.filename,
+        field: 'photo',
+        fields: {'body': body, 'contains_spoilers': spoilers ? '1' : '0', 'parent_id': ?parentId?.toString()},
       );
+    } else {
+      json = await _api.post(
+        target.path,
+        body: {'body': body, 'contains_spoilers': spoilers, 'parent_id': ?parentId, 'gif_id': ?gifId},
+      );
+    }
+    return TitleComment.fromJson(json['data'] as Map<String, dynamic>);
+  }
 
   Future<void> delete(int id) => _api.delete('/social/title-comments/$id');
 
@@ -170,6 +378,25 @@ class TitleCommentsRepository {
         ? await _api.put('/social/title-comments/$id/like')
         : await _api.delete('/social/title-comments/$id/like');
     return (liked: json['liked'] as bool? ?? liked, likesCount: json['likes_count'] as int? ?? 0);
+  }
+
+  /// « Masquer le commentaire »: no longer shown to me ([hidden] false: shown again).
+  Future<void> hide(int id, {bool hidden = true}) => hidden
+      ? _api.put('/social/title-comments/$id/hide')
+      : _api.delete('/social/title-comments/$id/hide');
+
+  /// GIFs of GIPHY for [query] (the trending ones without), 24 per page.
+  Future<GifPage> gifs(String query, {int page = 1}) async {
+    final json = await _api.get('/social/gifs', query: {if (query.trim().isNotEmpty) 'q': query.trim(), 'page': page});
+    final meta = json['meta'] is Map ? json['meta'] as Map : const {};
+    return (
+      available: json['available'] as bool? ?? false,
+      gifs: [
+        for (final g in (json['data'] as List? ?? const []).whereType<Map<String, dynamic>>())
+          if (GiphyGif.fromJson(g) case final gif when gif.id.isNotEmpty && gif.url.isNotEmpty) gif,
+      ],
+      hasMore: meta['has_more'] as bool? ?? false,
+    );
   }
 }
 

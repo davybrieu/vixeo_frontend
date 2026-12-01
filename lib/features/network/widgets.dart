@@ -660,10 +660,14 @@ class NetworkPage extends StatelessWidget {
     this.onRefresh,
     this.controller,
     this.bottom,
+    this.floatingActionButton,
   });
 
   final String title;
   final List<Widget> children;
+
+  /// Over the page, bottom right (« + » to write a comment).
+  final Widget? floatingActionButton;
   final List<Widget> actions;
   final RefreshCallback? onRefresh;
   final ScrollController? controller;
@@ -689,6 +693,7 @@ class NetworkPage extends StatelessWidget {
     );
     if (onRefresh != null) list = RefreshIndicator(onRefresh: onRefresh!, child: list);
     return Scaffold(
+      floatingActionButton: floatingActionButton,
       body: SafeArea(
         bottom: false,
         child: Column(

@@ -95,16 +95,19 @@ class ApiClient {
       _send(() => _dio.delete<dynamic>(path, options: Options(headers: headers)));
 
 
+  /// A file sent as multipart [field], with other [fields] (texts) beside it.
   Future<Map<String, dynamic>> upload(
     String path, {
     required Stream<List<int>> Function() stream,
     required int length,
     required String filename,
     String field = 'file',
+    Map<String, String> fields = const {},
   }) => _send(
     () => _dio.post<dynamic>(
       path,
       data: FormData.fromMap({
+        ...fields,
         field: MultipartFile.fromStream(stream, length, filename: filename),
       }),
       options: Options(contentType: Headers.multipartFormDataContentType),

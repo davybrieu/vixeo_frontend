@@ -32,8 +32,9 @@ typedef SheetAction = VxMenuItem;
 SheetAction sheetAction(IconData icon, String label, VoidCallback onTap, {bool danger = false}) =>
     vxMenuItem(icon, label, onTap, danger: danger);
 
-/// A sheet of actions under [title] (the first one has the focus: remote).
-Future<void> showActionSheet(BuildContext context, {required String title, required List<SheetAction> actions}) =>
+/// A sheet of actions under [title] (none: the actions alone, as in Bingers; the first one has the
+/// focus: remote).
+Future<void> showActionSheet(BuildContext context, {String? title, required List<SheetAction> actions}) =>
     showModalBottomSheet<void>(
       // Above the phone's tab bar.
       useRootNavigator: true,
@@ -47,10 +48,11 @@ Future<void> showActionSheet(BuildContext context, {required String title, requi
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(layout.space(VxSpace.l), 0, layout.space(VxSpace.l), layout.space(VxSpace.xs)),
-                child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: VxText.title(layout.size(20, tv: 32))),
-              ),
+              if (title != null)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(layout.space(VxSpace.l), 0, layout.space(VxSpace.l), layout.space(VxSpace.xs)),
+                  child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: VxText.title(layout.size(20, tv: 32))),
+                ),
               for (final (i, action) in actions.indexed)
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: layout.space(VxSpace.s), vertical: 2),
@@ -211,7 +213,11 @@ Future<void> _mute(BuildContext context, WidgetRef ref, SocialProfile member) as
   }
 }
 
-Future<void> _block(BuildContext context, WidgetRef ref, SocialProfile member) async {
+/// « Bloquer l’utilisateur » (a comment's « … »): confirmed, then blocked everywhere. True once blocked.
+Future<bool> blockMember(BuildContext context, WidgetRef ref, SocialProfile member) =>
+    _block(context, ref, member);
+
+Future<bool> _block(BuildContext context, WidgetRef ref, SocialProfile member) async {
   final messenger = ScaffoldMessenger.of(context);
   if (!member.isBlocked) {
     final ok = await showVxConfirm(
@@ -223,7 +229,7 @@ Future<void> _block(BuildContext context, WidgetRef ref, SocialProfile member) a
       confirm: 'Bloquer',
       danger: true,
     );
-    if (!ok) return;
+    if (!ok) return false;
   }
   try {
     await ref.read(networkRepositoryProvider).block(member.username, blocked: !member.isBlocked);
@@ -235,8 +241,10 @@ Future<void> _block(BuildContext context, WidgetRef ref, SocialProfile member) a
       member.isBlocked ? '@${member.username} est débloqué' : '@${member.username} est bloqué',
       icon: Icons.block_rounded,
     );
+    return true;
   } on ApiException catch (e) {
     showVxSnackOn(messenger, e.message, icon: Icons.error_outline_rounded);
+    return false;
   }
 }
 

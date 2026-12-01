@@ -69,7 +69,14 @@ class Activity {
     },
     comment: switch (json['comment'] ?? json['title_comment']) {
       {'body': final String body} && final Map<String, dynamic> comment => (
-        body: body,
+        // A photo or a GIF alone: « Photo », « GIF ».
+        body: body.trim().isNotEmpty
+            ? body
+            : switch (comment['attachment']) {
+                'photo' => 'Photo',
+                'gif' => 'GIF',
+                _ => body,
+              },
         spoilers: comment['contains_spoilers'] as bool? ?? false,
       ),
       _ => null,
@@ -96,7 +103,8 @@ class Activity {
   /// The comment (its beginning), hidden when it has spoilers.
   final ({String body, bool spoilers})? comment;
 
-  /// The comment on a title whose thread opens: the reply, or my comment liked; with the title.
+  /// The comment on a title or a review whose thread opens: the reply, my comment liked, a comment
+  /// on my review; with the title.
   final ({int id, String? title})? titleComment;
 
   /// The sentence of the moderation.
@@ -132,6 +140,8 @@ class Activity {
 
   /// The page a press opens: my review (with its comments), my list, otherwise the member's page.
   String get path => switch (type) {
+    // A comment on my review: its thread (the review's comments since 01/12/2026).
+    ActivityType.reviewComment when titleComment != null => '/comments/${titleComment!.id}',
     ActivityType.reviewLike || ActivityType.reviewComment when review != null =>
       review!.reviewId != null ? '/reviews/${review!.reviewId}' : ReviewScreen.location(review!.target),
     ActivityType.listLike || ActivityType.listComment when list != null => '/lists/${list!.id}',

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,37 +7,41 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
+import '../../core/share.dart';
 import '../../core/theme.dart';
-import '../../core/widgets/card.dart';
 import '../../core/widgets/choice.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/focusable.dart';
-import '../account/info_page.dart' show uiScale;
+import '../../core/widgets/page_header.dart';
 import '../auth/session.dart';
-import '../catalog/catalog_repository.dart' show TitleRef;
 import '../catalog/models.dart';
 import '../catalog/widgets.dart' show titlePath;
-import '../notifications/inbox.dart' show socialAvailable;
-import '../tmdb/rating_form.dart' show SpoilerSwitch;
+import '../notifications/inbox.dart' show socialAvailable, timeAgo;
+import '../profiles/avatars.dart';
+import '../social/profile_view.dart' show AccountTile, ProfileHeader;
 import 'actions.dart';
+import 'comment_composer_screen.dart';
 import 'network.dart';
+import 'share_image.dart';
 import 'title_comments.dart';
 import 'widgets.dart';
 
-// Comments on a movie or a TV show, as on Twitter (developer's request, 30/11/2026;
-// vixeo_backend/docs/social.md): « Commentaires » of a title page (`/title/:type/:id/comments`),
-// then the thread of a comment (`/comments/:id`): what it answers, the comment, its replies and
-// the field to answer. A press on a comment opens its thread; the heart is a J'aime. On a TV they
-// are read (and liked) only: no field to write.
+// Comments as in Bingers (developer's requests, 30/11/2026 and 01/12/2026;
+// vixeo_backend/docs/social.md), the same for a title (« Commentaires » of its page,
+// `/title/:type/:id/comments`) and for a review (`/reviews/:id`): « Tous » / « Abonnements », the
+// sort in the header, the comments one under the other (author and date, « … », the text,
+// « Traduit depuis l’anglais · Afficher l’original », the photo or the GIF, then the heart, the
+// replies and « Partager »), and « + » to write one on its own page (comment_composer_screen.dart).
+// A press opens the thread of a comment (`/comments/:id`). On a TV they are read (and liked) only.
 
 int _atLeastZero(int value) => value < 0 ? 0 : value;
 
 /// Whether the active profile writes comments here: a member with a username, not on a TV.
 bool canWriteComments(WidgetRef ref) => socialAvailable(ref.watch(sessionProvider)) && !DeviceInfo.isTv;
 
-/// « Commentaires » of a title: the field to write one, then the comments, the most liked first
-/// (« Populaires ») or the most recent (« Récents »), 20 at a time as the page scrolls.
-class TitleCommentsScreen extends ConsumerStatefulWidget {
+/// « Commentaires » of a title.
+class TitleCommentsScreen extends StatelessWidget {
   const TitleCommentsScreen({super.key, required this.type, required this.id, this.title});
 
   final MediaType type;
@@ -50,19 +56,67 @@ class TitleCommentsScreen extends ConsumerStatefulWidget {
   ).toString();
 
   @override
-  ConsumerState<TitleCommentsScreen> createState() => _TitleCommentsScreenState();
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    return CommentsFeed(
+      title: 'Commentaires',
+      target: CommentTarget.title((type: type, id: id)),
+      header: [
+        if (title != null) ...[
+          Text(
+            title!,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: VxText.body(layout.bodySize, color: VxColors.textSecondary),
+          ),
+          SizedBox(height: layout.space(VxSpace.s)),
+        ],
+      ],
+    );
+  }
 }
 
-class _TitleCommentsScreenState extends ConsumerState<TitleCommentsScreen> {
+/// The comments of a title or a review on a page: [header] first (the review…), then « Tous » /
+/// « Abonnements », the comments 20 at a time as the page scrolls, and « + » (a member, not on a
+/// TV). The sort (« Populaires » / « Récents ») is in the header, before [actions].
+class CommentsFeed extends ConsumerStatefulWidget {
+  const CommentsFeed({
+    super.key,
+    required this.title,
+    required this.target,
+    this.header = const [],
+    this.actions = const [],
+    this.onRefresh,
+    this.onCountChanged,
+  });
+
+  final String title;
+  final CommentTarget target;
+  final List<Widget> header;
+  final List<Widget> actions;
+
+  /// Pulled down: what the header shows is read again too.
+  final Future<void> Function()? onRefresh;
+
+  /// Comments added (+) or deleted (−), replies included.
+  final ValueChanged<int>? onCountChanged;
+
+  @override
+  ConsumerState<CommentsFeed> createState() => _CommentsFeedState();
+}
+
+class _CommentsFeedState extends ConsumerState<CommentsFeed> {
   final _scroll = ScrollController();
   final _comments = <TitleComment>[];
   bool _popular = true;
+  bool _following = false;
   int _page = 0;
   bool _hasMore = true;
   bool _loading = false;
   Object? _error;
 
-  TitleRef get _title => (type: widget.type, id: widget.id);
+  /// Another sort or tab: the answers of the previous one are dropped.
+  int _generation = 0;
 
   @override
   void initState() {
@@ -81,18 +135,21 @@ class _TitleCommentsScreenState extends ConsumerState<TitleCommentsScreen> {
 
   Future<void> _load({bool reset = false}) async {
     if (reset) {
+      _generation++;
       _comments.clear();
       _page = 0;
       _hasMore = true;
       _error = null;
+      _loading = false;
     }
     if (_loading || !_hasMore) return;
+    final generation = _generation;
     setState(() => _loading = true);
     try {
       final page = await ref
           .read(titleCommentsRepositoryProvider)
-          .comments(_title, popular: _popular, page: _page + 1);
-      if (!mounted) return;
+          .comments(widget.target, popular: _popular, following: _following, page: _page + 1);
+      if (!mounted || generation != _generation) return;
       setState(() {
         final known = {for (final c in _comments) c.id};
         _comments.addAll(page.comments.where((c) => !known.contains(c.id)));
@@ -100,32 +157,59 @@ class _TitleCommentsScreenState extends ConsumerState<TitleCommentsScreen> {
         _hasMore = page.hasMore;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = error);
+      if (mounted && generation == _generation) setState(() => _error = error);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && generation == _generation) setState(() => _loading = false);
     }
   }
 
-  void _sort(bool popular) {
-    if (popular == _popular) return;
+  Future<void> _chooseSort() async {
+    final choice = await showVxChoice<bool>(
+      context,
+      title: 'Trier les commentaires',
+      options: const [(true, 'Populaires'), (false, 'Récents')],
+      selected: _popular,
+    );
+    final popular = choice?.$1;
+    if (popular == null || popular == _popular || !mounted) return;
     setState(() => _popular = popular);
     _load(reset: true);
   }
 
-  Future<void> _publish(String body, bool spoilers) async {
-    final comment = await ref.read(titleCommentsRepositoryProvider).add(_title, body, spoilers: spoilers);
-    if (!mounted) return;
-    // Mine at the top, as on Twitter.
-    setState(() => _comments.insert(0, comment));
-    _countChanged();
+  void _tab(bool following) {
+    if (following == _following) return;
+    setState(() => _following = following);
+    _load(reset: true);
   }
 
-  /// The title page's « Commentaires » counts them.
-  void _countChanged() => ref.invalidate(titleSocialProvider(_title));
+  Future<void> _write() async {
+    final comment = await openCommentComposer(context, target: widget.target);
+    if (comment == null || !mounted) return;
+    // Mine at the top.
+    setState(() => _comments.insert(0, comment));
+    _countChanged(1);
+  }
+
+  /// « Commentaires » of the title page, the review's number.
+  void _countChanged(int delta) {
+    if (widget.target.reviewId == null) ref.invalidate(titleSocialProvider(widget.target.title));
+    widget.onCountChanged?.call(delta);
+  }
 
   void _replace(TitleComment comment) {
     final i = _comments.indexWhere((c) => c.id == comment.id);
     if (i >= 0) setState(() => _comments[i] = comment);
+  }
+
+  void _removed(TitleComment comment, CommentRemoval removal) {
+    setState(() {
+      if (removal == CommentRemoval.blocked) {
+        _comments.removeWhere((c) => c.author.id == comment.author.id);
+      } else {
+        _comments.removeWhere((c) => c.id == comment.id);
+      }
+    });
+    if (removal == CommentRemoval.deleted) _countChanged(-1 - comment.repliesCount);
   }
 
   @override
@@ -133,79 +217,150 @@ class _TitleCommentsScreenState extends ConsumerState<TitleCommentsScreen> {
     final layout = Layout.of(context);
     final canWrite = canWriteComments(ref);
     return NetworkPage(
-      title: 'Commentaires',
+      title: widget.title,
       controller: _scroll,
-      onRefresh: () => _load(reset: true),
+      onRefresh: () async {
+        await widget.onRefresh?.call();
+        await _load(reset: true);
+      },
+      actions: [
+        VxHeaderAction(
+          icon: Icons.filter_list_rounded,
+          label: 'Trier : ${_popular ? 'Populaires' : 'Récents'}',
+          onPressed: _chooseSort,
+        ),
+        ...widget.actions,
+      ],
+      floatingActionButton: canWrite ? WriteCommentButton(onPressed: _write) : null,
       children: [
-        if (widget.title != null) ...[
-          Text(
-            widget.title!,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: VxText.body(layout.bodySize, color: VxColors.textSecondary),
-          ),
-          SizedBox(height: layout.space(VxSpace.s)),
-        ],
-        if (canWrite) ...[
-          CommentComposer(hint: 'Qu’en avez-vous pensé ?', onSend: _publish),
-          SizedBox(height: layout.space(VxSpace.m)),
-        ] else if (DeviceInfo.isTv) ...[
+        ...widget.header,
+        if (DeviceInfo.isTv) ...[
           Text(
             'Commentez depuis l’appli Vixeo de votre téléphone.',
             style: VxText.body(layout.captionSize, color: VxColors.textMuted),
           ),
           SizedBox(height: layout.space(VxSpace.s)),
         ],
-        Wrap(
-          spacing: layout.space(VxSpace.xs),
-          children: [
-            VxButton(
-              label: 'Populaires',
-              kind: _popular ? VxButtonKind.primary : VxButtonKind.outline,
-              dense: true,
-              autofocus: !canWrite,
-              onPressed: () => _sort(true),
-            ),
-            VxButton(
-              label: 'Récents',
-              kind: _popular ? VxButtonKind.outline : VxButtonKind.primary,
-              dense: true,
-              onPressed: () => _sort(false),
-            ),
-          ],
-        ),
-        SizedBox(height: layout.space(VxSpace.m)),
+        CommentTabs(following: _following, onSelected: _tab, autofocus: true),
+        SizedBox(height: layout.space(VxSpace.xs)),
         if (_comments.isEmpty && !_loading)
           _error != null
               ? ErrorPanel(error: _error!, onRetry: () => _load(reset: true))
+              : _following
+              ? const EmptyState(
+                  icon: Icons.people_outline_rounded,
+                  title: 'Aucun commentaire de vos abonnements',
+                  message: 'Les comptes que vous suivez n’ont pas encore commenté.',
+                )
               : EmptyState(
                   icon: Icons.forum_outlined,
                   title: 'Aucun commentaire',
                   message: canWrite
-                      ? 'Personne n’a encore commenté ce titre : lancez la conversation.'
-                      : 'Personne n’a encore commenté ce titre.',
+                      ? 'Personne n’a encore commenté : appuyez sur « + » pour lancer la conversation.'
+                      : 'Personne n’a encore commenté.',
                 ),
         for (final (i, comment) in _comments.indexed) ...[
-          if (i > 0) SizedBox(height: layout.listGap),
-          TitleCommentPost(
+          if (i > 0) const Divider(height: 1, thickness: 1, color: VxColors.line),
+          CommentPost(
             key: ValueKey(comment.id),
             comment: comment,
             onChanged: _replace,
-            onDeleted: () {
-              setState(() => _comments.removeWhere((c) => c.id == comment.id));
-              _countChanged();
-            },
+            onRemoved: (removal) => _removed(comment, removal),
           ),
         ],
         if (_loading) const NetworkLoading(),
+        // Room for « + » under the last comment.
+        if (canWrite) SizedBox(height: layout.space(VxSpace.xxl)),
       ],
     );
   }
 }
 
-/// The thread of a comment (`/comments/:id`): its title, the comments it answers (the first
-/// one first, joined by a line), the comment, then its replies (the oldest first, 20 at a time) and,
-/// at the bottom, the field to answer it.
+/// « Tous » / « Abonnements », as two pills: the chosen one on a darker background.
+class CommentTabs extends StatelessWidget {
+  const CommentTabs({super.key, required this.following, required this.onSelected, this.autofocus = false});
+
+  final bool following;
+  final ValueChanged<bool> onSelected;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final radius = layout.size(22, tv: 34);
+    return FocusTraversalGroup(
+      policy: vxTraversalPolicy,
+      child: Row(
+        children: [
+          for (final (value, label) in const [(false, 'Tous'), (true, 'Abonnements')])
+            Padding(
+              padding: EdgeInsets.only(right: layout.space(VxSpace.xs)),
+              child: Semantics(
+                selected: value == following,
+                child: VxFocusable(
+                  borderRadius: radius,
+                  autofocus: autofocus && value == following,
+                  semanticLabel: label,
+                  onPressed: () => onSelected(value),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: layout.space(VxSpace.m),
+                      vertical: layout.space(VxSpace.xs),
+                    ),
+                    decoration: BoxDecoration(
+                      color: value == following ? VxColors.surfaceHigh : Colors.transparent,
+                      borderRadius: BorderRadius.circular(radius),
+                    ),
+                    child: Text(
+                      label,
+                      style: VxText.body(
+                        layout.bodySize,
+                        weight: FontWeight.w600,
+                        color: value == following ? VxColors.text : VxColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// « + » at the bottom right of the comments: writes one (its own page).
+class WriteCommentButton extends StatelessWidget {
+  const WriteCommentButton({super.key, required this.onPressed, this.label = 'Écrire un commentaire'});
+
+  final VoidCallback onPressed;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = Layout.of(context).size(58, tv: 88);
+    return VxFocusable(
+      borderRadius: size / 2,
+      semanticLabel: label,
+      onPressed: onPressed,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: VxColors.accentGradient,
+          boxShadow: [BoxShadow(color: Color(0x66000000), blurRadius: 16, offset: Offset(0, 6))],
+        ),
+        child: Icon(Icons.add_rounded, color: VxColors.onAccent, size: size * 0.52),
+      ),
+    );
+  }
+}
+
+/// The thread of a comment (`/comments/:id`): its title (or the review it is on), the comments it
+/// answers (the first one first), the comment, then its replies (the oldest first, 20 at a time)
+/// and, at the bottom, « Répondre à … », which opens the page to write.
 class CommentThreadScreen extends ConsumerWidget {
   const CommentThreadScreen({super.key, required this.id});
 
@@ -241,6 +396,7 @@ class _Thread extends ConsumerStatefulWidget {
 class _ThreadState extends ConsumerState<_Thread> {
   final _scroll = ScrollController();
   late TitleComment _comment = widget.thread.comment;
+  late final _ancestors = [...widget.thread.ancestors];
   final _replies = <TitleComment>[];
   int _page = 0;
   bool _hasMore = true;
@@ -287,25 +443,31 @@ class _ThreadState extends ConsumerState<_Thread> {
     }
   }
 
-  Future<void> _reply(String body, bool spoilers) async {
-    final reply = await ref
-        .read(titleCommentsRepositoryProvider)
-        .add(_comment.title, body, spoilers: spoilers, parentId: _comment.id);
-    if (!mounted) return;
+  Future<void> _reply() async {
+    final reply = await openCommentComposer(context, target: _comment.target, parent: _comment);
+    if (reply == null || !mounted) return;
     setState(() {
       // Mine first, right under what it answers.
       _replies.insert(0, reply);
       _comment = _comment.copyWith(repliesCount: _comment.repliesCount + 1);
     });
-    ref.invalidate(titleSocialProvider(_comment.title));
+    if (_comment.reviewId == null) ref.invalidate(titleSocialProvider(_comment.title));
   }
+
+  void _left() => context.canPop() ? context.pop() : context.go(titlePath(_comment.title.type, _comment.title.id));
 
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     final thread = widget.thread;
     final name = thread.titleName;
-    final author = _comment.author.name.trim().isEmpty ? '@${_comment.author.username}' : _comment.author.name;
+    final reviewAuthor = thread.reviewAuthor;
+    final onReview = _comment.reviewId != null;
+    final about = onReview
+        ? 'Sur l’avis de ${reviewAuthor == null ? 'un membre' : '@${reviewAuthor.username}'}${name == null ? '' : ' · $name'}'
+        : name == null
+        ? 'Voir la fiche'
+        : 'Sur $name';
     return NetworkPage(
       title: 'Commentaire',
       controller: _scroll,
@@ -313,37 +475,32 @@ class _ThreadState extends ConsumerState<_Thread> {
         ref.invalidate(titleCommentThreadProvider(_comment.id));
         await _load(reset: true);
       },
-      bottom: canWriteComments(ref)
-          ? Material(
-              color: VxColors.surface,
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(layout.gutter, layout.space(VxSpace.xs), layout.gutter, layout.space(VxSpace.xs)),
-                  child: CommentComposer(hint: 'Répondre à $author…', onSend: _reply, compact: true),
-                ),
-              ),
-            )
-          : null,
+      bottom: canWriteComments(ref) ? _ReplyBar(name: _comment.authorName, onPressed: _reply) : null,
       children: [
-        // The movie or show it is about.
+        // The movie or show it is about, or the review.
         VxFocusable(
           borderRadius: layout.size(VxRadius.button, tv: VxRadius.buttonTv),
-          semanticLabel: 'Sur ${name ?? 'ce titre'}. Voir la fiche',
-          onPressed: () => context.push(titlePath(_comment.title.type, _comment.title.id)),
+          semanticLabel: onReview ? '$about. Voir l’avis' : '$about. Voir la fiche',
+          onPressed: () => context.push(
+            onReview ? reviewLocation(_comment.reviewId!) : titlePath(_comment.title.type, _comment.title.id),
+          ),
           child: Padding(
             padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xxs)),
             child: Row(
               children: [
                 Icon(
-                  _comment.title.type == MediaType.tv ? Icons.tv_rounded : Icons.movie_outlined,
+                  onReview
+                      ? Icons.rate_review_outlined
+                      : _comment.title.type == MediaType.tv
+                      ? Icons.tv_rounded
+                      : Icons.movie_outlined,
                   size: layout.size(18, tv: 28),
                   color: VxColors.textSecondary,
                 ),
                 SizedBox(width: layout.space(VxSpace.xs)),
                 Flexible(
                   child: Text(
-                    name == null ? 'Voir la fiche' : 'Sur $name',
+                    about,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: VxText.body(layout.captionSize, weight: FontWeight.w600, color: VxColors.textSecondary),
@@ -354,19 +511,25 @@ class _ThreadState extends ConsumerState<_Thread> {
             ),
           ),
         ),
-        SizedBox(height: layout.space(VxSpace.s)),
-        // What it answers, the first one first.
-        for (final ancestor in thread.ancestors) ...[
-          TitleCommentPost(comment: ancestor, compact: true),
-          _ThreadLine(height: layout.space(VxSpace.s)),
+        // What it answers, the first one first, joined by a line.
+        for (final ancestor in _ancestors) ...[
+          CommentPost(
+            key: ValueKey(ancestor.id),
+            comment: ancestor,
+            compact: true,
+            onRemoved: (_) => setState(() => _ancestors.removeWhere((c) => c.id == ancestor.id)),
+          ),
+          _ThreadLine(height: layout.space(VxSpace.xs)),
         ],
-        TitleCommentPost(
+        CommentPost(
           comment: _comment,
           highlighted: true,
-          onChanged: (comment) => setState(() => _comment = comment),
-          onDeleted: () => context.canPop() ? context.pop() : context.go(titlePath(_comment.title.type, _comment.title.id)),
           openOnPress: false,
+          onReply: canWriteComments(ref) ? _reply : null,
+          onChanged: (comment) => setState(() => _comment = comment),
+          onRemoved: (_) => _left(),
         ),
+        const Divider(height: 1, thickness: 1, color: VxColors.line),
         SizedBox(height: layout.space(VxSpace.m)),
         Text(
           switch (_comment.repliesCount) {
@@ -376,26 +539,77 @@ class _ThreadState extends ConsumerState<_Thread> {
           },
           style: VxText.title(layout.sectionTitleSize),
         ),
-        SizedBox(height: layout.titleGap),
         if (_replies.isEmpty && !_loading && _error != null)
           ErrorPanel(error: _error!, onRetry: () => _load(reset: true)),
         for (final (i, reply) in _replies.indexed) ...[
-          if (i > 0) SizedBox(height: layout.listGap),
-          TitleCommentPost(
+          if (i > 0) const Divider(height: 1, thickness: 1, color: VxColors.line),
+          CommentPost(
             key: ValueKey(reply.id),
             comment: reply,
             onChanged: (comment) {
               final at = _replies.indexWhere((c) => c.id == comment.id);
               if (at >= 0) setState(() => _replies[at] = comment);
             },
-            onDeleted: () => setState(() {
-              _replies.removeWhere((c) => c.id == reply.id);
-              _comment = _comment.copyWith(repliesCount: _atLeastZero(_comment.repliesCount - 1));
+            onRemoved: (removal) => setState(() {
+              if (removal == CommentRemoval.blocked) {
+                _replies.removeWhere((c) => c.author.id == reply.author.id);
+              } else {
+                _replies.removeWhere((c) => c.id == reply.id);
+              }
+              if (removal == CommentRemoval.deleted) {
+                _comment = _comment.copyWith(repliesCount: _atLeastZero(_comment.repliesCount - 1));
+              }
             }),
           ),
         ],
         if (_loading) const NetworkLoading(),
       ],
+    );
+  }
+}
+
+/// Under a thread: « Répondre à Max… », which opens the page to write the reply.
+class _ReplyBar extends StatelessWidget {
+  const _ReplyBar({required this.name, required this.onPressed});
+
+  final String name;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final radius = layout.size(22, tv: 34);
+    return Material(
+      color: VxColors.background,
+      child: SafeArea(
+        top: false,
+        child: Container(
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: VxColors.line))),
+          padding: EdgeInsets.fromLTRB(layout.gutter, layout.space(VxSpace.xs), layout.gutter, layout.space(VxSpace.xs)),
+          child: VxFocusable(
+            borderRadius: radius,
+            semanticLabel: 'Répondre à $name',
+            onPressed: onPressed,
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: layout.space(VxSpace.m), vertical: layout.space(VxSpace.s)),
+              decoration: BoxDecoration(color: VxColors.field, borderRadius: BorderRadius.circular(radius)),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Répondre à $name…',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: VxText.body(layout.bodySize, color: VxColors.textMuted),
+                    ),
+                  ),
+                  Icon(Icons.edit_outlined, size: layout.size(18, tv: 28), color: VxColors.textMuted),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -410,7 +624,7 @@ class _ThreadLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     return Padding(
-      padding: EdgeInsets.only(left: layout.space(VxSpace.m) + layout.size(18, tv: 28) - 1),
+      padding: EdgeInsets.only(left: layout.size(16, tv: 24) - 1),
       child: Align(
         alignment: Alignment.centerLeft,
         child: Container(width: 2, height: height, color: VxColors.lineStrong),
@@ -419,15 +633,21 @@ class _ThreadLine extends StatelessWidget {
   }
 }
 
-/// A comment on a title as the conversation shows it, like a tweet: its author and when, the text
-/// (behind « Afficher » with spoilers), then « Répondre » with the number of replies and the heart
-/// with the number of J'aime. A press opens its thread; « … »: delete it (mine) or report it.
-class TitleCommentPost extends ConsumerWidget {
-  const TitleCommentPost({
+/// Why a comment left the list: deleted, hidden for me (« Masquer le commentaire »), or its
+/// author blocked (all their comments go).
+enum CommentRemoval { deleted, hidden, blocked }
+
+/// A comment as in Bingers: its author and when, « … », the text (behind « Contient des
+/// spoilers · Afficher » with spoilers, the photo too), « Traduit depuis l’anglais · Afficher
+/// l’original » when it was translated, the photo or the GIF, then the heart and its J'aime, the
+/// replies and « Partager » (the link, to a friend, the card as an image). A press opens its thread.
+class CommentPost extends ConsumerStatefulWidget {
+  const CommentPost({
     super.key,
     required this.comment,
     this.onChanged,
-    this.onDeleted,
+    this.onRemoved,
+    this.onReply,
     this.highlighted = false,
     this.compact = false,
     this.openOnPress = true,
@@ -437,55 +657,90 @@ class TitleCommentPost extends ConsumerWidget {
 
   /// Liked or no longer liked: the comment with its new J'aime.
   final ValueChanged<TitleComment>? onChanged;
-  final VoidCallback? onDeleted;
+  final ValueChanged<CommentRemoval>? onRemoved;
+
+  /// The bubble writes a reply (the comment of its thread); otherwise it opens the thread.
+  final VoidCallback? onReply;
 
   /// The comment of its thread: larger text.
   final bool highlighted;
 
-  /// Above the comment of a thread: what it answers.
+  /// Above the comment of a thread: what it answers (no actions).
   final bool compact;
 
   /// A press opens its thread (not on its own thread).
   final bool openOnPress;
 
-  void _open(BuildContext context) => context.push(CommentThreadScreen.location(comment.id));
+  @override
+  ConsumerState<CommentPost> createState() => _CommentPostState();
+}
 
-  Future<void> _like(BuildContext context, WidgetRef ref) async {
+class _CommentPostState extends ConsumerState<CommentPost> {
+  /// The spoilers shown.
+  bool _revealed = false;
+
+  /// The text as written, instead of its translation.
+  bool _original = false;
+
+  TitleComment get _c => widget.comment;
+
+  bool get _covered => _c.spoilers && !_c.isMine && !_revealed;
+
+  void _open() => context.push(CommentThreadScreen.location(_c.id));
+
+  Future<void> _like() async {
     if (!socialAvailable(ref.read(sessionProvider))) {
-      showVxSnack(context, 'Connectez-vous avec un profil pour aimer un commentaire.', icon: Icons.favorite_border_rounded);
+      showVxSnack(context, 'Choisissez un pseudo pour aimer un commentaire.', icon: Icons.favorite_border_rounded);
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
+    final comment = _c;
     final liked = !comment.liked;
     // Shown at once, put back when it fails.
-    onChanged?.call(comment.copyWith(liked: liked, likesCount: _atLeastZero(comment.likesCount + (liked ? 1 : -1))));
+    widget.onChanged?.call(
+      comment.copyWith(liked: liked, likesCount: _atLeastZero(comment.likesCount + (liked ? 1 : -1))),
+    );
     try {
       final result = await ref.read(titleCommentsRepositoryProvider).like(comment.id, liked: liked);
-      onChanged?.call(comment.copyWith(liked: result.liked, likesCount: result.likesCount));
+      widget.onChanged?.call(comment.copyWith(liked: result.liked, likesCount: result.likesCount));
     } on ApiException catch (e) {
-      onChanged?.call(comment);
+      widget.onChanged?.call(comment);
       showVxSnackOn(messenger, e.message, icon: Icons.error_outline_rounded);
     }
   }
 
-  Future<void> _menu(BuildContext context, WidgetRef ref) => showActionSheet(
+  /// « … »: as in Bingers, the actions alone.
+  Future<void> _menu() => showActionSheet(
     context,
-    title: comment.isMine ? 'Mon commentaire' : 'Commentaire de ${comment.author.name}',
     actions: [
-      if (comment.canDelete)
-        sheetAction(Icons.delete_outline_rounded, 'Supprimer le commentaire', () => _delete(context, ref), danger: true)
-      else
-        sheetAction(
-          Icons.flag_outlined,
-          'Signaler le commentaire',
-          () => report(context, ref, ReportSubject.titleComment, comment.id),
-          danger: true,
-        ),
+      if (_c.canDelete)
+        sheetAction(Icons.delete_outline_rounded, 'Supprimer le commentaire', _delete, danger: true),
+      if (!_c.isMine) ...[
+        sheetAction(Icons.visibility_off_outlined, 'Masquer le commentaire', _hide),
+        sheetAction(Icons.flag_outlined, 'Signaler', () => report(context, ref, ReportSubject.titleComment, _c.id)),
+        sheetAction(Icons.block_rounded, 'Bloquer l’utilisateur', _block, danger: true),
+      ],
     ],
   );
 
-  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+  Future<void> _hide() async {
     final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(titleCommentsRepositoryProvider).hide(_c.id);
+      widget.onRemoved?.call(CommentRemoval.hidden);
+      showVxSnackOn(messenger, 'Commentaire masqué', icon: Icons.visibility_off_outlined);
+    } on ApiException catch (e) {
+      showVxSnackOn(messenger, e.message, icon: Icons.error_outline_rounded);
+    }
+  }
+
+  Future<void> _block() async {
+    if (await blockMember(context, ref, _c.author)) widget.onRemoved?.call(CommentRemoval.blocked);
+  }
+
+  Future<void> _delete() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final comment = _c;
     final ok = await showVxConfirm(
       context,
       title: 'Supprimer ce commentaire ?',
@@ -496,54 +751,168 @@ class TitleCommentPost extends ConsumerWidget {
     if (!ok) return;
     try {
       await ref.read(titleCommentsRepositoryProvider).delete(comment.id);
-      ref.invalidate(titleSocialProvider(comment.title));
-      onDeleted?.call();
+      if (comment.reviewId == null) ref.invalidate(titleSocialProvider(comment.title));
+      widget.onRemoved?.call(CommentRemoval.deleted);
       showVxSnackOn(messenger, 'Commentaire supprimé', icon: Icons.delete_outline_rounded);
     } on ApiException catch (e) {
       showVxSnackOn(messenger, e.message, icon: Icons.error_outline_rounded);
     }
   }
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final layout = Layout.of(context);
-    final text = Padding(
-      padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xxs)),
-      child: SpoilerText(
-        text: comment.body,
-        spoilers: comment.spoilers && !comment.isMine,
-        maxLines: compact ? 4 : null,
-        style: highlighted
-            ? VxText.body(layout.size(18, tv: 28), color: VxColors.text, height: 1.4)
-            : VxText.body(layout.bodySize, color: VxColors.textSoft, height: 1.4),
-      ),
+  /// « Partager », as in Bingers: the link, to a friend (« Écrire »), the card as an image.
+  Future<void> _share() {
+    final comment = _c;
+    return showActionSheet(
+      context,
+      actions: [
+        if (comment.shareUrl != null)
+          sheetAction(
+            Icons.link_rounded,
+            'Partager le lien',
+            () => shareLink(
+              ref,
+              context,
+              url: comment.shareUrl!,
+              message: 'Un commentaire sur ${comment.titleName ?? 'Vixeo'}',
+            ),
+          ),
+        if (canRecommend(ref))
+          sheetAction(
+            Icons.send_outlined,
+            'Envoyer à un ami',
+            () => recommendToFriend(context, (
+              type: 'comment',
+              id: '${comment.id}',
+              label: 'le commentaire de ${comment.authorName}',
+            )),
+          ),
+        if (canShareImages)
+          sheetAction(Icons.image_outlined, 'Partager la carte', () => openStory(context, StoryContent.comment(comment))),
+      ],
     );
-    final likes = comment.likesCount;
-    final replies = comment.repliesCount;
-    return VxCard(
-      padding: EdgeInsets.all(layout.space(compact ? VxSpace.s : VxSpace.m)),
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final c = _c;
+    final avatar = layout.size(widget.compact ? 32 : 40, tv: 60);
+    final when = c.createdAt == null ? null : timeAgo(c.createdAt!, DateTime.now());
+    final translated = c.isTranslated && !_original;
+    final text = (translated ? c.translation! : c.body).trim();
+    final radius = layout.size(VxRadius.button, tv: VxRadius.buttonTv);
+    final textStyle = VxText.body(
+      widget.highlighted ? layout.size(18, tv: 28) : layout.size(16, tv: 26),
+      color: VxColors.text,
+      height: 1.4,
+    );
+    final likes = c.likesCount;
+    final replies = c.repliesCount;
+
+    Widget body = Text(
+      text,
+      maxLines: widget.compact ? 4 : null,
+      overflow: widget.compact ? TextOverflow.ellipsis : null,
+      style: textStyle,
+    );
+    if (widget.openOnPress) {
+      body = VxFocusable(
+        borderRadius: radius,
+        semanticLabel: '${c.authorName} : $text. Ouvrir la conversation',
+        onPressed: _open,
+        onLongPress: _menu,
+        child: SizedBox(width: double.infinity, child: body),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: layout.space(widget.compact ? VxSpace.s : VxSpace.m)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          MemberLine(
-            profile: comment.author,
-            at: comment.createdAt,
-            trailing: MoreButton(label: 'Options du commentaire', onPressed: () => _menu(context, ref)),
+          Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: VxFocusable(
+                    borderRadius: radius,
+                    semanticLabel: '${c.authorName}, @${c.author.username}${when == null ? '' : ', $when'}',
+                    onPressed: () => context.push(AccountTile.location(c.author.username)),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AvatarTile(
+                          avatarId: c.author.avatar,
+                          photoUrl: c.author.photoUrl,
+                          initial: ProfileHeader.initialOf(c.author.name),
+                          size: avatar,
+                          radius: avatar / 2,
+                        ),
+                        SizedBox(width: layout.space(VxSpace.s)),
+                        Flexible(
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: c.authorName,
+                                  style: VxText.body(layout.bodySize, weight: FontWeight.w600, color: VxColors.textSecondary),
+                                ),
+                                if (when != null)
+                                  TextSpan(
+                                    text: '  ·  $when',
+                                    style: VxText.body(layout.bodySize, color: VxColors.textMuted),
+                                  ),
+                              ],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              MoreButton(label: 'Options du commentaire', onPressed: _menu),
+            ],
           ),
           SizedBox(height: layout.space(VxSpace.xs)),
-          if (openOnPress)
-            VxFocusable(
-              borderRadius: layout.size(VxRadius.button, tv: VxRadius.buttonTv),
-              semanticLabel: '${comment.author.name} : ${comment.spoilers && !comment.isMine ? 'contient des spoilers' : comment.body}. Ouvrir la conversation',
-              onPressed: () => _open(context),
-              child: SizedBox(width: double.infinity, child: text),
-            )
-          else
-            text,
-          if (!compact) ...[
-            SizedBox(height: layout.space(VxSpace.xxs)),
+          if (_covered)
+            _SpoilerCover(onReveal: () => setState(() => _revealed = true))
+          else ...[
+            if (text.isNotEmpty) body,
+            if (c.isTranslated)
+              Padding(
+                padding: EdgeInsets.only(top: layout.space(VxSpace.xxs)),
+                child: _TranslationLine(
+                  language: c.language,
+                  original: _original,
+                  onToggle: () => setState(() => _original = !_original),
+                ),
+              ),
+            if (c.attachment != null)
+              Padding(
+                padding: EdgeInsets.only(top: layout.space(VxSpace.s)),
+                child: CommentMedia(
+                  attachment: c.attachment!,
+                  maxHeight: widget.compact ? layout.size(160, tv: 240) : null,
+                  onPressed: widget.openOnPress ? _open : () => openCommentMedia(context, c.attachment!),
+                ),
+              ),
+          ],
+          if (!widget.compact) ...[
+            SizedBox(height: layout.space(VxSpace.xs)),
             Row(
               children: [
+                CountAction(
+                  icon: c.liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                  count: likes,
+                  color: c.liked ? VxColors.accent : null,
+                  label: [c.liked ? 'Je n’aime plus' : 'J’aime', if (likes > 0) '$likes J’aime'].join(', '),
+                  onPressed: _like,
+                ),
+                SizedBox(width: layout.space(VxSpace.s)),
                 CountAction(
                   icon: Icons.mode_comment_outlined,
                   count: replies,
@@ -552,19 +921,12 @@ class TitleCommentPost extends ConsumerWidget {
                     1 => 'Répondre, 1 réponse',
                     final n => 'Répondre, $n réponses',
                   },
-                  onPressed: openOnPress ? () => _open(context) : null,
+                  onPressed: widget.onReply ?? (widget.openOnPress ? _open : null),
                 ),
-                SizedBox(width: layout.space(VxSpace.s)),
-                CountAction(
-                  icon: comment.liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                  count: likes,
-                  color: comment.liked ? VxColors.accent : null,
-                  label: [
-                    comment.liked ? 'Je n’aime plus' : 'J’aime',
-                    if (likes > 0) '$likes J’aime',
-                  ].join(', '),
-                  onPressed: () => _like(context, ref),
-                ),
+                if (canShareLinks) ...[
+                  SizedBox(width: layout.space(VxSpace.s)),
+                  CountAction(icon: Icons.share_outlined, count: 0, label: 'Partager', onPressed: _share),
+                ],
               ],
             ),
           ],
@@ -574,101 +936,193 @@ class TitleCommentPost extends ConsumerWidget {
   }
 }
 
-/// The field to write a comment or a reply: the text (500 characters), « Contient des spoilers »
-/// and « Publier ». [onSend] publishes it; the field is emptied once it is.
-class CommentComposer extends StatefulWidget {
-  const CommentComposer({super.key, required this.hint, required this.onSend, this.compact = false});
+/// « Contient des spoilers · Afficher »: the text and the photo hidden until the reader asks.
+class _SpoilerCover extends StatelessWidget {
+  const _SpoilerCover({required this.onReveal});
 
-  final String hint;
-  final Future<void> Function(String body, bool spoilers) onSend;
-
-  /// Under a thread: one line to start with.
-  final bool compact;
-
-  /// Characters of a comment, at most (the API's).
-  static const maxLength = 500;
-
-  @override
-  State<CommentComposer> createState() => _CommentComposerState();
-}
-
-class _CommentComposerState extends State<CommentComposer> {
-  final _field = TextEditingController();
-  bool _spoilers = false;
-  bool _sending = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _field.addListener(() => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    _field.dispose();
-    super.dispose();
-  }
-
-  Future<void> _send() async {
-    final text = _field.text.trim();
-    if (text.isEmpty || _sending) return;
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _sending = true);
-    try {
-      await widget.onSend(text, _spoilers);
-      _field.clear();
-      if (mounted) setState(() => _spoilers = false);
-    } on ApiException catch (e) {
-      showVxSnackOn(messenger, e.message, icon: Icons.error_outline_rounded);
-    } finally {
-      if (mounted) setState(() => _sending = false);
-    }
-  }
+  final VoidCallback onReveal;
 
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    final empty = _field.text.trim().isEmpty;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        TextField(
-          controller: _field,
-          minLines: widget.compact ? 1 : 2,
-          maxLines: 5,
-          maxLength: CommentComposer.maxLength,
-          textCapitalization: TextCapitalization.sentences,
-          style: VxText.body(layout.bodySize),
-          decoration: InputDecoration(
-            hintText: widget.hint,
-            // The count only near the end.
-            counterText: _field.text.length > CommentComposer.maxLength - 50
-                ? '${_field.text.length}/${CommentComposer.maxLength}'
-                : '',
-          ),
+    final radius = layout.size(VxRadius.button, tv: VxRadius.buttonTv);
+    return VxFocusable(
+      borderRadius: radius,
+      semanticLabel: 'Contient des spoilers. Afficher',
+      onPressed: onReveal,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: layout.space(VxSpace.s), vertical: layout.space(VxSpace.xs)),
+        decoration: BoxDecoration(
+          color: VxColors.text.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(radius),
         ),
-        SizedBox(height: layout.space(VxSpace.xxs)),
-        Row(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: SpoilerSwitch(
-                value: _spoilers,
-                scale: uiScale(context),
-                onChanged: (value) => setState(() => _spoilers = value),
+            Icon(Icons.visibility_off_outlined, size: layout.size(18, tv: 28), color: VxColors.textSecondary),
+            SizedBox(width: layout.space(VxSpace.xs)),
+            Flexible(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'Contient des spoilers · ',
+                      style: VxText.body(layout.captionSize, color: VxColors.textSecondary),
+                    ),
+                    TextSpan(
+                      text: 'Afficher',
+                      style: VxText.body(layout.captionSize, color: VxColors.accent, weight: FontWeight.w700),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            SizedBox(width: layout.space(VxSpace.s)),
-            VxButton(
-              label: 'Publier',
-              icon: Icons.send_rounded,
-              dense: true,
-              loading: _sending,
-              onPressed: empty ? null : _send,
             ),
           ],
         ),
-      ],
+      ),
     );
   }
 }
+
+/// « Traduit depuis l’anglais · Afficher l’original » (or « Afficher la traduction »).
+class _TranslationLine extends StatelessWidget {
+  const _TranslationLine({required this.language, required this.original, required this.onToggle});
+
+  final String? language;
+  final bool original;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final from = translatedFrom(language);
+    final action = original ? 'Afficher la traduction' : 'Afficher l’original';
+    return VxFocusable(
+      borderRadius: layout.size(VxRadius.button, tv: VxRadius.buttonTv),
+      semanticLabel: '$from. $action',
+      onPressed: onToggle,
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xxs)),
+        child: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: '$from · ', style: VxText.body(layout.captionSize, color: VxColors.textMuted)),
+              TextSpan(
+                text: action,
+                style: VxText.body(layout.captionSize, weight: FontWeight.w600, color: VxColors.textSecondary),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The photo or the GIF of a comment, with rounded corners, its shape kept ([maxHeight] at most:
+/// narrower then); « GIF » in a corner of a GIF.
+class CommentMedia extends StatelessWidget {
+  const CommentMedia({super.key, required this.attachment, this.onPressed, this.maxHeight, this.onRemove});
+
+  final CommentAttachment attachment;
+  final VoidCallback? onPressed;
+  final double? maxHeight;
+
+  /// A cross in the corner (the page to write: remove it).
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final radius = layout.size(16, tv: 24);
+    final ratio = attachment.aspectRatio;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxHeight = this.maxHeight ?? layout.size(420, tv: 640);
+        final width = constraints.maxWidth.isFinite ? constraints.maxWidth : maxHeight * ratio;
+        final height = math.min(width / ratio, maxHeight);
+        final shownWidth = height * ratio;
+        final image = ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: SizedBox(
+            width: shownWidth,
+            height: height,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                NetImage(url: attachment.url, seed: attachment.url.hashCode),
+                if (attachment.isGif)
+                  Positioned(
+                    left: layout.space(VxSpace.xs),
+                    bottom: layout.space(VxSpace.xs),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: layout.space(VxSpace.xs), vertical: 2),
+                      decoration: BoxDecoration(color: VxColors.scrim, borderRadius: BorderRadius.circular(6)),
+                      child: Text('GIF', style: VxText.body(layout.size(11, tv: 18), weight: FontWeight.w700)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              VxFocusable(
+                borderRadius: radius,
+                semanticLabel: attachment.isGif ? 'GIF' : 'Photo',
+                onPressed: onPressed,
+                child: image,
+              ),
+              if (onRemove != null)
+                Positioned(
+                  top: layout.space(VxSpace.xs),
+                  right: layout.space(VxSpace.xs),
+                  child: VxFocusable(
+                    borderRadius: layout.size(16, tv: 24),
+                    semanticLabel: attachment.isGif ? 'Retirer le GIF' : 'Retirer la photo',
+                    onPressed: onRemove,
+                    child: Container(
+                      width: layout.size(32, tv: 48),
+                      height: layout.size(32, tv: 48),
+                      decoration: const BoxDecoration(color: VxColors.scrim, shape: BoxShape.circle),
+                      child: Icon(Icons.close_rounded, size: layout.size(18, tv: 28), color: VxColors.text),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The photo or the GIF of a comment over everything, to zoom (pinch, wheel).
+Future<void> openCommentMedia(BuildContext context, CommentAttachment attachment) =>
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (context) => Scaffold(
+          backgroundColor: Colors.black,
+          body: Stack(
+            children: [
+              Positioned.fill(
+                child: InteractiveViewer(
+                  maxScale: 5,
+                  child: NetImage(url: attachment.url, fit: BoxFit.contain, seed: attachment.url.hashCode),
+                ),
+              ),
+              SafeArea(
+                child: Padding(
+                  padding: EdgeInsets.all(Layout.of(context).space(VxSpace.xs)),
+                  child: VxBackButton(backdrop: true, autofocus: true, onPressed: () => Navigator.of(context).pop()),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );

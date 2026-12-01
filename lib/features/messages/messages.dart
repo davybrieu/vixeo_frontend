@@ -132,7 +132,7 @@ class ChatMessage {
   final SharedCard? shared;
 }
 
-/// A title, a review or a list in a message (`shared`, vixeo_backend/docs/messagerie.md): what it
+/// A title, a review, a list or a comment in a message (`shared`, vixeo_backend/docs/messagerie.md): what it
 /// was when it was sent (picture, title, a line), and the page a press opens.
 class SharedCard {
   const SharedCard({
@@ -163,6 +163,15 @@ class SharedCard {
           excerpt: json['excerpt'] as String?,
           images: [if (json['poster_url'] case final String url) url],
         );
+      case 'comment':
+        return SharedCard(
+          kind: 'comment',
+          title: json['title'] as String? ?? '',
+          path: '/comments/${json['comment_id']}',
+          subtitle: by == null || by.isEmpty ? 'Commentaire' : 'Commentaire de @$by',
+          excerpt: json['excerpt'] as String?,
+          images: [if (json['poster_url'] case final String url) url],
+        );
       case 'list':
         final count = json['items_count'] as int? ?? 0;
         return SharedCard(
@@ -189,7 +198,7 @@ class SharedCard {
     }
   }
 
-  /// `title`, `review` or `list`.
+  /// `title`, `review`, `list` or `comment`.
   final String kind;
   final String title;
 

@@ -658,9 +658,9 @@ lib/
     suivis) ; la page suivante en arrivant à la fin ; « Comptes à suivre » (`SuggestionCard`,
     `GET /social/suggestions`, « 82 % de goûts en commun ») après le 3ᵉ élément, ou seuls quand
     l'onglet est vide. Pas de bouton « Messages » (il a son onglet).
-  - **Avis** : un avis a sa page (`ReviewThreadScreen`, `/reviews/:id`) avec ses **commentaires**
-    (`CommentsSection` : « Contient des spoilers » `SpoilerSwitch`, « Publier » ; lus seulement
-    sur TV) ; un avis ou un commentaire avec spoilers est caché derrière « Contient des spoilers ·
+  - **Avis** : un avis a sa page (`ReviewThreadScreen`, `/reviews/:id`) avec ses **commentaires**,
+    **les mêmes que ceux d'un titre** (`CommentsFeed`, voir « Commentaires façon Bingers » ; l'avis
+    en tête de la page ; `CommentsSection` ne sert plus qu'aux listes) ; un avis ou un commentaire avec spoilers est caché derrière « Contient des spoilers ·
     Afficher » (`SpoilerText`), sauf pour son auteur ; la page de note a aussi
     « Contient des spoilers » (`MyRating.spoilers`, `contains_spoilers`). « Avis » sur la fiche :
     « Voir tout » → `TitleReviewsScreen` (`/title/:type/:id/reviews`, Populaires / Récents).
@@ -700,17 +700,42 @@ lib/
     mieux notés, série de l'année) ; **« Partager en image »** d'un avis, d'une liste ou de l'année
     (`StoryScreen`, format story 1080 × 1920 : feuille de partage d'Android, dossier
     Téléchargements sur Windows ; pas sur TV).
-  - **Commentaires d'un film ou d'une série, comme sur Twitter** (demande du développeur,
-    30/11/2026 ; `title_comments.dart`, `title_comments_screen.dart`) : « Commentaires » sous le
-    résumé de la fiche (avec leur nombre, `TitleSocial.commentsCount` ; « Avis » est la ligne
-    suivante) ouvre `TitleCommentsScreen` (`/title/:type/:id/comments?title=`) : le champ
-    (`CommentComposer`, 500 caractères, spoilers, « Publier » ; pas sur TV), « Populaires » /
-    « Récents », les commentaires 20 par 20 (`TitleCommentPost` : auteur, texte, « Répondre » avec le
-    nombre de réponses, cœur avec le nombre de J'aime, « … » : supprimer le mien ou signaler,
-    `ReportSubject.titleComment`). Un appui ouvre le fil (`CommentThreadScreen`, `/comments/:id`) :
-    le titre, les commentaires auxquels il répond, le commentaire, ses réponses et, en bas,
-    « Répondre à … ». Notifications `title_comment_reply` / `title_comment_like` (ouvrent le fil).
-    Test : `test/title_comments_test.dart`.
+  - **Commentaires façon Bingers** (demande du développeur, 30/11/2026 puis 01/12/2026 d'après des
+    captures de Bingers ; `title_comments.dart`, `title_comments_screen.dart`,
+    `comment_composer_screen.dart` ; API : `vixeo_backend/docs/social.md`) : **le même système pour
+    un film ou une série et pour un avis** (`CommentsFeed(target: CommentTarget.title / .review)`).
+    « Commentaires » sous le résumé de la fiche (avec leur nombre, `TitleSocial.commentsCount`)
+    ouvre `TitleCommentsScreen` (`/title/:type/:id/comments?title=`) ; la page d'un avis montre
+    l'avis puis ses commentaires. En-tête « Commentaires » avec **le tri à droite** (icône filtre,
+    `showVxChoice` : « Populaires » / « Récents »), puis **« Tous » / « Abonnements »** (`CommentTabs`,
+    deux pilules ; « Abonnements » = les comptes suivis et les miens, `filter=following`), les
+    commentaires 20 par 20 **l'un sous l'autre, séparés par un trait** (`CommentPost` : avatar, nom
+    et date, « … », le texte ; **« Traduit depuis l’anglais · Afficher l’original »** quand l'API l'a
+    traduit (DeepL, `translation`, `language`, `translatedFrom`) ; **la photo ou le GIF**
+    (`CommentMedia`, coins arrondis, sa forme gardée, « GIF » dans un coin ; un appui l'ouvre en
+    grand sur le fil, `openCommentMedia`) ; avec spoilers, texte et image derrière « Contient des
+    spoilers · Afficher » sauf pour l'auteur ; puis le cœur et ses J'aime, les réponses, et
+    **« Partager »** (feuille : « Partager le lien » `share_url` `vixeo.app/comments/{id}`,
+    « Envoyer à un ami » (carte `comment` dans les messages, `SharedCard`) et « Partager la carte »
+    (`StoryContent.comment`) ; pas sur TV)). **« … »** (feuille sans titre, comme Bingers) :
+    « Masquer le commentaire » (pour moi seulement, `PUT /social/title-comments/{id}/hide`),
+    « Signaler », « Bloquer l’utilisateur » (rouge, `blockMember` : tous ses commentaires partent) ;
+    le mien, ou un commentaire de mon avis : « Supprimer le commentaire ». **« + »** en bas à droite
+    (`WriteCommentButton`, dégradé jade ; pas sur TV) ouvre **une page pour écrire**
+    (`CommentComposerScreen`, `openCommentComposer`, poussée par le `Navigator` : pas d'adresse) :
+    « ✕ » et « Publier » (actif dès qu'il y a un texte, une photo ou un GIF) en haut, « Évitez les
+    spoilers. D’autres peuvent lire ce commentaire avant d’avoir vu le film ou la série. », le texte
+    (500 caractères), la photo ou le GIF choisi (« ✕ » pour le retirer), et en bas la photo
+    (`file_picker`, JPEG / PNG / WebP, 8 Mo au plus ; pas sur TV), **« GIF »** (`GifPickerScreen` :
+    tendances puis recherche dans GIPHY **par l'API** `GET /social/gifs`, grille 24 par 24,
+    « Powered by GIPHY » en bas, exigé par GIPHY) et « Spoilers » ; partir avec un brouillon
+    demande **« Abandonner le commentaire ? »** (« Votre brouillon et vos pièces jointes seront
+    perdus. », « Abandonner » / « Continuer à écrire », `showVxConfirm(cancel:)`). Un appui sur un
+    commentaire ouvre son fil (`CommentThreadScreen`, `/comments/:id`) : le titre ou « Sur l’avis
+    de @lea · Dune », les commentaires auxquels il répond, le commentaire, ses réponses et, en bas,
+    « Répondre à … » qui ouvre la même page pour écrire (« En réponse à @max »). Notifications
+    `title_comment_reply`, `title_comment_like` et `review_comment` (ouvrent le fil ; « Photo » /
+    « GIF » pour un commentaire sans texte). Test : `test/title_comments_test.dart`.
   - **Fiche** : `TitleSocialSection` (`GET /social/titles/{type}/{id}`) : abonnés qui l'ont vu,
     leur moyenne, avis populaires, listes qui l'ont ; rien pour un titre sans activité.
   - **Note en fin de lecture** (demande du développeur, 23/11/2026) : dans les derniers 8 % d'un

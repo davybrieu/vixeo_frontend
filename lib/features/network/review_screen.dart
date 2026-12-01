@@ -14,14 +14,16 @@ import '../tmdb/rating_form.dart' show StarRow;
 import '../tmdb/review_screen.dart' show RatingSubject, ReviewScreen;
 import '../tmdb/tmdb.dart';
 import 'actions.dart';
-import 'comments.dart';
 import 'network.dart';
 import 'share_image.dart';
+import 'title_comments.dart';
+import 'title_comments_screen.dart' show CommentsFeed;
 import 'widgets.dart';
 
 /// A review and its comments (`/reviews/:id`, vixeo_backend/docs/social.md): the title, the author,
-/// the stars and the whole comment (behind « Afficher » with spoilers), « J'aime », then the
-/// conversation. Mine: « Modifier mon avis » (« Mon avis », `/reviews/movie/550`).
+/// the stars and the whole comment (behind « Afficher » with spoilers), « J'aime », then its
+/// comments as in Bingers, the same as those of a title (`CommentsFeed`: « Tous » / « Abonnements »,
+/// the sort, « + »). Mine: « Modifier mon avis » (« Mon avis », `/reviews/movie/550`).
 class ReviewThreadScreen extends ConsumerStatefulWidget {
   const ReviewThreadScreen({super.key, required this.id});
 
@@ -56,8 +58,11 @@ class _ReviewThreadScreenState extends ConsumerState<ReviewThreadScreen> {
     final item = value.item;
     final comment = item.comment?.trim() ?? '';
     final count = value.commentsCount + _comments;
-    return NetworkPage(
+    return CommentsFeed(
+      // The same review, the same comments (a new key: read again).
+      key: ValueKey(('review-comments', widget.id)),
       title: value.isMine ? 'Mon avis' : 'Avis de ${value.author.name}',
+      target: CommentTarget.review(widget.id, (type: item.mediaType, id: item.id)),
       actions: [
         VxHeaderAction(
           icon: Icons.more_horiz_rounded,
@@ -67,10 +72,10 @@ class _ReviewThreadScreenState extends ConsumerState<ReviewThreadScreen> {
       ],
       onRefresh: () async {
         ref.invalidate(socialReviewProvider(widget.id));
-        ref.invalidate(commentsProvider((list: false, id: widget.id)));
         setState(() => _comments = 0);
       },
-      children: [
+      onCountChanged: (delta) => setState(() => _comments += delta),
+      header: [
         TitleBanner(title: value.title, subtitle: item.subtitle),
         SizedBox(height: layout.sectionGap),
         VxCard(
@@ -110,8 +115,8 @@ class _ReviewThreadScreenState extends ConsumerState<ReviewThreadScreen> {
                     ),
                   CountAction(
                     icon: Icons.mode_comment_outlined,
-                    count: count,
-                    label: '$count ${count > 1 ? 'commentaires' : 'commentaire'}',
+                    count: count < 0 ? 0 : count,
+                    label: '${count < 0 ? 0 : count} ${count > 1 ? 'commentaires' : 'commentaire'}',
                   ),
                   const Spacer(),
                   if (!DeviceInfo.isTv)
@@ -140,10 +145,8 @@ class _ReviewThreadScreenState extends ConsumerState<ReviewThreadScreen> {
           ),
         ],
         SizedBox(height: layout.sectionGap),
-        CommentsSection(
-          subject: (list: false, id: widget.id),
-          onCountChanged: (delta) => setState(() => _comments += delta),
-        ),
+        Text('Commentaires', style: VxText.title(layout.sectionTitleSize)),
+        SizedBox(height: layout.titleGap),
       ],
     );
   }

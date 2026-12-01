@@ -1,0 +1,659 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/api/api_exception.dart';
+import '../../core/design.dart';
+import '../../core/device/layout.dart';
+import '../../core/theme.dart';
+import '../../core/widgets/choice.dart';
+import '../../core/widgets/common.dart';
+import '../../core/widgets/focusable.dart';
+import '../../core/widgets/page_header.dart';
+import 'title_comments.dart';
+import 'title_comments_screen.dart' show CommentMedia;
+
+// The page to write a comment or a reply, as in Bingers (developer's request, 01/12/2026): « ✕ »
+// and « Publier » at the top, « Évitez les spoilers… », the text, the photo or the GIF chosen, and
+// at the bottom the photo, « GIF » and « Contient des spoilers ». Leaving with a draft asks first:
+// « Abandonner le commentaire ? ». A page, not a window (« pas de fenêtre pour saisir »).
+
+/// Characters of a comment, at most (the API's).
+const commentMaxLength = 500;
+
+/// A photo sent with a comment, at most (the API's 8 MB).
+const commentPhotoMaxBytes = 8 * 1024 * 1024;
+
+/// Opens the page to write a comment on [target] (a reply to [parent]); the comment published, or
+/// null when the page is left.
+Future<TitleComment?> openCommentComposer(BuildContext context, {required CommentTarget target, TitleComment? parent}) =>
+    Navigator.of(context, rootNavigator: true).push<TitleComment>(
+      MaterialPageRoute(builder: (_) => CommentComposerScreen(target: target, parent: parent)),
+    );
+
+/// The GIF picker over everything: the GIF chosen, or null.
+Future<GiphyGif?> pickGif(BuildContext context) =>
+    Navigator.of(context, rootNavigator: true).push<GiphyGif>(MaterialPageRoute(builder: (_) => const GifPickerScreen()));
+
+/// A photo of the device can be added here (not on a TV: no files to choose).
+bool get canAddCommentPhoto => !DeviceInfo.isTv;
+
+class CommentComposerScreen extends ConsumerStatefulWidget {
+  const CommentComposerScreen({super.key, required this.target, this.parent});
+
+  final CommentTarget target;
+
+  /// The comment answered; null: a comment on the title or the review.
+  final TitleComment? parent;
+
+  @override
+  ConsumerState<CommentComposerScreen> createState() => _CommentComposerScreenState();
+}
+
+class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
+  final _field = TextEditingController();
+  CommentPhoto? _photo;
+  GiphyGif? _gif;
+  bool _spoilers = false;
+  bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _field.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  bool get _dirty => _field.text.trim().isNotEmpty || _photo != null || _gif != null;
+
+  bool get _canPublish => _dirty && !_sending && _field.text.trim().length <= commentMaxLength;
+
+  /// « ✕ », Retour: with a draft, « Abandonner le commentaire ? » first.
+  Future<void> _close() async {
+    if (_sending) return;
+    if (_dirty) {
+      final leave = await showVxConfirm(
+        context,
+        title: 'Abandonner le commentaire ?',
+        message: 'Votre brouillon et vos pièces jointes seront perdus.',
+        confirm: 'Abandonner',
+        cancel: 'Continuer à écrire',
+        danger: true,
+      );
+      if (!leave || !mounted) return;
+    }
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _pickPhoto() async {
+    final file = await FilePicker.pickFile(type: FileType.image);
+    if (file == null || !mounted) return;
+    final name = file.name;
+    final extension = name.contains('.') ? name.split('.').last.toLowerCase() : '';
+    if (!const {'jpg', 'jpeg', 'png', 'webp'}.contains(extension)) {
+      showVxSnack(context, 'Choisissez une photo JPEG, PNG ou WebP.', icon: Icons.error_outline_rounded);
+      return;
+    }
+    final length = file.lengthSync() ?? await file.length() ?? 0;
+    if (!mounted) return;
+    if (length <= 0 || length > commentPhotoMaxBytes) {
+      showVxSnack(
+        context,
+        length <= 0 ? 'Cette image ne peut pas être lue.' : 'Cette photo est trop lourde (8 Mo au plus).',
+        icon: Icons.error_outline_rounded,
+      );
+      return;
+    }
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in file.readAsByteStream()) {
+      bytes.add(chunk);
+    }
+    if (!mounted) return;
+    setState(() {
+      _photo = (bytes: bytes.takeBytes(), filename: name);
+      _gif = null;
+    });
+  }
+
+  Future<void> _pickGif() async {
+    final gif = await pickGif(context);
+    if (gif == null || !mounted) return;
+    setState(() {
+      _gif = gif;
+      _photo = null;
+    });
+  }
+
+  Future<void> _publish() async {
+    if (!_canPublish) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    setState(() => _sending = true);
+    try {
+      final comment = await ref
+          .read(titleCommentsRepositoryProvider)
+          .add(
+            widget.target,
+            _field.text.trim(),
+            spoilers: _spoilers,
+            parentId: widget.parent?.id,
+            photo: _photo,
+            gifId: _gif?.id,
+          );
+      navigator.pop(comment);
+    } on ApiException catch (e) {
+      showVxSnackOn(messenger, e.message, icon: Icons.error_outline_rounded);
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final parent = widget.parent;
+    final length = _field.text.trim().length;
+    return PopScope(
+      canPop: !_dirty && !_sending,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _close();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // « ✕ » and « Publier ».
+              Padding(
+                padding: EdgeInsets.fromLTRB(layout.gutter, layout.space(VxSpace.xs), layout.gutter, layout.space(VxSpace.xs)),
+                child: Row(
+                  children: [
+                    _RoundButton(icon: Icons.close_rounded, label: 'Fermer', onPressed: _close),
+                    const Spacer(),
+                    VxButton(
+                      label: 'Publier',
+                      dense: true,
+                      loading: _sending,
+                      onPressed: _canPublish ? _publish : null,
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.symmetric(horizontal: layout.gutter, vertical: layout.space(VxSpace.xs)),
+                  children: [
+                    if (parent != null) ...[
+                      _Answering(parent: parent),
+                      SizedBox(height: layout.space(VxSpace.s)),
+                    ],
+                    _SpoilerBanner(spoilers: _spoilers),
+                    SizedBox(height: layout.space(VxSpace.s)),
+                    TextField(
+                      controller: _field,
+                      autofocus: !DeviceInfo.isTv,
+                      minLines: 3,
+                      maxLines: null,
+                      maxLength: commentMaxLength,
+                      textCapitalization: TextCapitalization.sentences,
+                      style: VxText.body(layout.size(17, tv: 28), color: VxColors.text, height: 1.4),
+                      decoration: InputDecoration(
+                        hintText: parent == null ? 'Écrivez votre commentaire…' : 'Votre réponse…',
+                        hintStyle: VxText.body(layout.size(17, tv: 28), color: VxColors.textMuted, height: 1.4),
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                        // The count only near the end.
+                        counterText: length > commentMaxLength - 50 ? '$length/$commentMaxLength' : '',
+                      ),
+                    ),
+                    if (_photo != null || _gif != null) ...[
+                      SizedBox(height: layout.space(VxSpace.s)),
+                      if (_photo != null)
+                        _PhotoPreview(bytes: _photo!.bytes, onRemove: () => setState(() => _photo = null))
+                      else
+                        CommentMedia(attachment: _gif!.attachment, onRemove: () => setState(() => _gif = null)),
+                    ],
+                  ],
+                ),
+              ),
+              // The photo, « GIF », « Contient des spoilers ».
+              Container(
+                decoration: const BoxDecoration(border: Border(top: BorderSide(color: VxColors.line))),
+                padding: EdgeInsets.symmetric(horizontal: layout.gutter - layout.space(VxSpace.xs), vertical: layout.space(VxSpace.xs)),
+                child: Row(
+                  children: [
+                    if (canAddCommentPhoto)
+                      _ToolButton(
+                        label: 'Ajouter une photo',
+                        onPressed: _sending ? null : _pickPhoto,
+                        child: Icon(Icons.image_outlined, size: layout.size(26, tv: 40), color: VxColors.textSecondary),
+                      ),
+                    _ToolButton(
+                      label: 'Ajouter un GIF',
+                      onPressed: _sending ? null : _pickGif,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: layout.size(4, tv: 6), vertical: layout.size(1, tv: 2)),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: VxColors.textSecondary, width: 1.8),
+                          borderRadius: BorderRadius.circular(layout.size(6, tv: 9)),
+                        ),
+                        child: Text(
+                          'GIF',
+                          style: VxText.body(layout.size(12, tv: 18), weight: FontWeight.w800, color: VxColors.textSecondary),
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    _SpoilerToggle(value: _spoilers, onChanged: (value) => setState(() => _spoilers = value)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// « En réponse à @max », with the beginning of what is answered.
+class _Answering extends StatelessWidget {
+  const _Answering({required this.parent});
+
+  final TitleComment parent;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final text = parent.spoilers && !parent.isMine
+        ? 'Contient des spoilers'
+        : (parent.isTranslated ? parent.translation! : parent.body).trim();
+    return Container(
+      padding: EdgeInsets.only(left: layout.space(VxSpace.s)),
+      decoration: const BoxDecoration(border: Border(left: BorderSide(color: VxColors.lineStrong, width: 2))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'En réponse à @${parent.author.username}',
+            style: VxText.body(layout.captionSize, weight: FontWeight.w600, color: VxColors.textSecondary),
+          ),
+          if (text.isNotEmpty)
+            Text(
+              text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: VxText.body(layout.captionSize, color: VxColors.textMuted),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// « Évitez les spoilers… », or what happens to a comment marked as containing some.
+class _SpoilerBanner extends StatelessWidget {
+  const _SpoilerBanner({required this.spoilers});
+
+  final bool spoilers;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    return Container(
+      padding: EdgeInsets.all(layout.space(VxSpace.s)),
+      decoration: BoxDecoration(
+        color: VxColors.accent.withValues(alpha: 0.07),
+        border: Border.all(color: VxColors.accent.withValues(alpha: 0.35)),
+        borderRadius: BorderRadius.circular(layout.size(14, tv: 20)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.visibility_off_outlined, size: layout.size(22, tv: 34), color: VxColors.accent),
+          SizedBox(width: layout.space(VxSpace.s)),
+          Expanded(
+            child: Text(
+              spoilers
+                  ? 'Ce commentaire sera caché derrière « Contient des spoilers » pour les autres membres.'
+                  : 'Évitez les spoilers. D’autres peuvent lire ce commentaire avant d’avoir vu le film ou la série.',
+              style: VxText.body(layout.captionSize, color: VxColors.textSoft, height: 1.45),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// « Contient des spoilers » at the bottom of the page: an eye, green when it is on.
+class _SpoilerToggle extends StatelessWidget {
+  const _SpoilerToggle({required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final color = value ? VxColors.accent : VxColors.textSecondary;
+    final radius = layout.size(18, tv: 28);
+    return Semantics(
+      toggled: value,
+      child: VxFocusable(
+        borderRadius: radius,
+        semanticLabel: 'Contient des spoilers${value ? ', activé' : ''}',
+        onPressed: () => onChanged(!value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: EdgeInsets.symmetric(horizontal: layout.space(VxSpace.s), vertical: layout.space(VxSpace.xs)),
+          decoration: BoxDecoration(
+            color: value ? VxColors.accent.withValues(alpha: 0.14) : Colors.transparent,
+            borderRadius: BorderRadius.circular(radius),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                value ? Icons.visibility_off_rounded : Icons.visibility_off_outlined,
+                size: layout.size(20, tv: 30),
+                color: color,
+              ),
+              SizedBox(width: layout.space(VxSpace.xxs)),
+              Text('Spoilers', style: VxText.body(layout.captionSize, weight: FontWeight.w600, color: color)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A button of the bottom bar (the photo, « GIF »).
+class _ToolButton extends StatelessWidget {
+  const _ToolButton({required this.label, required this.onPressed, required this.child});
+
+  final String label;
+  final VoidCallback? onPressed;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = Layout.of(context).size(48, tv: 72);
+    return VxFocusable(
+      borderRadius: size / 2,
+      semanticLabel: label,
+      onPressed: onPressed,
+      child: SizedBox(width: size, height: size, child: Center(child: child)),
+    );
+  }
+}
+
+/// « ✕ » at the top left: a round dark button.
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({required this.icon, required this.label, required this.onPressed});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final size = VxBackButton.sizeOf(layout);
+    return VxFocusable(
+      borderRadius: size / 2,
+      semanticLabel: label,
+      onPressed: onPressed,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: const BoxDecoration(color: VxColors.surfaceHigh, shape: BoxShape.circle),
+        child: Icon(icon, size: VxBackButton.iconSizeOf(layout), color: VxColors.text),
+      ),
+    );
+  }
+}
+
+/// The photo chosen, its shape kept, with « ✕ » to remove it.
+class _PhotoPreview extends StatelessWidget {
+  const _PhotoPreview({required this.bytes, required this.onRemove});
+
+  final Uint8List bytes;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final radius = layout.size(16, tv: 24);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Stack(
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: layout.size(360, tv: 540)),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(radius),
+              child: Image.memory(
+                bytes,
+                fit: BoxFit.contain,
+                cacheWidth: 1200,
+                semanticLabel: 'Photo choisie',
+                errorBuilder: (_, _, _) => Container(
+                  width: layout.size(200, tv: 300),
+                  height: layout.size(120, tv: 180),
+                  color: VxColors.surface,
+                  alignment: Alignment.center,
+                  child: Icon(Icons.image_outlined, color: VxColors.textMuted, size: layout.size(32, tv: 48)),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: layout.space(VxSpace.xs),
+            right: layout.space(VxSpace.xs),
+            child: VxFocusable(
+              borderRadius: layout.size(16, tv: 24),
+              semanticLabel: 'Retirer la photo',
+              onPressed: onRemove,
+              child: Container(
+                width: layout.size(32, tv: 48),
+                height: layout.size(32, tv: 48),
+                decoration: const BoxDecoration(color: VxColors.scrim, shape: BoxShape.circle),
+                child: Icon(Icons.close_rounded, size: layout.size(18, tv: 28), color: VxColors.text),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// « GIF »: GIPHY's GIFs searched through the API (the trending ones first), 24 at a time as the
+/// grid scrolls; a press chooses one. « Powered by GIPHY » at the bottom, as GIPHY requires.
+class GifPickerScreen extends ConsumerStatefulWidget {
+  const GifPickerScreen({super.key});
+
+  @override
+  ConsumerState<GifPickerScreen> createState() => _GifPickerScreenState();
+}
+
+class _GifPickerScreenState extends ConsumerState<GifPickerScreen> {
+  final _search = TextEditingController();
+  final _scroll = ScrollController();
+  final _gifs = <GiphyGif>[];
+  Timer? _debounce;
+  String _query = '';
+  int _page = 0;
+  bool _hasMore = true;
+  bool _loading = false;
+  bool _available = true;
+  Object? _error;
+  int _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      if (_scroll.position.extentAfter < 600) _load();
+    });
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load({bool reset = false}) async {
+    if (reset) {
+      _generation++;
+      _gifs.clear();
+      _page = 0;
+      _hasMore = true;
+      _error = null;
+      _loading = false;
+    }
+    if (_loading || !_hasMore) return;
+    final generation = _generation;
+    setState(() => _loading = true);
+    try {
+      final page = await ref.read(titleCommentsRepositoryProvider).gifs(_query, page: _page + 1);
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _available = page.available;
+        final known = {for (final g in _gifs) g.id};
+        _gifs.addAll(page.gifs.where((g) => !known.contains(g.id)));
+        _page++;
+        _hasMore = page.hasMore;
+      });
+    } catch (error) {
+      if (mounted && generation == _generation) setState(() => _error = error);
+    } finally {
+      if (mounted && generation == _generation) setState(() => _loading = false);
+    }
+  }
+
+  void _changed(String text) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () => _searchFor(text));
+  }
+
+  void _searchFor(String text) {
+    _debounce?.cancel();
+    if (text.trim() == _query) return;
+    _query = text.trim();
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    _load(reset: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final Widget content;
+    if (!_available) {
+      content = const EmptyState(
+        icon: Icons.gif_outlined,
+        title: 'GIF bientôt disponibles',
+        message: 'Le serveur ne propose pas encore de GIF.',
+      );
+    } else if (_gifs.isEmpty && _loading) {
+      content = const Center(child: CircularProgressIndicator());
+    } else if (_gifs.isEmpty && _error != null) {
+      content = ErrorPanel(error: _error!, onRetry: () => _load(reset: true));
+    } else if (_gifs.isEmpty) {
+      content = const EmptyState(icon: Icons.search_off_rounded, title: 'Aucun GIF', message: 'Essayez avec d’autres mots.');
+    } else {
+      final gap = layout.space(VxSpace.xs);
+      content = GridView.builder(
+        controller: _scroll,
+        padding: EdgeInsets.fromLTRB(layout.gutter, 0, layout.gutter, layout.space(VxSpace.m)),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: layout.isPhone ? 2 : 4,
+          mainAxisSpacing: gap,
+          crossAxisSpacing: gap,
+        ),
+        itemCount: _gifs.length,
+        itemBuilder: (context, i) {
+          final gif = _gifs[i];
+          final radius = layout.size(12, tv: 18);
+          return VxFocusable(
+            borderRadius: radius,
+            semanticLabel: gif.title.isEmpty ? 'GIF' : 'GIF : ${gif.title}',
+            onPressed: () => Navigator.of(context).pop(gif),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(radius),
+              child: NetImage(url: gif.previewUrl, seed: gif.id.hashCode),
+            ),
+          );
+        },
+      );
+    }
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            VxPageHeader(
+              title: 'GIF',
+              back: true,
+              onBack: () => Navigator.of(context).pop(),
+              search: VxSearchField(
+                controller: _search,
+                hintText: 'Rechercher un GIF',
+                fontSize: layout.bodySize,
+                onChanged: _changed,
+                onSubmitted: _searchFor,
+                onClear: () {
+                  _search.clear();
+                  _searchFor('');
+                },
+              ),
+            ),
+            Expanded(child: content),
+            const _PoweredByGiphy(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// « Powered by GIPHY », where GIFs are searched (GIPHY requires it).
+class _PoweredByGiphy extends StatelessWidget {
+  const _PoweredByGiphy();
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xs)),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: 'Powered by ', style: VxText.body(layout.captionSize, color: VxColors.textMuted)),
+            TextSpan(
+              text: 'GIPHY',
+              style: VxText.body(layout.captionSize, weight: FontWeight.w800, color: VxColors.text),
+            ),
+          ],
+        ),
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+}

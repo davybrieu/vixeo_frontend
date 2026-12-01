@@ -98,6 +98,7 @@ Future<bool> showVxConfirm(
   String? message,
   required String confirm,
   bool danger = false,
+  String cancel = 'Annuler',
 }) async {
   final layout = Layout.of(context);
   final ok = await showDialog<bool>(
@@ -107,7 +108,7 @@ Future<bool> showVxConfirm(
       content: message == null ? null : Text(message, style: VxText.body(layout.bodySize, color: VxColors.textSoft)),
       actions: [
         VxButton(
-          label: 'Annuler',
+          label: cancel,
           kind: VxButtonKind.outline,
           dense: true,
           autofocus: danger,

@@ -8,12 +8,14 @@ import 'package:vixeo/features/auth/models.dart';
 import 'package:vixeo/features/auth/session.dart';
 import 'package:vixeo/features/catalog/catalog_repository.dart' show TitleRef;
 import 'package:vixeo/features/catalog/models.dart';
+import 'package:vixeo/features/messages/messages.dart' show SharedCard;
 import 'package:vixeo/features/network/title_comments.dart';
 import 'package:vixeo/features/network/title_comments_screen.dart';
 import 'package:vixeo/features/notifications/inbox.dart';
 import 'package:vixeo/features/social/social_repository.dart';
 
-// Comments on a movie or a TV show, as on Twitter (vixeo_backend/docs/social.md).
+// Comments on a movie or a TV show or a review, as on Twitter and Bingers
+// (vixeo_backend/docs/social.md).
 
 class _Signed extends SessionController {
   @override
@@ -36,6 +38,10 @@ TitleComment _comment(
   int likes = 0,
   int replies = 0,
   bool liked = false,
+  bool spoilers = false,
+  String? translation,
+  String? language,
+  CommentAttachment? attachment,
 }) => TitleComment(
   id: id,
   author: author,
@@ -44,10 +50,24 @@ TitleComment _comment(
   likesCount: likes,
   repliesCount: replies,
   liked: liked,
+  spoilers: spoilers,
   isMine: author.id == _lea.id,
   canDelete: author.id == _lea.id,
   title: _fightClub,
   titleName: 'Fight Club',
+  translation: translation,
+  language: language,
+  attachment: attachment,
+  shareUrl: 'https://vixeo.app/comments/$id',
+);
+
+const _swing = GiphyGif(
+  id: 'swing1',
+  title: 'Swing',
+  url: 'https://media1.giphy.com/media/swing1/giphy.webp',
+  previewUrl: 'https://media1.giphy.com/media/swing1/200w.webp',
+  width: 480,
+  height: 270,
 );
 
 /// The API's comments, in memory.
@@ -58,12 +78,19 @@ class _FakeComments extends TitleCommentsRepository {
   var top = <TitleComment>[
     _comment(1, _max, 'Le twist final, quel choc.', likes: 3, replies: 1),
     _comment(2, _lea, 'Un classique.'),
+    _comment(4, _max, 'I do not understand.', translation: 'Je ne comprends pas.', language: 'en'),
+    _comment(5, _max, 'Tyler n’existe pas.', spoilers: true),
   ];
   var answers = <TitleComment>[_comment(3, _lea, 'Je ne l’avais pas vu venir.', parent: 1)];
 
   @override
-  Future<TitleCommentPage> comments(TitleRef title, {bool popular = true, int page = 1}) async {
-    calls.add('comments ${popular ? 'popular' : 'recent'} $page');
+  Future<TitleCommentPage> comments(
+    CommentTarget target, {
+    bool popular = true,
+    bool following = false,
+    int page = 1,
+  }) async {
+    calls.add('comments ${popular ? 'popular' : 'recent'} ${following ? 'following' : 'all'} $page');
     return TitleCommentPage(comments: popular ? top : top.reversed.toList(), total: top.length);
   }
 
@@ -83,13 +110,21 @@ class _FakeComments extends TitleCommentsRepository {
       ancestors: [if (comment.parentId != null) top.firstWhere((c) => c.id == comment.parentId)],
       title: _fightClub,
       titleName: 'Fight Club',
+      reviewAuthor: null,
     );
   }
 
   @override
-  Future<TitleComment> add(TitleRef title, String body, {bool spoilers = false, int? parentId}) async {
-    calls.add('add ${parentId ?? '-'} $body${spoilers ? ' (spoilers)' : ''}');
-    return _comment(9, _lea, body, parent: parentId);
+  Future<TitleComment> add(
+    CommentTarget target,
+    String body, {
+    bool spoilers = false,
+    int? parentId,
+    CommentPhoto? photo,
+    String? gifId,
+  }) async {
+    calls.add('add ${parentId ?? '-'} $body${spoilers ? ' (spoilers)' : ''}${gifId == null ? '' : ' (gif $gifId)'}');
+    return _comment(9, _lea, body, parent: parentId, attachment: gifId == null ? null : _swing.attachment);
   }
 
   @override
@@ -97,6 +132,15 @@ class _FakeComments extends TitleCommentsRepository {
     calls.add('${liked ? 'like' : 'unlike'} $id');
     final likes = top.firstWhere((c) => c.id == id).likesCount;
     return (liked: liked, likesCount: liked ? likes + 1 : likes);
+  }
+
+  @override
+  Future<void> hide(int id, {bool hidden = true}) async => calls.add('${hidden ? 'hide' : 'unhide'} $id');
+
+  @override
+  Future<GifPage> gifs(String query, {int page = 1}) async {
+    calls.add('gifs "$query" $page');
+    return (available: true, gifs: [_swing], hasMore: false);
   }
 }
 
@@ -135,12 +179,16 @@ Future<void> _pump(WidgetTester tester, _FakeComments comments, String location)
 }
 
 void main() {
-  test('reads a comment on a title, a page of them and a notification about one', () {
+  test('reads a comment, a page of them, its target and the notifications about one', () {
     final comment = TitleComment.fromJson({
       'id': 4,
       'parent_id': 1,
+      'review_id': 31,
       'author': {'id': 2, 'username': 'max', 'name': 'Max'},
-      'body': 'Quel final.',
+      'body': 'What an ending.',
+      'language': 'en',
+      'translation': 'Quelle fin.',
+      'attachment': {'kind': 'gif', 'url': 'https://media1.giphy.com/media/a/giphy.webp', 'width': 480, 'height': 270},
       'contains_spoilers': true,
       'created_at': '2026-11-30T10:00:00+00:00',
       'likes_count': 2,
@@ -148,13 +196,25 @@ void main() {
       'liked': true,
       'is_mine': false,
       'can_delete': false,
+      'share_url': 'https://vixeo.app/comments/4',
       'title': {'type': 'tv', 'id': 1399, 'title': 'Game of Thrones'},
     });
     expect((comment.id, comment.parentId, comment.author.username), (4, 1, 'max'));
     expect((comment.spoilers, comment.likesCount, comment.repliesCount, comment.liked), (true, 2, 1, true));
     expect(comment.title, (type: MediaType.tv, id: 1399));
     expect(comment.titleName, 'Game of Thrones');
+    expect((comment.isTranslated, comment.translation, comment.language), (true, 'Quelle fin.', 'en'));
+    expect((comment.attachment!.isGif, comment.attachment!.aspectRatio), (true, 480 / 270));
+    expect(comment.shareUrl, 'https://vixeo.app/comments/4');
+    // On a review: the review's comments.
+    expect(comment.target, const CommentTarget.review(31, (type: MediaType.tv, id: 1399)));
+    expect(comment.target.path, '/social/reviews/31/comments');
+    expect(const CommentTarget.title(_fightClub).path, '/social/titles/movie/550/comments');
     expect(comment.copyWith(liked: false, likesCount: 1).likesCount, 1);
+    expect(comment.copyWith(liked: false).attachment, isNotNull);
+    expect(translatedFrom('en'), 'Traduit depuis l’anglais');
+    expect(translatedFrom('DE'), 'Traduit depuis l’allemand');
+    expect(translatedFrom('xx'), 'Traduit');
 
     final page = TitleCommentPage.fromJson({
       'data': [
@@ -163,6 +223,7 @@ void main() {
       'meta': {'current_page': 1, 'last_page': 3, 'total': 41},
     });
     expect((page.comments.length, page.hasMore, page.total), (1, true, 41));
+    expect(page.comments.single.attachment, isNull);
 
     final reply = Activity.fromJson({
       'id': 8,
@@ -182,17 +243,39 @@ void main() {
     });
     expect(like.message, 'aime votre commentaire sur Fight Club.');
     expect(like.path, '/comments/4');
+    // A photo alone on my review: « Photo »; its thread opens.
+    final onReview = Activity.fromJson({
+      'id': 10,
+      'type': 'review_comment',
+      'actor': {'id': 2, 'username': 'max', 'name': 'Max'},
+      'review': {'review_id': 31, 'type': 'movie', 'id': 550, 'title': 'Fight Club', 'value': 9},
+      'title_comment': {'id': 14, 'type': 'movie', 'tmdb_id': 550, 'title': 'Fight Club', 'body': '', 'attachment': 'photo', 'review_id': 31},
+    });
+    expect(onReview.message, 'a commenté votre avis sur Fight Club : « Photo »');
+    expect(onReview.path, '/comments/14');
+
+    // Sent in a message.
+    final card = SharedCard.fromJson(const {
+      'type': 'comment',
+      'comment_id': 14,
+      'title': 'Fight Club',
+      'excerpt': 'Quelle fin !',
+      'author': {'id': 2, 'username': 'max'},
+    });
+    expect((card.kind, card.path, card.subtitle, card.excerpt), ('comment', '/comments/14', 'Commentaire de @max', 'Quelle fin !'));
   });
 
-  testWidgets('« Commentaires » of a title: write one, like one, sort them', (tester) async {
+  testWidgets('« Commentaires » as in Bingers: tabs, sort, J’aime, a translation, spoilers', (tester) async {
     final comments = _FakeComments();
     await _pump(tester, comments, '/title/movie/550/comments?title=Fight%20Club');
 
     expect(find.text('Commentaires'), findsOneWidget);
     expect(find.text('Fight Club'), findsOneWidget);
+    expect(find.text('Tous'), findsOneWidget);
+    expect(find.text('Abonnements'), findsOneWidget);
     expect(find.text('Le twist final, quel choc.'), findsOneWidget);
     expect(find.text('Un classique.'), findsOneWidget);
-    expect(comments.calls, ['comments popular 1']);
+    expect(comments.calls, ['comments popular all 1']);
 
     // A J'aime, shown at once.
     await tester.tap(find.bySemanticsLabel(RegExp('^J’aime, 3 J’aime')));
@@ -200,25 +283,123 @@ void main() {
     expect(comments.calls.last, 'like 1');
     expect(find.bySemanticsLabel(RegExp('^Je n’aime plus, 4 J’aime')), findsOneWidget);
 
-    // Mine, at the top.
-    await tester.enterText(find.byType(TextField), 'Revu hier soir.');
+    // Written in English: the French translation, and the original on demand.
+    expect(find.text('Je ne comprends pas.'), findsOneWidget);
+    expect(find.text('I do not understand.'), findsNothing);
+    final toggle = find.bySemanticsLabel('Traduit depuis l’anglais. Afficher l’original');
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.text('I do not understand.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Traduit depuis l’anglais. Afficher la traduction'), findsOneWidget);
+
+    // Spoilers: hidden until asked.
+    expect(find.text('Tyler n’existe pas.'), findsNothing);
+    final cover = find.bySemanticsLabel('Contient des spoilers. Afficher');
+    await tester.ensureVisible(cover);
+    await tester.tap(cover);
+    await tester.pumpAndSettle();
+    expect(find.text('Tyler n’existe pas.'), findsOneWidget);
+
+    // « Abonnements », then the sort of the header.
+    await tester.tap(find.text('Abonnements'));
+    await tester.pumpAndSettle();
+    expect(comments.calls.last, 'comments popular following 1');
+    await tester.tap(find.bySemanticsLabel('Trier : Populaires'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Récents'));
+    await tester.pumpAndSettle();
+    expect(comments.calls.last, 'comments recent following 1');
+    expect(find.bySemanticsLabel('Trier : Récents'), findsOneWidget);
+  });
+
+  testWidgets('« + » opens the page to write: « Publier » once there is something, mine at the top', (tester) async {
+    final comments = _FakeComments();
+    await _pump(tester, comments, '/title/movie/550/comments');
+
+    await tester.tap(find.bySemanticsLabel('Écrire un commentaire'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Évitez les spoilers.'), findsOneWidget);
+    // Nothing written: « Publier » does nothing.
+    await tester.tap(find.text('Publier'));
     await tester.pump();
+    expect(comments.calls.where((c) => c.startsWith('add')), isEmpty);
+
+    await tester.enterText(find.byType(TextField), 'Revu hier soir.');
+    await tester.tap(find.bySemanticsLabel(RegExp('^Contient des spoilers')));
+    await tester.pump();
+    expect(find.textContaining('caché derrière « Contient des spoilers »'), findsOneWidget);
     await tester.tap(find.text('Publier'));
     await tester.pumpAndSettle();
-    expect(comments.calls.last, 'add - Revu hier soir.');
+    expect(comments.calls.last, 'add - Revu hier soir. (spoilers)');
+    // Back on the comments, mine first.
+    expect(find.text('Revu hier soir.'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Revu hier soir.')).dy,
       lessThan(tester.getTopLeft(find.text('Le twist final, quel choc.')).dy),
     );
-
-    await tester.tap(find.text('Récents'));
-    await tester.pumpAndSettle();
-    expect(comments.calls.last, 'comments recent 1');
   });
 
-  testWidgets('a press opens the conversation: what it answers, the comment, its replies, the field to answer', (
-    tester,
-  ) async {
+  testWidgets('leaving a draft asks « Abandonner le commentaire ? »; a GIF alone can be published', (tester) async {
+    final comments = _FakeComments();
+    await _pump(tester, comments, '/title/movie/550/comments');
+
+    await tester.tap(find.bySemanticsLabel('Écrire un commentaire'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Brouillon');
+    await tester.tap(find.bySemanticsLabel('Fermer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Abandonner le commentaire ?'), findsOneWidget);
+    expect(find.text('Votre brouillon et vos pièces jointes seront perdus.'), findsOneWidget);
+    await tester.tap(find.text('Continuer à écrire'));
+    await tester.pumpAndSettle();
+    expect(find.text('Brouillon'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Fermer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abandonner'));
+    await tester.pumpAndSettle();
+    expect(find.text('Le twist final, quel choc.'), findsOneWidget);
+    expect(comments.calls.where((c) => c.startsWith('add')), isEmpty);
+
+    // A GIF of GIPHY, chosen on its page.
+    await tester.tap(find.bySemanticsLabel('Écrire un commentaire'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Ajouter un GIF'));
+    await tester.pumpAndSettle();
+    expect(comments.calls.last, 'gifs "" 1');
+    expect(find.text('Powered by GIPHY'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('GIF : Swing'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Retirer le GIF'), findsOneWidget);
+    await tester.tap(find.text('Publier'));
+    await tester.pumpAndSettle();
+    expect(comments.calls.last, contains('(gif swing1)'));
+  });
+
+  testWidgets('« … »: hide, report or block the author of a comment; mine: delete', (tester) async {
+    final comments = _FakeComments();
+    await _pump(tester, comments, '/title/movie/550/comments');
+
+    await tester.tap(find.bySemanticsLabel('Options du commentaire').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Masquer le commentaire'), findsOneWidget);
+    expect(find.text('Signaler'), findsOneWidget);
+    expect(find.text('Bloquer l’utilisateur'), findsOneWidget);
+    expect(find.text('Supprimer le commentaire'), findsNothing);
+    await tester.tap(find.text('Masquer le commentaire'));
+    await tester.pumpAndSettle();
+    expect(comments.calls.last, 'hide 1');
+    expect(find.text('Le twist final, quel choc.'), findsNothing);
+
+    // Mine (« Un classique. ») is now the first.
+    await tester.tap(find.bySemanticsLabel('Options du commentaire').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Supprimer le commentaire'), findsOneWidget);
+    expect(find.text('Masquer le commentaire'), findsNothing);
+  });
+
+  testWidgets('a press opens the conversation; « Répondre à … » opens the page to write the reply', (tester) async {
     final comments = _FakeComments();
     await _pump(tester, comments, '/title/movie/550/comments');
 
@@ -229,6 +410,9 @@ void main() {
     expect(find.text('1 réponse'), findsOneWidget);
     expect(find.text('Je ne l’avais pas vu venir.'), findsOneWidget);
 
+    await tester.tap(find.bySemanticsLabel('Répondre à Max'));
+    await tester.pumpAndSettle();
+    expect(find.text('En réponse à @max'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Moi non plus.');
     await tester.pump();
     await tester.tap(find.text('Publier'));

@@ -567,6 +567,7 @@ class _MessageBubble extends StatelessWidget {
           if (shared != null) '${switch (shared.kind) {
             'review' => 'Avis',
             'list' => 'Liste',
+            'comment' => 'Commentaire',
             _ => 'Titre',
           }} partagé : ${shared.title}',
           if (body.isNotEmpty) body,
@@ -689,6 +690,7 @@ class _SharedCardView extends StatelessWidget {
                 switch (card.kind) {
                   'review' => 'Lire l’avis',
                   'list' => 'Voir la liste',
+                  'comment' => 'Lire le commentaire',
                   _ => 'Voir la fiche',
                 },
                 style: VxText.body(layout.captionSize, weight: FontWeight.w700, color: VxColors.accent),
