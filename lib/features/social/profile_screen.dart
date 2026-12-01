@@ -691,7 +691,28 @@ class SocialCollectionScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            VxPageHeader(title: followers ? 'Abonnés' : 'Abonnements', back: true),
+            // At the top right, the other list (developer's request, 01/12/2026): « Abonnés » and
+            // « Abonnements », the one shown in green; a press replaces the page.
+            VxPageHeader(
+              title: followers ? 'Abonnés' : 'Abonnements',
+              back: true,
+              actions: [
+                for (final (section, icon, label) in [
+                  ('followers', Icons.people_alt_outlined, 'Abonnés'),
+                  ('following', Icons.person_add_alt_1_outlined, 'Abonnements'),
+                ])
+                  VxHeaderAction(
+                    icon: icon,
+                    label: label,
+                    active: (section == 'followers') == followers,
+                    onPressed: (section == 'followers') == followers
+                        ? null
+                        : () => context.pushReplacement(
+                            mine ? '/profile/social/$section' : profileSectionLocation(handle, section),
+                          ),
+                  ),
+              ],
+            ),
             Expanded(
               child: handle == null || handle.isEmpty
                   ? const EmptyState(icon: Icons.person_outline_rounded, title: 'Pseudo indisponible')
@@ -711,7 +732,9 @@ class SocialCollectionScreen extends ConsumerWidget {
                           itemBuilder: (_, i) {
                             if (i == profiles.length) return footer;
                             nearEnd(i, profiles.length);
-                            return ProfileColumn(child: AccountTile(profile: profiles[i], autofocus: i == 0));
+                            // The list already has the page margins: no column of its own (no
+                            // extra margin, developer's request, 01/12/2026).
+                            return AccountTile(profile: profiles[i], autofocus: i == 0);
                           },
                         ),
                       ),

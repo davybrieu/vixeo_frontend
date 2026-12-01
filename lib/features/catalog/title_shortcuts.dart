@@ -264,6 +264,8 @@ class TitleInfoScreen extends ConsumerWidget {
                   children: [
                     for (final friend in value.friends)
                       ListTile(
+                        // On the page margins: no extra margin (developer's request, 01/12/2026).
+                        contentPadding: EdgeInsets.zero,
                         leading: AvatarTile(
                           avatarId: friend.profile.avatar,
                           photoUrl: friend.profile.photoUrl,

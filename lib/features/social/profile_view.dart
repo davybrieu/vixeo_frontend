@@ -820,8 +820,9 @@ class AccountTile extends StatelessWidget {
       semanticLabel: '$name, @${profile.username}${profile.followsYou ? ', te suit' : ''}',
       autofocus: autofocus,
       onPressed: () => context.push(location(profile.username)),
+      // Aligned on the page margins (the focus ring is drawn around).
       child: Padding(
-        padding: EdgeInsets.all(layout.space(VxSpace.xxs)),
+        padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xxs)),
         child: Row(
           children: [
             AvatarTile(

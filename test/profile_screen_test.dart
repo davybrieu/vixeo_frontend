@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:vixeo/core/api/api_client.dart';
 import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/core/widgets/focusable.dart';
+import 'package:vixeo/core/widgets/page_header.dart';
 import 'package:vixeo/features/auth/auth_repository.dart';
 import 'package:vixeo/features/auth/models.dart';
 import 'package:vixeo/features/auth/session.dart';
@@ -560,6 +561,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(asked, ['followers 1']);
     expect(find.text('Fan 1'), findsOneWidget);
+    // On the page margins: the first avatar lines up with the back arrow (no extra margin).
+    expect(
+      tester.getTopLeft(find.byType(AvatarTile).first).dx,
+      moreOrLessEquals(tester.getTopLeft(find.bySemanticsLabel('Retour')).dx, epsilon: 12),
+    );
+    // At the top right, « Abonnés » (shown) and « Abonnements ».
+    final shown = tester.widget<VxHeaderAction>(
+      find.byWidgetPredicate((w) => w is VxHeaderAction && w.label == 'Abonnés'),
+    );
+    expect(shown.active, isTrue);
+    expect(shown.onPressed, isNull);
+    final other = tester.widget<VxHeaderAction>(
+      find.byWidgetPredicate((w) => w is VxHeaderAction && w.label == 'Abonnements'),
+    );
+    expect(other.active, isFalse);
+    expect(other.onPressed, isNotNull);
+    expect(
+      tester.getCenter(find.byWidgetPredicate((w) => w is VxHeaderAction && w.label == 'Abonnés')).dx,
+      greaterThan(215),
+    );
     await tester.scrollUntilVisible(find.text('Fan 25'), 400, scrollable: find.byType(Scrollable).last);
     expect(asked, ['followers 1', 'followers 2']);
   });
