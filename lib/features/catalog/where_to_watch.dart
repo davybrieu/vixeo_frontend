@@ -14,6 +14,7 @@ import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
+import '../profiles/settings_rows.dart';
 import 'catalog_repository.dart';
 import 'models.dart';
 
@@ -106,8 +107,10 @@ class WatchCountryButton extends ConsumerWidget {
 
 /// « Où regarder » (`/title/:type/:id/where-to-watch`): the platforms of the country of
 /// [watchCountryProvider] (its flag at the top right of the page changes it), by kind:
-/// subscription, free, with ads, rent, buy; plain rows with a line between them. Nowhere:
-/// [EmptyState]. The data come from JustWatch through TMDb, credited at the bottom.
+/// subscription, free, with ads, rent, buy; plain rows with a line between them. Nowhere in this
+/// country: the other countries where it streams (« Streaming ailleurs », like Bingers, developer's
+/// request, 01/12/2026; `elsewhere` of the API), else [EmptyState]. The data come from JustWatch
+/// through TMDb, credited at the bottom.
 class WhereToWatchSection extends ConsumerWidget {
   const WhereToWatchSection({super.key, required this.type, required this.id});
 
@@ -154,6 +157,15 @@ class WhereToWatchSection extends ConsumerWidget {
           (label, (data[kind] as List).whereType<Map<String, dynamic>>().toList()),
     ];
     if (groups.isEmpty) {
+      final elsewhere = [
+        for (final entry in (data['elsewhere'] as List? ?? const []).whereType<Map<String, dynamic>>())
+          if (entry['country'] is String && (entry['providers'] as List? ?? const []).isNotEmpty)
+            (
+              entry['country'] as String,
+              (entry['providers'] as List).whereType<Map<String, dynamic>>().toList(),
+            ),
+      ];
+      if (elsewhere.isNotEmpty) return _elsewhere(context, ref, data['country'] as String?, elsewhere);
       return const EmptyState(
         icon: Icons.tv_off_rounded,
         title: 'Aucune plateforme',
@@ -208,6 +220,143 @@ class WhereToWatchSection extends ConsumerWidget {
   }
 }
 
+  /// Nowhere in this country: a sentence, then « Streaming ailleurs », the countries in alphabetical
+  /// order (French names), each with its flag and the logos of its platforms; a press shows that
+  /// country (it becomes the chosen one, as from its flag).
+  Widget _elsewhere(
+    BuildContext context,
+    WidgetRef ref,
+    String? country,
+    List<(String, List<Map<String, dynamic>>)> elsewhere,
+  ) {
+    final layout = Layout.of(context);
+    final order = countryNames.keys.toList();
+    int rank(String code) {
+      final i = order.indexOf(code);
+      return i < 0 ? order.length : i;
+    }
+
+    final sorted = [...elsewhere]..sort((a, b) => rank(a.$1).compareTo(rank(b.$1)));
+    final name = country == null ? null : countryNames[country] ?? country;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          name == null ? 'Aucune plateforme dans ce pays.' : 'Aucune plateforme dans ce pays ($name).',
+          style: VxText.body(layout.bodySize, color: VxColors.textSecondary),
+        ),
+        SizedBox(height: layout.introGap),
+        SettingsGroup(
+          title: 'Streaming ailleurs',
+          last: true,
+          children: [
+            for (final (code, providers) in sorted)
+              _ElsewhereRow(
+                code: code,
+                providers: providers,
+                onPressed: () => ref.read(watchCountrySettingProvider.notifier).set(code),
+              ),
+          ],
+        ),
+        SizedBox(height: layout.space(VxSpace.m)),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Text('Données fournies par JustWatch', style: VxText.body(layout.captionSize, color: VxColors.textMuted)),
+        ),
+      ],
+    );
+  }
+}
+
+/// A country of « Streaming ailleurs »: its flag, its name, the logos of its platforms (three at
+/// most, then « +2 »). The flag stands where a setting's icon does, so the line between two rows
+/// starts under the name. A press: [onPressed].
+class _ElsewhereRow extends StatelessWidget implements SettingsRow {
+  const _ElsewhereRow({required this.code, required this.providers, required this.onPressed});
+
+  final String code;
+  final List<Map<String, dynamic>> providers;
+  final VoidCallback onPressed;
+
+  @override
+  IconData? get icon => Icons.flag_rounded;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final inset = SettingsGroup.insetOf(layout);
+    final flag = SettingsIcon.sizeOf(layout);
+    final name = countryNames[code] ?? code;
+    final shown = providers.take(3).toList();
+    final names = [
+      for (final provider in providers)
+        if ((provider['provider_name'] as String? ?? '').isNotEmpty) provider['provider_name'] as String,
+    ];
+    return VxFocusable(
+      borderRadius: SettingsGroup.radiusOf(layout),
+      focusScale: 1.02,
+      semanticLabel: names.isEmpty ? '$name. Choisir ce pays' : '$name : ${names.join(', ')}. Choisir ce pays',
+      onPressed: onPressed,
+      child: ExcludeSemantics(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: layout.size(52, tv: 84)),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: inset, vertical: layout.size(8, tv: 14)),
+            child: Row(
+              children: [
+                CountryFlag(code, width: flag),
+                SizedBox(width: SettingsIcon.withGapOf(layout) - flag),
+                Expanded(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: VxText.body(layout.size(15, tv: 23)),
+                  ),
+                ),
+                SizedBox(width: layout.size(10, tv: 16)),
+                for (final (i, provider) in shown.indexed) ...[
+                  if (i > 0) SizedBox(width: layout.size(6, tv: 10)),
+                  _ProviderLogo(provider: provider, size: layout.size(34, tv: 52)),
+                ],
+                if (providers.length > shown.length) ...[
+                  SizedBox(width: layout.size(6, tv: 10)),
+                  Text(
+                    '+${providers.length - shown.length}',
+                    style: VxText.body(layout.captionSize, color: VxColors.textSecondary),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The logo of a platform, [size] square, slightly rounded; an icon when it has none.
+class _ProviderLogo extends StatelessWidget {
+  const _ProviderLogo({required this.provider, required this.size});
+
+  final Map<String, dynamic> provider;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(size * 0.22),
+    child: SizedBox(
+      width: size,
+      height: size,
+      child: NetImage(
+        url: provider['logo_url'] as String?,
+        seed: provider['provider_id'] as int? ?? 0,
+        fallback: const Icon(Icons.tv_rounded, color: VxColors.textMuted),
+      ),
+    ),
+  );
+}
+
 /// A platform: its logo and its name (information only: nothing to open).
 class _ProviderRow extends StatelessWidget {
   const _ProviderRow({required this.provider});
@@ -217,25 +366,12 @@ class _ProviderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    final logo = provider['logo_url'] as String?;
     final name = provider['provider_name'] as String? ?? 'Plateforme';
-    final size = layout.size(44, tv: 64);
     return Padding(
       padding: EdgeInsets.symmetric(vertical: layout.size(10, tv: 14)),
       child: Row(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(size * 0.22),
-            child: SizedBox(
-              width: size,
-              height: size,
-              child: NetImage(
-                url: logo,
-                seed: provider['provider_id'] as int? ?? 0,
-                fallback: const Icon(Icons.tv_rounded, color: VxColors.textMuted),
-              ),
-            ),
-          ),
+          _ProviderLogo(provider: provider, size: layout.size(44, tv: 64)),
           SizedBox(width: layout.space(VxSpace.s)),
           Expanded(child: Text(name, style: VxText.body(layout.bodySize, weight: FontWeight.w600))),
         ],

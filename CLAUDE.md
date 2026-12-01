@@ -958,7 +958,13 @@ lib/
   `/catalog/{type}/{id}/watch-providers?country=`, `watchProvidersProvider`) : les plateformes par
   sorte (abonnement, gratuit, avec publicité, location, achat ; lignes séparées par un trait, logo
   `logo_url` de l'API par `NetImage`, rien à ouvrir) ; « Données fournies par JustWatch » ouvre leur
-  page (pas sur TV) ; aucune : l'`EmptyState` « Aucune plateforme ». **Le pays** (demande du
+  page (pas sur TV) ; aucune : **« Streaming ailleurs »** (demande du développeur, 01/12/2026,
+  comme Bingers ; `elsewhere` de l'API, donné seulement quand le pays n'a aucune plateforme) :
+  « Aucune plateforme dans ce pays (France). » puis un groupe de réglages (`SettingsGroup`) des
+  autres pays où le titre est en streaming (abonnement, gratuit, avec publicité), dans l'ordre
+  alphabétique, chacun avec son drapeau, son nom et les logos de ses plateformes (trois au plus,
+  puis « +2 ») ; un appui choisit ce pays, comme son drapeau (`_ElsewhereRow`) ; nulle part :
+  l'`EmptyState` « Aucune plateforme ». **Le pays** (demande du
   développeur, 30/11/2026) : **son drapeau en haut à droite de l'en-tête** (`WatchCountryButton`,
   `VxHeaderAction(child:)`), qui ouvre **« Pays »** (`WatchCountryScreen`, `/watch-country`, comme
   Bingers : « Rechercher un pays » (sans accents ni casse, `foldCountryName`), « Automatique

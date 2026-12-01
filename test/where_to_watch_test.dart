@@ -17,7 +17,7 @@ import 'package:vixeo/features/catalog/where_to_watch.dart';
 Finder _pressable(String label) =>
     find.byWidgetPredicate((widget) => widget is VxFocusable && widget.semanticLabel == label);
 
-Future<(MemoryLocalStore, List<String>)> _pump(WidgetTester tester) async {
+Future<(MemoryLocalStore, List<String>)> _pump(WidgetTester tester, {bool elsewhere = false}) async {
   tester.view.physicalSize = const Size(430, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -52,6 +52,23 @@ Future<(MemoryLocalStore, List<String>)> _pump(WidgetTester tester) async {
             'ads': const [],
             'rent': const [],
             'buy': const [],
+            // « Streaming ailleurs »: given by the API only where there is nothing.
+            if (elsewhere && key.$3 != 'US')
+              'elsewhere': [
+                {
+                  'country': 'US',
+                  'providers': [
+                    {'provider_id': 8, 'provider_name': 'Netflix', 'logo_url': null},
+                  ],
+                },
+                {
+                  'country': 'BE',
+                  'providers': [
+                    {'provider_id': 8, 'provider_name': 'Netflix', 'logo_url': null},
+                    {'provider_id': 300, 'provider_name': 'Pluto TV', 'logo_url': null},
+                  ],
+                },
+              ],
           };
         }),
       ],
@@ -84,6 +101,30 @@ void main() {
     expect(_pressable('Pays : France. Changer de pays'), findsOneWidget);
     expect(find.byType(CountryFlag), findsOneWidget);
     expect(asked, ['FR']);
+  });
+
+  testWidgets('nowhere in this country: where else it streams, a press shows that country', (tester) async {
+    final (store, asked) = await _pump(tester, elsewhere: true);
+
+    expect(find.byType(EmptyState), findsNothing);
+    expect(find.text('Aucune plateforme dans ce pays (France).'), findsOneWidget);
+    expect(find.text('STREAMING AILLEURS'), findsOneWidget);
+    // In alphabetical order of their French names, each with its flag and its platforms.
+    final belgium = _pressable('Belgique : Netflix, Pluto TV. Choisir ce pays');
+    final us = _pressable('États-Unis : Netflix. Choisir ce pays');
+    expect(belgium, findsOneWidget);
+    expect(us, findsOneWidget);
+    expect(tester.getTopLeft(belgium).dy, lessThan(tester.getTopLeft(us).dy));
+    expect(find.byType(CountryFlag), findsNWidgets(3));
+    expect(find.text('Données fournies par JustWatch'), findsOneWidget);
+
+    await tester.tap(us);
+    await tester.pumpAndSettle();
+    expect(store.values[WatchCountrySetting.key], 'US');
+    expect(asked.last, 'US');
+    expect(find.text('ABONNEMENT'), findsOneWidget);
+    expect(find.text('Netflix'), findsOneWidget);
+    expect(_pressable('Pays : États-Unis. Changer de pays'), findsOneWidget);
   });
 
   testWidgets('the flag opens the countries; one chosen is kept and shown', (tester) async {
