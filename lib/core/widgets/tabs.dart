@@ -1,17 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../design.dart';
 import '../device/layout.dart';
-import '../theme.dart';
+import 'chips.dart';
 import 'focus_navigation.dart';
-import 'focusable.dart';
 
-/// Tabs in a segmented bar: « Pour toi » / « Abonnements » of « Fil », « Activité » / « Listes » /
-/// « Journal » of a profile page. A press (or OK with the remote) changes the tab; each tab is read
-/// « Pour toi, onglet 1 sur 2 », selected or not.
+/// Tabs of a page: « Pour toi » / « Abonnements » of the « Fil d'actualité », the five tabs of a
+/// profile page, « Affiches » / « Arrière-plans » / « Logos », « Tous » / « Abonnements » of the
+/// comments. **The same chips everywhere, those of the days of « Sorties »** (developer's request,
+/// 02/12/2026): [FilterChipButton]s side by side ([FilterBar.gapOf] apart), the selected one green;
+/// they scroll sideways when they don't fit. A press (or OK with the remote) changes the tab; each
+/// tab is read « Pour toi, onglet 1 sur 2 », selected or not.
 ///
 /// Flutter: a widget without state of its own (like a Vue component with a `v-model`): the page
-/// keeps [selected] and changes it in [onSelected].
+/// keeps [selected] and changes it in [onSelected]. The page gives its own side margins.
 class VxTabs extends StatelessWidget {
   const VxTabs({
     super.key,
@@ -31,48 +32,21 @@ class VxTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    final radius = layout.size(VxRadius.button, tv: VxRadius.buttonTv);
     return FocusTraversalGroup(
       policy: vxTraversalPolicy,
-      child: Container(
-        padding: EdgeInsets.all(layout.space(VxSpace.xxs)),
-        decoration: BoxDecoration(color: VxColors.surface, borderRadius: BorderRadius.circular(radius + 4)),
-        child: Row(
-          children: [
-            for (final (i, label) in labels.indexed)
-              Expanded(
-                child: Semantics(
-                  selected: i == selected,
-                  child: VxFocusable(
-                    autofocus: autofocus && i == selected,
-                    borderRadius: radius,
-                    focusScale: 1.02,
-                    semanticLabel: '$label, onglet ${i + 1} sur ${labels.length}',
-                    onPressed: () => onSelected(i),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xs)),
-                      decoration: BoxDecoration(
-                        color: i == selected ? VxColors.surfaceHigh : Colors.transparent,
-                        borderRadius: BorderRadius.circular(radius),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: VxText.body(
-                          layout.captionSize,
-                          weight: FontWeight.w700,
-                          color: i == selected ? VxColors.text : VxColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        child: FilterBar.chips(layout, [
+          for (final (i, label) in labels.indexed)
+            FilterChipButton(
+              label: label,
+              selected: i == selected,
+              autofocus: autofocus && i == selected,
+              semanticLabel: '$label, onglet ${i + 1} sur ${labels.length}',
+              onPressed: () => onSelected(i),
+            ),
+        ]),
       ),
     );
   }

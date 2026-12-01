@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../core/widgets/card.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
+import '../../core/widgets/tabs.dart';
 import '../catalog/models.dart';
 import '../social/review_likes.dart';
 import '../tmdb/rating_form.dart' show StarRow;
@@ -233,23 +234,12 @@ class _TitleReviewsScreenState extends ConsumerState<TitleReviewsScreen> {
       controller: _scroll,
       onRefresh: () => _load(reset: true),
       children: [
-        Wrap(
-          spacing: layout.space(VxSpace.xs),
-          children: [
-            VxButton(
-              label: 'Populaires',
-              kind: _popular ? VxButtonKind.primary : VxButtonKind.outline,
-              dense: true,
-              autofocus: true,
-              onPressed: () => _sort(true),
-            ),
-            VxButton(
-              label: 'Récents',
-              kind: _popular ? VxButtonKind.outline : VxButtonKind.primary,
-              dense: true,
-              onPressed: () => _sort(false),
-            ),
-          ],
+        // The tabs of every page (developer's request, 02/12/2026).
+        VxTabs(
+          labels: const ['Populaires', 'Récents'],
+          selected: _popular ? 0 : 1,
+          autofocus: true,
+          onSelected: (i) => _sort(i == 0),
         ),
         SizedBox(height: layout.space(VxSpace.m)),
         if (_reviews.isEmpty && !_loading)

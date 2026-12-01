@@ -13,6 +13,7 @@ import '../../core/widgets/choice.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/focusable.dart';
+import '../../core/widgets/tabs.dart';
 import '../../core/widgets/page_header.dart';
 import '../auth/session.dart';
 import '../catalog/models.dart';
@@ -276,7 +277,7 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
   }
 }
 
-/// « Tous » / « Abonnements », as two pills: the chosen one on a darker background.
+/// « Tous » / « Abonnements » of the comments.
 class CommentTabs extends StatelessWidget {
   const CommentTabs({super.key, required this.following, required this.onSelected, this.autofocus = false});
 
@@ -284,50 +285,14 @@ class CommentTabs extends StatelessWidget {
   final ValueChanged<bool> onSelected;
   final bool autofocus;
 
+  /// The tabs of every page (developer's request, 02/12/2026): [VxTabs].
   @override
-  Widget build(BuildContext context) {
-    final layout = Layout.of(context);
-    final radius = layout.size(22, tv: 34);
-    return FocusTraversalGroup(
-      policy: vxTraversalPolicy,
-      child: Row(
-        children: [
-          for (final (value, label) in const [(false, 'Tous'), (true, 'Abonnements')])
-            Padding(
-              padding: EdgeInsets.only(right: layout.space(VxSpace.xs)),
-              child: Semantics(
-                selected: value == following,
-                child: VxFocusable(
-                  borderRadius: radius,
-                  autofocus: autofocus && value == following,
-                  semanticLabel: label,
-                  onPressed: () => onSelected(value),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: layout.space(VxSpace.m),
-                      vertical: layout.space(VxSpace.xs),
-                    ),
-                    decoration: BoxDecoration(
-                      color: value == following ? VxColors.surfaceHigh : Colors.transparent,
-                      borderRadius: BorderRadius.circular(radius),
-                    ),
-                    child: Text(
-                      label,
-                      style: VxText.body(
-                        layout.bodySize,
-                        weight: FontWeight.w600,
-                        color: value == following ? VxColors.text : VxColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => VxTabs(
+    labels: const ['Tous', 'Abonnements'],
+    selected: following ? 1 : 0,
+    autofocus: autofocus,
+    onSelected: (i) => onSelected(i == 1),
+  );
 }
 
 /// « + » at the bottom right of the comments: writes one (its own page).

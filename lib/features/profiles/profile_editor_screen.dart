@@ -600,32 +600,15 @@ class _SaveAction extends StatelessWidget {
   final bool saving;
   final VoidCallback? onPressed;
 
+  /// The same button as « Publier » of a comment (developer's request, 02/12/2026: one look for a
+  /// page's action with a word): a dense main [VxButton], on the page margin (the header gives the
+  /// icons an inset that a button doesn't need).
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    final enabled = onPressed != null && !saving;
-    return VxFocusable(
-      borderRadius: layout.size(10, tv: 16),
-      semanticLabel: label,
-      onPressed: enabled ? onPressed : null,
-      child: Container(
-        height: VxBackButton.sizeOf(layout),
-        alignment: Alignment.center,
-        padding: EdgeInsets.symmetric(horizontal: layout.size(8, tv: 14)),
-        child: saving
-            ? SizedBox.square(
-                dimension: layout.size(20, tv: 32),
-                child: const CircularProgressIndicator(strokeWidth: 2.5),
-              )
-            : Text(
-                label,
-                style: VxText.body(
-                  layout.size(16, tv: 26),
-                  weight: FontWeight.w700,
-                  color: enabled ? VxColors.accent : VxColors.textMuted,
-                ),
-              ),
-      ),
+    return Padding(
+      padding: EdgeInsets.only(left: layout.space(VxSpace.xs), right: VxBackButton.insetOf(layout)),
+      child: VxButton(label: label, dense: true, loading: saving, onPressed: onPressed),
     );
   }
 }

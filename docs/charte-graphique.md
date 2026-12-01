@@ -252,6 +252,8 @@ Plus serrés depuis le 01/12/2026 (demande du développeur : textes et marges tr
 | Bouton rond `VxIconAction` | 52 (TV 76) ; dense 40 (TV 56) | cercle | icône seule, libellé pour les lecteurs d'écran ; vert quand actif (Ma liste, Vu, Noter) |
 | Retour `VxBackButton` et action d'en-tête `VxHeaderAction` | bouton 44 (TV 76), icône 24 (TV 40) | — (anneau rond au focus) | à gauche et à droite du titre de `VxPageHeader` ; sur une image : rond sombre `scrim` |
 | Puce `FilterChipButton` | haut. 36 (TV 60) | pilule | contour `lineStrong` ; choisie : fond vert 14 %, texte vert ; flèche si elle ouvre une liste |
+| Onglets `VxTabs` | puces `FilterChipButton`, 8 (TV 14) entre deux | pilules | **les mêmes onglets partout**, ceux des jours de « Sorties » : l'onglet choisi en vert (fond vert 14 %), les autres en contour ; défilent à l'horizontale ; lus « Pour toi, onglet 1 sur 2 » ; jamais de barre segmentée ni de pilules à soi |
+| Action d'une page avec un mot | `VxButton(dense: true)` principal | rayon 10 (TV 14) | « Publier », « Enregistrer », « Continuer » : **toujours un bouton**, jamais un simple texte vert ; à droite de l'en-tête ; estompé quand on ne peut pas encore, cercle pendant l'envoi |
 | Barre de filtres `FilterBar` | — | — | puces espacées de 8 (TV 14), défile à l'horizontale |
 | Curseur à deux poignées `VxRangeSlider` | haut. 48, poignées de 22, piste de 4 (TV × 1,6) | cercles | piste `lineStrong`, intervalle et poignées verts ; ouvert par `showVxRange` (feuille du bas / fenêtre : titre, intervalle choisi en vert, bornes de la piste, « Réinitialiser » et « Appliquer ») ; télécommande : un seul arrêt du focus, Gauche / Droite déplacent la poignée active (anneau blanc), OK passe à l'autre |
 | Champ de recherche `VxSearchField` | texte 16 (TV 24) | pilule (rayon 28) | loupe à gauche, croix pour effacer |
@@ -346,6 +348,8 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 02/12/2026 | **Mêmes onglets partout** : les puces des jours de « Sorties » (`VxTabs`) pour le fil, le profil, les images d'un titre, les commentaires ; jamais une barre segmentée ou des pilules propres à une page. |
+| 02/12/2026 | Une action de page écrite avec un mot (« Enregistrer », « Publier ») est **un bouton** (`VxButton` dense), jamais un texte seul. |
 | 01/12/2026 | **Pas de marge en plus** à gauche et à droite : une ligne de liste n'a qu'une marge verticale, la page pose seule `layout.gutter` ; le premier avatar est aligné sur la flèche de retour (§ 5). Vu sur « Abonnements », « Notifications », « Messages », « Mes avis », « Vu par ». |
 | 01/12/2026 | Page d'un profil : **@pseudo puis « Te suit » sur la même ligne** (petite pastille), **la biographie juste dessous**, avant « Abonnements » / « Abonnés » ; les réseaux sociaux en **icônes seules sur une ligne**. |
 | 01/12/2026 | Un même petit élément utilisé à plusieurs endroits est **un composant** (`FollowsYouBadge`), jamais recopié. |

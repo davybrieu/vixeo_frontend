@@ -461,6 +461,13 @@ lib/
   sortie que sous une autre `MaterialPageRoute` (avec une `CustomTransitionPage`, la page
   quittée restait visible dessous). Ne pas ajouter d'autre transition. Test :
   `test/page_transition_test.dart`.
+- **Onglets et boutons d'en-tête : les mêmes partout** (demande du développeur, 02/12/2026) :
+  tout onglet est **`VxTabs`** (`core/widgets/tabs.dart`), fait des puces des jours de « Sorties »
+  (`FilterChipButton`, `core/widgets/chips.dart`, avec `FilterBar` ; `search/filter_bar.dart` les
+  réexporte) : « Fil d'actualité », page de profil, « Affiches / Arrière-plans / Logos »,
+  « Tous / Abonnements » des commentaires (`CommentTabs`). Une action de page écrite avec un mot
+  (« Publier », « Enregistrer », « Continuer ») est un **`VxButton(dense: true)`**, jamais un texte
+  seul ; une action sans mot est une icône (`VxHeaderAction`). Charte, § 7 et § 13.
 - **Page ou onglet vide** (demande du développeur, 23/11/2026 : le design du « Fil d'actualité »
   vide, en un seul composant) : toujours **`EmptyState`** (`core/widgets/common.dart` : icône,
   titre, phrase et bouton facultatif, centrés, tailles TV) : fil, « Notifications », onglets d'une
@@ -718,7 +725,7 @@ lib/
     ouvre `TitleCommentsScreen` (`/title/:type/:id/comments?title=`) ; la page d'un avis montre
     l'avis puis ses commentaires. En-tête « Commentaires » avec **le tri à droite** (icône filtre,
     `showVxChoice` : « Populaires » / « Récents »), puis **« Tous » / « Abonnements »** (`CommentTabs`,
-    deux pilules ; « Abonnements » = les comptes suivis et les miens, `filter=following`), les
+    les onglets `VxTabs` ; « Abonnements » = les comptes suivis et les miens, `filter=following`), les
     commentaires 20 par 20 **l'un sous l'autre, séparés par un trait** (`CommentPost` : avatar, nom
     et date, « … », le texte ; **« Traduit depuis l’anglais · Afficher l’original »** quand l'API l'a
     traduit (DeepL, `translation`, `language`, `translatedFrom`) ; **la photo ou le GIF**
@@ -1107,8 +1114,9 @@ lib/
   **« Modifier le profil »** (`ProfileEditorScreen`, `/profiles/edit/:id`, et l'inscription
   `/sign-up/profile` « Complétez votre profil » ; demande du développeur, 30/11/2026, d'après la vidéo
   d'une autre appli, **sans « Mes personnages » ni « Sections du profil »**) : `VxPageHeader` avec
-  **« Enregistrer »** en vert à droite (`_SaveAction`, « Continuer » à l'inscription ; gris tant que le
-  nom manque, cercle pendant l'envoi ; plus de grand bouton en bas) ; en haut **la couverture et
+  **« Enregistrer »** à droite (`_SaveAction` : **le même bouton que « Publier » d'un commentaire**, un
+  `VxButton` dense principal, demande du développeur, 02/12/2026 ; « Continuer » à l'inscription ;
+  estompé tant que le nom manque, cercle pendant l'envoi ; plus de grand bouton en bas) ; en haut **la couverture et
   l'avatar comme sur la page du profil** (`_EditableTop` : couverture sur toute la largeur du
   téléphone, avatar à moitié dessus ; un voile et un appareil photo sur chacun) ; **un appui sur
   l'avatar ou la couverture propose le choix** (`showVxMenu`, placé à côté) : « Choisir ma propre
