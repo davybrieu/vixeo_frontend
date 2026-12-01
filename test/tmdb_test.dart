@@ -375,7 +375,7 @@ void main() {
       expect(find.text('Mon avis'), findsOneWidget);
       expect(find.text('Le Phare'), findsOneWidget);
       expect(find.text('Film · 2019'), findsOneWidget);
-      expect(find.text('6 / 10'), findsOneWidget);
+      expect(find.text('3 / 5'), findsOneWidget);
       expect(find.text('Correct.'), findsOneWidget);
     });
   });
@@ -770,7 +770,7 @@ void main() {
       expect(focused.findAncestorWidgetOfExactType<RatingStars>(), isNotNull);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump();
-      expect(find.text('8,5 / 10'), findsOneWidget);
+      expect(find.text('4,5 / 5'), findsOneWidget);
     });
 
     test('a review has an address', () {
