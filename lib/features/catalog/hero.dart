@@ -142,7 +142,7 @@ class _FeaturedCard extends ConsumerWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Color(0xEB070A08)],
+                colors: [Colors.transparent, Color(0xEB0C1B16)],
                 stops: [0.35, 1],
               ),
             ),
@@ -219,7 +219,7 @@ class HeroBackdrop extends StatelessWidget {
       const DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [VxColors.background, Color(0xE0070A08), Color(0x33070A08), Colors.transparent],
+            colors: [VxColors.background, Color(0xE00C1B16), Color(0x330C1B16), Colors.transparent],
             stops: [0, 0.32, 0.62, 1],
           ),
         ),

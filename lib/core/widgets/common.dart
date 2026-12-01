@@ -167,7 +167,13 @@ class VxButton extends StatelessWidget {
         child: Container(
           height: height,
           padding: EdgeInsets.symmetric(horizontal: padding),
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(radius), border: border),
+          // The main button: the jade gradient of the logo (Jade palette, 01/12/2026).
+          decoration: BoxDecoration(
+            color: kind == VxButtonKind.primary ? null : bg,
+            gradient: kind == VxButtonKind.primary ? VxColors.accentGradient : null,
+            borderRadius: BorderRadius.circular(radius),
+            border: border,
+          ),
           child: Row(
             mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -259,7 +265,7 @@ class VxBadge extends StatelessWidget {
     padding: EdgeInsets.symmetric(horizontal: fontSize * 0.5, vertical: fontSize * 0.2),
     decoration: BoxDecoration(
       color: accent ? VxColors.accent : (outlined ? null : VxColors.surfaceHigh),
-      border: outlined ? Border.all(color: const Color(0xFF5A665E)) : null,
+      border: outlined ? Border.all(color: const Color(0xFF576B63)) : null,
       borderRadius: BorderRadius.circular(fontSize * 0.4),
     ),
     child: Text(
@@ -289,7 +295,7 @@ class VxProgressBar extends StatelessWidget {
         Positioned.fill(child: ColoredBox(color: VxColors.text.withValues(alpha: 0.22))),
         FractionallySizedBox(
           widthFactor: value.clamp(0, 1).toDouble(),
-          child: const ColoredBox(color: VxColors.accent),
+          child: const DecoratedBox(decoration: BoxDecoration(gradient: VxColors.accentGradientHorizontal)),
         ),
       ],
     ),

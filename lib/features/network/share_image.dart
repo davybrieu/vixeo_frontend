@@ -166,7 +166,7 @@ class _StoryFrame extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xFF0E3B25), VxColors.background, VxColors.background],
+        colors: [Color(0xFF0E3A2B), VxColors.background, VxColors.background],
       ),
     ),
     child: Stack(

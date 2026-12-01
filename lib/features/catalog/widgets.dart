@@ -87,7 +87,7 @@ class PosterCard extends ConsumerWidget {
                 child: Container(
                   width: (width * 0.13).clamp(22, 32).toDouble(),
                   height: (width * 0.13).clamp(22, 32).toDouble(),
-                  decoration: const BoxDecoration(color: Color(0xB8070A08), shape: BoxShape.circle),
+                  decoration: const BoxDecoration(color: Color(0xB80C1B16), shape: BoxShape.circle),
                   child: const Icon(Icons.bookmark_added_rounded, color: VxColors.accent, size: 17),
                 ),
               ),
@@ -98,7 +98,7 @@ class PosterCard extends ConsumerWidget {
                 child: Container(
                   width: (width * 0.13).clamp(22, 32).toDouble(),
                   height: (width * 0.13).clamp(22, 32).toDouble(),
-                  decoration: const BoxDecoration(color: Color(0xB8070A08), shape: BoxShape.circle),
+                  decoration: const BoxDecoration(color: Color(0xB80C1B16), shape: BoxShape.circle),
                   child: const Icon(Icons.check_circle_rounded, color: VxColors.accent, size: 17),
                 ),
               ),
@@ -259,7 +259,7 @@ class ResumeCard extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, Color(0xD9070A08)],
+                    colors: [Colors.transparent, Color(0xD90C1B16)],
                     stops: [0.45, 1],
                   ),
                 ),
@@ -283,7 +283,7 @@ class ResumeCard extends StatelessWidget {
                 child: Container(
                   width: 40,
                   height: 40,
-                  decoration: const BoxDecoration(color: Color(0x99070A08), shape: BoxShape.circle),
+                  decoration: const BoxDecoration(color: Color(0x990C1B16), shape: BoxShape.circle),
                   child: const Icon(Icons.play_arrow_rounded, color: VxColors.text),
                 ),
               ),
@@ -441,7 +441,7 @@ class PersonCard extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Colors.transparent, Color(0x00070A08), Color(0xE6070A08)],
+                      colors: [Colors.transparent, Color(0x000C1B16), Color(0xE60C1B16)],
                       stops: [0.35, 0.58, 1],
                     ),
                   ),

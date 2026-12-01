@@ -55,8 +55,8 @@ abstract final class LogoShapes {
   static const Color wordColor = Color(0xFFFFFFFF);
 
   /// Linear gradients: from, to, colors.
-  static const band = (Offset(88.94, -0.9), Offset(71.89, 70.64), [Color(0xFF80F82F), Color(0xFF3BF648)]);
-  static const arm = (Offset(33.67, -0.48), Offset(38.74, 79.26), [Color(0xFF44F544), Color(0xFF30F752)]);
+  static const band = (Offset(88.94, -0.9), Offset(71.89, 70.64), [Color(0xFF4AF5C0), Color(0xFF1BC994)]);
+  static const arm = (Offset(33.67, -0.48), Offset(38.74, 79.26), [Color(0xFF2AE0A4), Color(0xFF14BD87)]);
 
   static Path _path(List<double> ops) {
     final path = Path();

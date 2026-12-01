@@ -17,7 +17,12 @@ OUT = 'brand'
 ANDROID_RES = 'android/app/src/main/res'
 DART = 'lib/core/widgets/logo_shapes.dart'
 WORD = '#FFFFFF'   # « ixeo »
-BG = '#070A08'     # VxColors.background: behind the icons
+BG = '#0C1B16'     # VxColors.background: behind the icons, and at their edges
+# The icons' background, like Bingers' (developer's request, 01/12/2026): the background color at
+# the edges, lit in the middle by a jade glow behind the mark. Radial gradient: (offset, color).
+GLOW = [(0.0, '#15362C'), (0.5, '#123026'), (1.0, BG)]
+GLOW_CENTER_Y = 0.54  # the glow a little under the middle, as in Bingers' icon
+GLOW_RADIUS = 0.72    # of the side: the corners keep the background color
 
 # ---------------------------------------------------------------------------------------------
 # The mark, measured on the reference image (589 × 158 px; these numbers are its pixels).
@@ -66,10 +71,11 @@ MARK = [
 ARM = [(0, 0), (x_on(L2, 0), 0), (x_on(L2, 200), 200), (0, 200)]
 # The play button in the hole.
 PLAY = [((109.85, 41.88), 2.6), ((134.9, 54.52), 2.6), ((115.14, 74.53), 2.6)]
-# Two linear gradients, measured too: the band (and the play button), lime at the top right to
-# green at the bottom; the arm, almost vertical.
-BAND_GRADIENT = ((161.4, 9.0, '#80F82F'), (133.1, 127.7, '#3BF648'))
-ARM_GRADIENT = ((69.7, 9.7, '#44F544'), (78.1, 142.0, '#30F752'))
+# Two linear gradients, measured too: the band (and the play button), light jade at the top right
+# to deep jade at the bottom; the arm, almost vertical, a little deeper, so the fold shows. The
+# « Jade » palette (developer's choice, 01/12/2026; before: lime and green).
+BAND_GRADIENT = ((161.4, 9.0, '#4AF5C0'), (133.1, 127.7, '#1BC994'))
+ARM_GRADIENT = ((69.7, 9.7, '#2AE0A4'), (78.1, 142.0, '#14BD87'))
 
 # « ixeo »: Poppins SemiBold fitted on the reference: x-height 96.5, baseline 136.5, the « i »
 # (its dot included) starting at 211, 4 more between letters. The dot of the « i » is a circle as
@@ -270,10 +276,18 @@ write(f'{OUT}/vixeo-logo-fond.svg', svg(
     + svg_mark(1, pad, pad, word=True)))
 
 
+def svg_glow(gid):
+    """The radial glow of the icons' background, for a square (objectBoundingBox)."""
+    stops = ''.join(f'<stop offset="{num(offset)}" stop-color="{color}"/>' for offset, color in GLOW)
+    return f'<radialGradient id="{gid}" cx="0.5" cy="{num(GLOW_CENTER_Y)}" r="{num(GLOW_RADIUS)}">{stops}</radialGradient>'
+
+
 def icon(size_ratio, radius_ratio, name):
-    """The mark centered on a square of the background color; [size_ratio]: mark width / side."""
+    """The mark centered on a square of the background color, lit in the middle by the glow;
+    [size_ratio]: mark width / side."""
     side = MARK_W / size_ratio
-    body = (f'<rect width="{num(side)}" height="{num(side)}" rx="{num(side * radius_ratio)}" fill="{BG}"/>'
+    body = (f'<defs>{svg_glow("vx-glow")}</defs>'
+            f'<rect width="{num(side)}" height="{num(side)}" rx="{num(side * radius_ratio)}" fill="url(#vx-glow)"/>'
             + svg_mark(1, (side - MARK_W) / 2, (side - 80) / 2))
     write(f'{OUT}/icons/{name}', svg(side, side, body))
 
@@ -329,7 +343,26 @@ def vector(width, height, body, comment, gradients=True):
             f'    android:viewportWidth="{width}"\n    android:viewportHeight="{height}">\n{body}</vector>\n')
 
 
-# Adaptive launcher icon (Android 8+): 108 dp, the mark inside the 66 dp safe circle (50 wide).
+def android_glow(width, height):
+    """A rectangle filled with the glow of the icons' background (radial, from its center a
+    little low, out to the corners)."""
+    radius = GLOW_RADIUS * max(width, height)
+    (_, start), (middle_at, middle), (_, end) = GLOW
+    assert middle_at == 0.5, 'Android puts centerColor halfway'
+    return (f'    <path android:pathData="M0,0h{width}v{height}h-{width}z">\n'
+            '        <aapt:attr name="android:fillColor">\n'
+            f'            <gradient android:type="radial" android:centerX="{num(width / 2)}" '
+            f'android:centerY="{num(height * GLOW_CENTER_Y)}" android:gradientRadius="{num(radius)}"\n'
+            f'                android:startColor="#FF{start[1:]}" android:centerColor="#FF{middle[1:]}" '
+            f'android:endColor="#FF{end[1:]}"/>\n'
+            '        </aapt:attr>\n    </path>\n')
+
+
+# Adaptive launcher icon (Android 8+): 108 dp, the background with its glow, then the mark inside
+# the 66 dp safe circle (50 wide).
+write(f'{ANDROID_RES}/drawable/ic_launcher_background.xml', vector(
+    108, 108, android_glow(108, 108),
+    'Launcher icon background: the background color, lit in the middle by a jade glow.'))
 s_fg = 50 / MARK_W
 write(f'{ANDROID_RES}/drawable/ic_launcher_foreground.xml', vector(
     108, 108, android_mark(s_fg, (108 - 50) / 2, (108 - 80 * s_fg) / 2),
@@ -345,7 +378,7 @@ write(f'{ANDROID_RES}/drawable/ic_notification.xml', vector(
 s_tv = 220 / LOGO_W
 write(f'{ANDROID_RES}/drawable/tv_banner.xml', vector(
     320, 180,
-    f'    <path android:fillColor="#FF{BG[1:]}" android:pathData="M0,0h320v180h-320z"/>\n'
+    android_glow(320, 180)
     + android_mark(s_tv, (320 - 220) / 2, (180 - LOGO_H * s_tv) / 2, word=True),
     'Android TV home screen banner: the Vixeo logo.'))
 

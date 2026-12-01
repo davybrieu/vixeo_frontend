@@ -89,7 +89,7 @@ class _BackButton extends StatelessWidget {
         child: Container(
           width: 44,
           height: 44,
-          decoration: const BoxDecoration(color: Color(0x99070A08), shape: BoxShape.circle),
+          decoration: const BoxDecoration(color: Color(0x990C1B16), shape: BoxShape.circle),
           child: const Icon(Icons.arrow_back_rounded, color: VxColors.text),
         ),
       ),
@@ -702,7 +702,7 @@ class _EpisodeCard extends StatelessWidget {
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            colors: [Color(0x00070A08), Color(0xB8070A08), Color(0xEB070A08)],
+                            colors: [Color(0x000C1B16), Color(0xB80C1B16), Color(0xEB0C1B16)],
                             stops: [0, 0.35, 1],
                           ),
                         ),
@@ -794,7 +794,7 @@ class _EpisodeCard extends StatelessWidget {
               top: inset,
               // Dark disc: the star stays readable on a bright image.
               child: DecoratedBox(
-                decoration: const BoxDecoration(color: Color(0xB3070A08), shape: BoxShape.circle),
+                decoration: const BoxDecoration(color: Color(0xB30C1B16), shape: BoxShape.circle),
                 child: rateButton,
               ),
             ),
@@ -815,7 +815,7 @@ class _ImageBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: EdgeInsets.symmetric(horizontal: 8 * scale, vertical: 3 * scale),
-    decoration: BoxDecoration(color: const Color(0xCC070A08), borderRadius: BorderRadius.circular(6 * scale)),
+    decoration: BoxDecoration(color: const Color(0xCC0C1B16), borderRadius: BorderRadius.circular(6 * scale)),
     child: Text(
       label,
       style: VxText.body(
@@ -867,7 +867,7 @@ class _PhoneDetailsState extends State<_PhoneDetails> {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0x73070A08), Colors.transparent, Color(0xB3070A08), VxColors.background],
+                        colors: [Color(0x730C1B16), Colors.transparent, Color(0xB30C1B16), VxColors.background],
                         stops: [0, 0.3, 0.75, 1],
                       ),
                     ),
@@ -993,7 +993,7 @@ class _LargeDetails extends StatelessWidget {
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [VxColors.background, Color(0xE6070A08), Color(0x40070A08), Color(0x1A070A08)],
+                    colors: [VxColors.background, Color(0xE60C1B16), Color(0x400C1B16), Color(0x1A0C1B16)],
                     stops: [0, 0.38, 0.7, 1],
                   ),
                 ),
@@ -1121,7 +1121,7 @@ class _LargeBack extends StatelessWidget {
       child: Container(
         height: heightOf(layout),
         padding: EdgeInsets.symmetric(horizontal: layout.tv(18)),
-        decoration: BoxDecoration(color: const Color(0x8C070A08), borderRadius: BorderRadius.circular(layout.tv(24))),
+        decoration: BoxDecoration(color: const Color(0x8C0C1B16), borderRadius: BorderRadius.circular(layout.tv(24))),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

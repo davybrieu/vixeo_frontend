@@ -1163,9 +1163,12 @@ lib/
   `VxCard`, tout aligné sur la colonne (pas de retrait) ; les réglages : `SettingsGroup` (titres,
   lignes et phrases à 16 (TV 28) du bord du groupe). « Paramètres » (onglet) a le `VxPageHeader`
   des pages principales. Tests : `test/design_test.dart`.
-- **Logo** (`brand/README.md` ; celui du développeur depuis le 30/11/2026) : un V vert en dégradé
-  dont la branche droite est un ruban replié autour d'un bouton lecture, puis « ixeo » en blanc
-  (Poppins SemiBold en contours, `brand/fonts`), **le même partout** (demande du développeur) :
+- **Palette « Jade »** (demande du développeur, 01/12/2026, d'après Bingers) : fond jade très
+  sombre (`#0C1B16`), accent jade (`#2AE0A4`), dégradé jade (`VxColors.accentGradient`) sur le
+  bouton principal et les barres de progression ; valeurs : charte, § 2.
+- **Logo** (`brand/README.md` ; celui du développeur depuis le 30/11/2026, en jade depuis le
+  01/12/2026) : un V jade en dégradé dont la branche droite est un ruban replié autour d'un bouton
+  lecture, puis « ixeo » en blanc (Poppins SemiBold en contours, `brand/fonts`), **le même partout** (demande du développeur) :
   `VxLogo` dans l'appli (formes de `core/widgets/logo_shapes.dart`, générées par
   `brand/tools/make_logo.py` avec `brand/vixeo-logo.svg` ; `size` garde le sens d'avant : 1,05 ×
   `size` de haut, environ 4,4 × `size` de large), icône Android adaptative

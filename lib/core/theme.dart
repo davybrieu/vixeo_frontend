@@ -4,30 +4,45 @@ import 'package:material_ui/material_ui.dart';
 class VxColors {
   const VxColors._();
 
-  static const background = Color(0xFF070A08);
-  static const surface = Color(0xFF101512);
-  static const field = Color(0xFF141A16);
-  static const surfaceHigh = Color(0xFF1F2722);
-  static const line = Color(0xFF2A332D);
-  static const lineStrong = Color(0xFF3A453E);
+  // The « Jade » palette (developer's choice, 01/12/2026, after Bingers): a very dark jade
+  // background, tinted with the accent, and a jade accent in a light-to-deep gradient.
+  static const background = Color(0xFF0C1B16);
+  static const surface = Color(0xFF112620);
+  static const field = Color(0xFF152C24);
+  static const surfaceHigh = Color(0xFF1C3A30);
+  static const line = Color(0xFF25473B);
+  static const lineStrong = Color(0xFF2F5A4B);
 
-  /// The only accent: main action, focus, progress, active tab. The green of the logo (the base
-  /// of its V, developer's choice, 30/11/2026).
-  static const accent = Color(0xFF3CF54A);
-  static const accentHover = Color(0xFF7CF884);
-  static const onAccent = Color(0xFF03140A);
+  /// The only accent: main action, focus, progress, active tab. The jade of the logo (the middle
+  /// of its gradient, developer's choice, 01/12/2026).
+  static const accent = Color(0xFF2AE0A4);
+  static const accentHover = Color(0xFF4AF5C0);
+  static const onAccent = Color(0xFF041A13);
 
-  static const text = Color(0xFFF1F5F2);
-  static const textSecondary = Color(0xFFA9B3AC);
-  static const textMuted = Color(0xFF808B84);
-  static const textSoft = Color(0xFFC9D1CB);
+  /// The accent as a gradient, light at the top, deep at the bottom (like the logo): the main
+  /// button and the progress bars. Everywhere else, [accent].
+  static const accentTop = Color(0xFF4AF5C0);
+  static const accentBottom = Color(0xFF14BD87);
+  static const accentGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [accentTop, accent, accentBottom],
+  );
+
+  /// The same, from left to right (progress bars).
+  static const accentGradientHorizontal = LinearGradient(colors: [accentBottom, accent, accentTop]);
+
+  static const text = Color(0xFFEEF8F4);
+  static const textSecondary = Color(0xFFA2BCB2);
+  static const textMuted = Color(0xFF7F9A90);
+  static const textSoft = Color(0xFFC5D7D0);
   static const error = Color(0xFFFF7A7A);
 
   /// Dark round backdrop of the buttons drawn over an image or a video (back, share…).
-  static const scrim = Color(0x8C070A08);
+  static const scrim = Color(0x8C0C1B16);
 
   /// Background of a group of settings (Paramètres), a little lighter than [surface].
-  static const grouped = Color(0xFF151B17);
+  static const grouped = Color(0xFF142A22);
 
   /// Destructive actions: filled button (delete the account), red text (sign out).
   static const danger = Color(0xFFB42318);

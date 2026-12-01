@@ -214,8 +214,8 @@ class LoopbackAuthorizer implements BrowserAuthorizer {
   static const _landingPage = '''<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vixeo</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#070A08;color:#F1F5F2;
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0C1B16;color:#EEF8F4;
 font-family:system-ui,"Segoe UI",sans-serif;text-align:center}main{padding:32px;max-width:420px}
-h1{font-size:22px;margin:0 0 12px}p{color:#A9B3AC;line-height:1.5;margin:0}</style></head>
+h1{font-size:22px;margin:0 0 12px}p{color:#A2BCB2;line-height:1.5;margin:0}</style></head>
 <body><main><h1>C’est fait</h1><p>Vous pouvez fermer cet onglet et revenir dans Vixeo.</p></main></body></html>''';
 }

@@ -370,7 +370,7 @@ class _RailState extends State<_Rail> {
   @override
   Widget build(BuildContext context) => Container(
     width: widget.width,
-    color: const Color(0xE6070A08),
+    color: const Color(0xE60C1B16),
     child: LayoutBuilder(
       builder: (context, constraints) {
         // Height of the content, in item sizes: the profile (0.78), a gap (0.8), then each
@@ -504,7 +504,7 @@ class _PhoneNavigationBar extends StatelessWidget {
                 width: double.infinity,
                 height: 50,
                 decoration: BoxDecoration(
-                  color: const Color(0x55070A08),
+                  color: const Color(0x550C1B16),
                   borderRadius: BorderRadius.circular(28),
                   border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
                 ),

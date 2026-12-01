@@ -15,8 +15,10 @@ Les valeurs sont dans le code, et il faut s'en servir plutôt que d'écrire des 
 
 ## 1. Principes
 
-- **Noir profond, un seul vert.** Le fond est presque noir. Le vert Vixeo ne sert qu'à l'action
-  principale, au focus, à la progression et à l'onglet actif. Il n'est jamais décoratif.
+- **Jade très sombre, un seul vert.** Palette « Jade » (choix du développeur, 01/12/2026,
+  d'après Bingers) : le fond est un jade presque noir, teinté de la couleur d'accent. Le jade Vixeo
+  ne sert qu'à l'action principale, au focus, à la progression et à l'onglet actif. Il n'est
+  jamais décoratif.
 - **La même chose partout.** Un même élément (titre de page, champ de recherche, puce, carte) a la
   même taille et le même espacement sur toutes les pages. On passe donc par les composants communs
   (§ 7) plutôt que de refaire un bloc à la main.
@@ -29,23 +31,24 @@ Les valeurs sont dans le code, et il faut s'en servir plutôt que d'écrire des 
 
 | Nom | Code | Valeur | Usage |
 | --- | --- | --- | --- |
-| Fond | `background` | `#070A08` | fond de toutes les pages |
-| Surface | `surface` | `#101512` | cartes, panneaux, fenêtres, listes |
-| Champ | `field` | `#141A16` | champs de saisie |
-| Surface haute | `surfaceHigh` | `#1F2722` | puces, badges, boutons sombres, bordure des cartes |
-| Ligne | `line` | `#2A332D` | bordures fines, séparateurs |
-| Ligne forte | `lineStrong` | `#3A453E` | contour des puces et des boutons « contour » |
-| Vert Vixeo | `accent` | `#3CF54A` | action principale, focus, progression, onglet actif, puce choisie (le vert du bas du V du logo, choix du développeur, 30/11/2026) |
-| Vert survol | `accentHover` | `#7CF884` | liens survolés |
-| Texte sur vert | `onAccent` | `#03140A` | texte des boutons verts |
-| Texte | `text` | `#F1F5F2` | titres, texte principal |
-| Texte doux | `textSoft` | `#C9D1CB` | résumés, informations (année, durée) |
-| Texte secondaire | `textSecondary` | `#A9B3AC` | sous-titres, libellés, genres |
-| Texte discret | `textMuted` | `#808B84` | aides, mentions, icônes inactives |
+| Fond | `background` | `#0C1B16` | fond de toutes les pages |
+| Surface | `surface` | `#112620` | cartes, panneaux, fenêtres, listes |
+| Champ | `field` | `#152C24` | champs de saisie |
+| Surface haute | `surfaceHigh` | `#1C3A30` | puces, badges, boutons sombres, bordure des cartes |
+| Ligne | `line` | `#25473B` | bordures fines, séparateurs |
+| Ligne forte | `lineStrong` | `#2F5A4B` | contour des puces et des boutons « contour » |
+| Jade Vixeo | `accent` | `#2AE0A4` | action principale, focus, progression, onglet actif, puce choisie (le jade du milieu du dégradé du logo, choix du développeur, 01/12/2026 ; avant : `#3CF54A`) |
+| Dégradé jade | `accentGradient` | `#4AF5C0` → `#2AE0A4` → `#14BD87` | fond du bouton principal (de haut en bas) et des barres de progression (`accentGradientHorizontal`, de gauche à droite), comme le logo |
+| Jade survol | `accentHover` | `#4AF5C0` | liens survolés |
+| Texte sur jade | `onAccent` | `#041A13` | texte des boutons jade (10,6:1) |
+| Texte | `text` | `#EEF8F4` | titres, texte principal |
+| Texte doux | `textSoft` | `#C5D7D0` | résumés, informations (année, durée) |
+| Texte secondaire | `textSecondary` | `#A2BCB2` | sous-titres, libellés, genres |
+| Texte discret | `textMuted` | `#7F9A90` | aides, mentions, icônes inactives (5,8:1 sur le fond) |
 | Erreur | `error` | `#FF7A7A` | champs en erreur, messages d'erreur |
 | Danger | `danger` / `dangerText` | `#B42318` / `#EF4444` | actions destructives : bouton plein (supprimer), texte rouge (se déconnecter) |
-| Voile | `scrim` | `#070A08` à 55 % | rond sombre des boutons posés sur une image ou une vidéo (retour, partage) |
-| Groupe de réglages | `grouped` | `#151B17` | fond arrondi des groupes de réglages (`SettingsGroup`) |
+| Voile | `scrim` | `#0C1B16` à 55 % | rond sombre des boutons posés sur une image ou une vidéo (retour, partage) |
+| Groupe de réglages | `grouped` | `#142A22` | fond arrondi des groupes de réglages (`SettingsGroup`) |
 
 Règles :
 - **Exception à l'accent unique : les icônes des réglages** (`SettingsColors`, comme iOS) : une
@@ -230,7 +233,7 @@ Plus serrés depuis le 01/12/2026 (demande du développeur : textes et marges tr
 
 | Composant | Taille | Forme | Notes |
 | --- | --- | --- | --- |
-| Bouton `VxButton` | haut. 52 (TV 76) ; dense 40 (TV 56) | rayon 12 (TV 18) | principal (vert), secondaire (blanc 14 %), contour, danger |
+| Bouton `VxButton` | haut. 52 (TV 76) ; dense 40 (TV 56) | rayon 12 (TV 18) | principal (dégradé jade), secondaire (blanc 14 %), contour, danger |
 | Bouton rond `VxIconAction` | 52 (TV 76) ; dense 40 (TV 56) | cercle | icône seule, libellé pour les lecteurs d'écran ; vert quand actif (Ma liste, Vu, Noter) |
 | Retour `VxBackButton` et action d'en-tête `VxHeaderAction` | bouton 44 (TV 76), icône 24 (TV 40) | — (anneau rond au focus) | à gauche et à droite du titre de `VxPageHeader` ; sur une image : rond sombre `scrim` |
 | Puce `FilterChipButton` | haut. 36 (TV 60) | pilule | contour `lineStrong` ; choisie : fond vert 14 %, texte vert ; flèche si elle ouvre une liste |
@@ -290,12 +293,15 @@ Plus serrés depuis le 01/12/2026 (demande du développeur : textes et marges tr
 
 ## 10. Logo
 
-- Le V vert en dégradé (lime en haut à droite, vert en bas), sa branche droite repliée en triangle
+- Le V en dégradé jade (clair en haut à droite, profond en bas), sa branche droite repliée en triangle
   autour d'un bouton lecture, puis « ixeo » en blanc (Poppins SemiBold, en contours) :
   `VxLogo(size: …)` dans l'appli (1,05 × `size` de haut, environ 4,4 × `size` de large). Fichiers,
   couleurs, proportions et icônes : `brand/README.md`.
 - Toujours sur un fond sombre (`background` ou `surface`). Le symbole seul sert d'icône : favicon,
   icônes de l'appli (web, Android, iOS, Windows) ; la bannière Android TV montre le logo complet.
+- **Fond des icônes, comme Bingers** (demande du développeur, 01/12/2026) : le fond `#0C1B16` sur
+  les bords, éclairé au centre par un halo jade (`#15362C`, un peu sous le milieu), derrière le V
+  jade.
 - Chargement au démarrage (`AppLoading`) : le logo seul, au centre, en fondu (30 % → 100 % → 30 %,
   1,6 s), sans cercle ; immobile si le système demande moins d'animations.
 
