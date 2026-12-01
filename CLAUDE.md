@@ -333,15 +333,26 @@ lib/
   `destructive` en rouge, `busy` : cercle ; sans `onPressed` : une valeur à lire, non focalisable ;
   lue « nom : valeur ») et **`SettingsSwitchTile`** (interrupteur, toute la ligne bascule ; lue
   « nom, activé »). Utilisés par « Paramètres », « Lecture », « Notifications », « Mon compte »,
-  « Appareils connectés », « Rangées de l’accueil », « Confidentialité » et « Retrouver mes amis ».
+  « Appareils connectés », « Rangées de l’accueil », « Confidentialité », « Qui peut m’écrire » et
+  « Retrouver mes amis ».
   Les couleurs des icônes sont la seule exception à l'accent unique de la charte.
   **« Paramètres »** (`/settings`, `ProfileSettingsScreen`) : « Compte » (Compte,
   **Confidentialité** (une page, voir ci-dessous ; compte avec un pseudo), Appareils connectés,
-  Connecter une TV), « Général » (Lecture, **sans valeur à droite**, Rangées de l’accueil,
+  Connecter une TV), **« Messages »** (« Qui peut m’écrire », voir ci-dessous ; compte avec un
+  pseudo), « Général » (Lecture, **sans valeur à droite**, Rangées de l’accueil,
   Notifications ; demande du développeur, 01/12/2026), « À propos » (Version seule,
   `appVersionProvider` ; **plus de « Licences »**, demande du développeur, 01/12/2026 : les textes
   des licences restent dans les fichiers de l'appli, `assets/licenses`, `assets/fonts/OFL-*.txt`).
   « Masquer les spoilers des épisodes » est dans « Lecture » (01/12/2026).
+- **« Qui peut m’écrire »** (demande du développeur, 01/12/2026 ; API : `vixeo_backend/docs/messagerie.md`,
+  « Qui peut m'écrire ») : groupe « Messages » de « Paramètres », une ligne avec le choix actuel à
+  droite, qui ouvre **une page** (`MessageSettingsScreen`, `/settings/messages`,
+  `profiles/message_settings_screen.dart`) : « Tout le monde » (**par défaut**), « Les personnes que je
+  suis », « Personne » (`MessagesFrom`, `Profile.messagesFrom`, `messages_from` de l'API), une coche
+  verte sur le choix ; un appui enregistre tout de suite (`saveProfile`). L'API l'applique au
+  démarrage d'une conversation, à l'ajout dans un groupe et aux messages d'une demande pas encore
+  acceptée (« Ce membre n’accepte pas de messages de votre part. ») ; une conversation acceptée
+  continue. Tests : `test/profile_screen_test.dart`, `test/find_friends_test.dart`.
 - **« Confidentialité »** (demande du développeur, 01/12/2026 ; API : `vixeo_backend/docs/social.md`) :
   **une page** (`PrivacySettingsScreen`, `/settings/privacy`, `profiles/privacy_settings_screen.dart`,
   ouverte par la ligne « Confidentialité » du groupe « Compte » de « Paramètres » ; demande du

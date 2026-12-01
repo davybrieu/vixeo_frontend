@@ -63,6 +63,25 @@ class Device {
   final DateTime? expiresAt;
 }
 
+/// Who may write to a member (« Paramètres » → « Messages », `messages_from` of the API,
+/// developer's request, 01/12/2026): start a conversation with it, add it to a group, or keep writing
+/// in a request it has not accepted. Conversations already accepted go on.
+enum MessagesFrom {
+  everyone('everyone', 'Tout le monde'),
+  following('following', 'Les personnes que je suis'),
+  nobody('nobody', 'Personne');
+
+  const MessagesFrom(this.slug, this.label);
+
+  /// The value of the API.
+  final String slug;
+  final String label;
+
+  /// [everyone] for an unknown value or none (an API before this setting).
+  static MessagesFrom of(Object? slug) =>
+      MessagesFrom.values.firstWhere((value) => value.slug == slug, orElse: () => MessagesFrom.everyone);
+}
+
 /// The single social and viewing profile attached to an account (ProfileResource).
 class Profile {
   const Profile({
@@ -85,6 +104,7 @@ class Profile {
     this.isPrivate = false,
     this.showInSearchEngines = true,
     this.discoverableByContacts = true,
+    this.messagesFrom = MessagesFrom.everyone,
     this.socialLinks = const [],
     this.rateAfterWatching = true,
     this.onboarded = true,
@@ -111,6 +131,7 @@ class Profile {
     isPrivate: json['is_private'] as bool? ?? false,
     showInSearchEngines: json['show_in_search_engines'] as bool? ?? true,
     discoverableByContacts: json['discoverable_by_contacts'] as bool? ?? true,
+    messagesFrom: MessagesFrom.of(json['messages_from']),
     socialLinks: SocialLink.listOf(json['social_links']),
     rateAfterWatching: json['rate_after_watching'] as bool? ?? true,
     onboarded: json['onboarded'] as bool? ?? true,
@@ -150,6 +171,9 @@ class Profile {
   /// « Laisser mes amis me retrouver »: people who have its address or verified number in their
   /// contacts find it (« Retrouver mes amis »).
   final bool discoverableByContacts;
+
+  /// « Qui peut m’écrire » (« Paramètres » → « Messages »), [MessagesFrom.everyone] by default.
+  final MessagesFrom messagesFrom;
   final List<SocialLink> socialLinks;
   final bool rateAfterWatching;
   final bool onboarded;

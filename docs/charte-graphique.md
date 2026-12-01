@@ -207,8 +207,8 @@ sous leur `VxPageHeader` :
 
 ### Réglages (`SettingsGroup`, `SettingsTile`, `SettingsSwitchTile`)
 
-« Paramètres » et ses pages (Lecture, Notifications, Mon compte, Confidentialité, Appareils
-connectés, Rangées de l'accueil) ressemblent aux réglages d'iOS (demande du développeur, 30/11/2026, d'après Bingers) :
+« Paramètres » et ses pages (Lecture, Notifications, Mon compte, Confidentialité, Qui peut
+m’écrire, Appareils connectés, Rangées de l'accueil) ressemblent aux réglages d'iOS (demande du développeur, 30/11/2026, d'après Bingers) :
 
 ```
 TITRE DU GROUPE                     12 (TV 18) capitales, textMuted, à 14 (TV 24) du bord

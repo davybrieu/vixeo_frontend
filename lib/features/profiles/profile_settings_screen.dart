@@ -11,6 +11,7 @@ import '../auth/session.dart';
 import '../notifications/inbox.dart' show socialAvailable;
 import '../notifications/notifications_screen.dart';
 import '../updates/updates.dart' show appVersionProvider;
+import 'message_settings_screen.dart';
 import 'privacy_settings_screen.dart';
 import 'profile_editor_screen.dart';
 import 'profile_preferences_screen.dart';
@@ -115,6 +116,20 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       ),
                   ],
                 ),
+                // « Messages » (developer's request, 01/12/2026): who may write to me, on its page.
+                if (withPage)
+                  SettingsGroup(
+                    title: 'Messages',
+                    children: [
+                      SettingsTile(
+                        icon: Icons.chat_bubble_rounded,
+                        color: SettingsColors.green,
+                        title: 'Qui peut m’écrire',
+                        value: profile.messagesFrom.label,
+                        onPressed: () => context.push(MessageSettingsScreen.location),
+                      ),
+                    ],
+                  ),
                 SettingsGroup(
                   title: 'Général',
                   last: version == null,

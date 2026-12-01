@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:vixeo/core/api/api_client.dart';
 import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/core/widgets/focusable.dart';
+import 'package:vixeo/features/auth/auth_repository.dart';
 import 'package:vixeo/features/auth/models.dart';
 import 'package:vixeo/features/auth/session.dart';
 import 'package:vixeo/features/catalog/catalog_repository.dart';
@@ -19,6 +20,7 @@ import 'package:vixeo/features/library/my_list_screen.dart';
 import 'package:vixeo/features/network/network.dart';
 import 'package:vixeo/features/notifications/inbox.dart';
 import 'package:vixeo/features/profiles/avatars.dart';
+import 'package:vixeo/features/profiles/message_settings_screen.dart';
 import 'package:vixeo/features/profiles/privacy_settings_screen.dart';
 import 'package:vixeo/features/profiles/profile_settings_screen.dart';
 import 'package:vixeo/features/social/profile_screen.dart';
@@ -41,6 +43,19 @@ class _Signed extends SessionController {
     user: _user,
     profile: Profile.fromJson({'id': 2, 'name': 'Léa', 'username': 'lea', 'bio': 'Fan de science-fiction.'}),
   );
+}
+
+/// Records the saved profile fields instead of talking to the API.
+class _SavingAuth extends AuthRepository {
+  _SavingAuth() : super(ApiClient(token: () => null));
+
+  final updates = <Map<String, Object?>>[];
+
+  @override
+  Future<Profile> updateProfile(int profileId, Map<String, Object?> fields) async {
+    updates.add(fields);
+    return Profile.fromJson({'id': profileId, 'name': 'Léa', 'username': 'lea', ...fields});
+  }
 }
 
 class _Library extends LibraryController {
@@ -675,6 +690,10 @@ void main() {
     expect(top('COMPTE'), lessThan(top('Confidentialité')));
     expect(top('Confidentialité'), lessThan(top('GÉNÉRAL')));
     expect(find.bySemanticsLabel(RegExp(r'^Compte privé')), findsNothing);
+    // « Messages » (01/12/2026): who may write to me, everyone by default, on its page.
+    expect(find.bySemanticsLabel('Qui peut m’écrire : Tout le monde'), findsOneWidget);
+    expect(top('COMPTE'), lessThan(top('MESSAGES')));
+    expect(top('MESSAGES'), lessThan(top('GÉNÉRAL')));
     // The home rows are arranged here (no button on the home page any more).
     expect(top('GÉNÉRAL'), lessThan(top('Rangées de l’accueil')));
     // « Lecture » without its value on the right; the spoilers are in « Lecture » now.
@@ -686,6 +705,33 @@ void main() {
     expect(find.text('1.0.0 (401)'), findsOneWidget);
     // No « Licences » (01/12/2026).
     expect(find.text('Licences'), findsNothing);
+  });
+
+  testWidgets('« Qui peut m’écrire »: everyone by default, a tap chooses at once', (tester) async {
+    tester.view.physicalSize = const Size(600, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final auth = _SavingAuth();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sessionProvider.overrideWith(_Signed.new), authRepositoryProvider.overrideWithValue(auth)],
+        child: MaterialApp(theme: buildVixeoTheme(), home: const MessageSettingsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Qui peut m’écrire'), findsOneWidget);
+    expect(find.bySemanticsLabel('Tout le monde, choisi'), findsOneWidget);
+    expect(find.bySemanticsLabel('Les personnes que je suis'), findsOneWidget);
+    expect(find.bySemanticsLabel('Personne'), findsOneWidget);
+
+    await tester.tap(find.text('Personne'));
+    await tester.pumpAndSettle();
+    expect(auth.updates, [
+      {'messages_from': 'nobody'},
+    ]);
+    expect(find.bySemanticsLabel('Personne, choisi'), findsOneWidget);
+    expect(find.bySemanticsLabel('Tout le monde'), findsOneWidget);
   });
 
   testWidgets('« Confidentialité »: its own page, with the private account, search engines and friends', (

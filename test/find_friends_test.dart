@@ -152,12 +152,17 @@ void main() {
     final before = Profile.fromJson({'id': 1, 'name': 'Léa'});
     expect(before.showInSearchEngines, isTrue);
     expect(before.discoverableByContacts, isTrue);
+    // « Qui peut m’écrire »: everyone by default, and for a value this app doesn't know.
+    expect(before.messagesFrom, MessagesFrom.everyone);
+    expect(Profile.fromJson({'id': 1, 'name': 'Léa', 'messages_from': 'later'}).messagesFrom, MessagesFrom.everyone);
     final after = Profile.fromJson({
       'id': 1,
       'name': 'Léa',
       'show_in_search_engines': false,
       'discoverable_by_contacts': false,
+      'messages_from': 'following',
     });
+    expect(after.messagesFrom, MessagesFrom.following);
     expect(after.showInSearchEngines, isFalse);
     expect(after.discoverableByContacts, isFalse);
   });
