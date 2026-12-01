@@ -239,6 +239,19 @@ void main() {
       expect(find.text('52 min'), findsOneWidget);
     });
 
+    testWidgets('« Texte »: each season with its number of episodes under it, in smaller type', (tester) async {
+      await pumpDetails(tester, show, overrides: [seasonProvider.overrideWith((ref, key) async => season)]);
+      await scrollToEpisodes(tester);
+
+      final name = tester.getRect(find.text('Saison 1').first);
+      final count = tester.getRect(find.text('1 épisode'));
+      expect(count.top, greaterThanOrEqualTo(name.bottom));
+      expect(count.center.dx, closeTo(name.center.dx, 1));
+      expect(tester.widget<Text>(find.text('1 épisode')).style!.fontSize!,
+          lessThan(tester.widget<Text>(find.text('Saison 1').first).style!.fontSize!));
+      expect(find.bySemanticsLabel('Saison 1, 1 épisode, choisie'), findsOneWidget);
+    });
+
     testWidgets('are large cards in a horizontal row, with an "Épisode n" badge', (tester) async {
       final long = Season(
         showId: 1399,

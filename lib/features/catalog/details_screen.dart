@@ -330,7 +330,7 @@ class _EpisodesState extends ConsumerState<_Episodes> {
         FocusTraversalGroup(
           policy: vxTraversalPolicy,
           child: SizedBox(
-            height: posters ? _SeasonPoster.heightOf(context, posterWidth) + vPad * 2 : 44 * s,
+            height: posters ? _SeasonPoster.heightOf(context, posterWidth) + vPad * 2 : _SeasonChip.heightOf(context, s),
             child: ListView.separated(
               // The other view starts at its beginning.
               key: ValueKey(posters),
@@ -351,27 +351,11 @@ class _EpisodesState extends ConsumerState<_Episodes> {
                     onPressed: () => setState(() => _season = item.number),
                   );
                 }
-                return VxFocusable(
-                  borderRadius: 22 * s,
-                  semanticLabel: item.name,
+                return _SeasonChip(
+                  season: item,
+                  selected: selected,
+                  scale: s,
                   onPressed: () => setState(() => _season = item.number),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 16 * s),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: selected ? VxColors.accent.withValues(alpha: 0.14) : Colors.transparent,
-                      border: selected ? null : Border.all(color: VxColors.lineStrong),
-                      borderRadius: BorderRadius.circular(22 * s),
-                    ),
-                    child: Text(
-                      item.label,
-                      style: VxText.body(
-                        14 * s,
-                        weight: FontWeight.w600,
-                        color: selected ? VxColors.accent : VxColors.text,
-                      ),
-                    ),
-                  ),
                 );
               },
             ),
@@ -421,6 +405,75 @@ class _EpisodesState extends ConsumerState<_Episodes> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A season in the « Texte » view: its name and, under it in smaller type, its number of
+/// episodes (« 10 épisodes »); the chosen one in green.
+class _SeasonChip extends StatelessWidget {
+  const _SeasonChip({required this.season, required this.selected, required this.scale, required this.onPressed});
+
+  final SeasonSummary season;
+  final bool selected;
+  final double scale;
+  final VoidCallback onPressed;
+
+  static const _nameSize = 14.0;
+  static const _countSize = 11.5;
+
+  /// Its two lines (following the system's text size) and their margins: every chip the same.
+  static double heightOf(BuildContext context, double s) {
+    final scaler = MediaQuery.textScalerOf(context);
+    return 16 * s +
+        scaler.scale(VxText.size(_nameSize * s)) * 1.25 +
+        2 * s +
+        scaler.scale(VxText.size(_countSize * s)) * 1.25;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = scale;
+    final episodes = season.episodeCount;
+    final count = episodes > 0 ? '$episodes épisode${episodes > 1 ? 's' : ''}' : null;
+    return VxFocusable(
+      borderRadius: 16 * s,
+      semanticLabel: [season.label, ?count, if (selected) 'choisie'].join(', '),
+      onPressed: onPressed,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 16 * s, vertical: 8 * s),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? VxColors.accent.withValues(alpha: 0.14) : Colors.transparent,
+          border: selected ? null : Border.all(color: VxColors.lineStrong),
+          borderRadius: BorderRadius.circular(16 * s),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              season.label,
+              style: VxText.body(
+                _nameSize * s,
+                weight: FontWeight.w600,
+                color: selected ? VxColors.accent : VxColors.text,
+                height: 1.25,
+              ),
+            ),
+            if (count != null) ...[
+              SizedBox(height: 2 * s),
+              Text(
+                count,
+                style: VxText.body(
+                  _countSize * s,
+                  color: selected ? VxColors.accent.withValues(alpha: 0.8) : VxColors.textSecondary,
+                  height: 1.25,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

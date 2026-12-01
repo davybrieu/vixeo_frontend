@@ -1037,7 +1037,8 @@ lib/
   seulement si le texte du système est très grand). Changer de saison revient au premier épisode. Test :
   `test/details_people_test.dart`. **Saisons : « Texte » ou « Affiches »** (demande du développeur,
   30/11/2026) : à droite de « Épisodes », un interrupteur à deux choix (`_SeasonViewToggle`) montre
-  les saisons en puces (« Saison 1 ») ou en affiches 2:3 avec le nombre d'épisodes
+  les saisons en puces (« Saison 1 », et dessous en plus petit le nombre d'épisodes, « 10 épisodes » ;
+  `_SeasonChip`, demande du développeur, 01/12/2026) ou en affiches 2:3 avec le nombre d'épisodes
   (`_SeasonPoster`, `SeasonSummary.posterUrl`, anneau vert sur la saison choisie) ; choix gardé sur
   l'appareil (`seasonPostersProvider`, `vixeo.seasons.posters`). **Statut d'une série** : badge
   « En cours », « Terminée », « Annulée »… (`TitleDetails.statusLabel`) puis les années
