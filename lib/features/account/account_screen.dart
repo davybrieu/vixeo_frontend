@@ -39,7 +39,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(sessionProvider.select((s) => s.user));
     return InfoPage(
       title: 'Mon compte',
       fallback: '/settings',
@@ -48,11 +47,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           title: 'Adresse e-mail',
           footer: 'Elle sert à vous connecter : à chaque connexion, Vixeo y envoie un code à six chiffres.',
           children: [
-            SettingsTile(
-              icon: Icons.mail_rounded,
-              color: SettingsColors.blue,
-              title: user?.email ?? 'Adresse e-mail',
-            ),
             SettingsTile(
               icon: Icons.alternate_email_rounded,
               color: SettingsColors.indigo,

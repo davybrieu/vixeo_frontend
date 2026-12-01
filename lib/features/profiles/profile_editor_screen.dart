@@ -17,7 +17,6 @@ import '../../core/widgets/page_header.dart';
 import '../account/info_page.dart';
 import '../auth/models.dart';
 import '../auth/session.dart';
-import '../notifications/inbox.dart' show followRequestsProvider;
 import '../social/social_links.dart';
 import '../social/profile_view.dart' show ProfileColumn;
 import '../social/social_repository.dart' show socialProfileProvider;
@@ -26,7 +25,6 @@ import 'covers.dart';
 import 'profile_image_pickers.dart';
 import 'profile_photo.dart';
 import 'profiles_screen.dart';
-import 'settings_rows.dart';
 
 /// Longest biography, in characters.
 const bioMaxLength = 160;
@@ -59,8 +57,6 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
   /// Its accounts on social networks: a username or an address each; emptied = removed.
   final _links = {for (final network in SocialNetwork.values) network: TextEditingController()};
 
-  /// « Compte privé »: only the followers it accepts see its page.
-  bool _private = false;
   String? _avatar;
 
   /// A photo framed here, sent with « Enregistrer ».
@@ -97,11 +93,12 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
     super.dispose();
   }
 
-  /// A profile with a public page: its biography, networks and « Compte privé ».
+  /// A profile with a public page: its biography and networks (« Compte privé » is in
+  /// « Paramètres » → « Confidentialité » since 01/12/2026).
   bool _hasPage(Profile? profile) => profile != null;
 
-  /// What changed of its page: `bio`, `social_links` (every network: an emptied field removes its
-  /// account) and `is_private`.
+  /// What changed of its page: `bio` and `social_links` (every network: an emptied field removes
+  /// its account).
   Map<String, Object?> _pageFields(Profile profile) {
     if (!_hasPage(profile)) return const {};
     final bio = _bio.text.trim();
@@ -114,7 +111,6 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
     return {
       if (bio != (profile.bio ?? '').trim()) 'bio': bio,
       if (linksChanged) 'social_links': {for (final MapEntry(:key, :value) in links.entries) key.key: value},
-      if (_private != profile.isPrivate) 'is_private': _private,
     };
   }
 
@@ -216,7 +212,6 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
       if (fields.isNotEmpty) {
         ref.read(sessionProvider.notifier).updateProfile(await repository.updateProfile(profile.id, fields));
         if (page.isNotEmpty) ref.invalidate(socialProfileProvider);
-        if (page['is_private'] == false) ref.invalidate(followRequestsProvider);
       }
       final withPhoto = await _savePhoto(profile.id, profile);
       if (withPhoto != null) ref.read(sessionProvider.notifier).updateProfile(withPhoto);
@@ -365,7 +360,6 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
         for (final link in existingProfile.socialLinks) {
           _links[link.network]!.text = link.handle;
         }
-        _private = existingProfile.isPrivate;
         _ready = true;
       } else if (isNewRegistration) {
         _ready = true;
@@ -521,26 +515,6 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
                             ],
                           ),
                         ),
-                        // Not on the sign-up: the account doesn't exist yet.
-                        if (profile.id != 0) ...[
-                          SizedBox(height: layout.sectionGap),
-                          SettingsGroup(
-                            title: 'Confidentialité',
-                            footer:
-                                'Seuls les abonnés que vous acceptez voient votre activité, vos listes, vos avis, vos '
-                                'J’aime, vos titres vus, vos abonnés et vos abonnements.',
-                            last: true,
-                            children: [
-                              SettingsSwitchTile(
-                                icon: Icons.lock_rounded,
-                                color: SettingsColors.blue,
-                                title: 'Compte privé',
-                                value: _private,
-                                onChanged: (value) => setState(() => _private = value),
-                              ),
-                            ],
-                          ),
-                        ],
                         if (error != null && error.fieldErrors.isEmpty) ...[
                           SizedBox(height: fieldGap),
                           Text(error.message, style: VxText.body(layout.bodySize, color: VxColors.error)),

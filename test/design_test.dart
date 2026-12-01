@@ -225,9 +225,10 @@ void main() {
     );
     final group = tester.getRect(find.byType(SettingsGroup).first);
     expect(group.left, 20);
-    expect(tester.getTopLeft(find.text('LANGUES')).dx, group.left + 16);
-    expect(tester.getTopLeft(find.byType(SettingsIcon).first).dx, group.left + 16);
-    expect(tester.getTopLeft(find.textContaining('synchronisées entre vos appareils')).dx, group.left + 16);
+    // 14 from the edges of the group (compact since 01/12/2026).
+    expect(tester.getTopLeft(find.text('LANGUES')).dx, group.left + 14);
+    expect(tester.getTopLeft(find.byType(SettingsIcon).first).dx, group.left + 14);
+    expect(tester.getTopLeft(find.textContaining('synchronisées entre vos appareils')).dx, group.left + 14);
 
     await pumpPage(
       tester,
@@ -240,7 +241,7 @@ void main() {
     );
     expect(
       tester.getTopLeft(find.textContaining('180 jours')).dx,
-      tester.getTopLeft(find.byType(SettingsGroup)).dx + 16,
+      tester.getTopLeft(find.byType(SettingsGroup)).dx + 14,
     );
     expect(find.bySemanticsLabel(RegExp('^Vixeo Web. Cet appareil')), findsOneWidget);
   });

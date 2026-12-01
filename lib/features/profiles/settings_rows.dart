@@ -32,8 +32,9 @@ abstract interface class SettingsRow {
 }
 
 /// A group of settings: its [title] in small capitals, the rows on a rounded background with a
-/// thin line between two of them, then a [footer] sentence that explains them. 32 (TV 48) before
-/// the next group, nothing after the [last] one.
+/// thin line between two of them, then a [footer] sentence that explains them. 24 (TV 36) before
+/// the next group, nothing after the [last] one. Compact (developer's request, 01/12/2026: the
+/// texts and the margins were too big).
 class SettingsGroup extends StatelessWidget {
   const SettingsGroup({super.key, this.title, required this.children, this.footer, this.last = false});
 
@@ -43,10 +44,10 @@ class SettingsGroup extends StatelessWidget {
   final bool last;
 
   /// From the edges of the group to what its rows show; the title and the footer start there too.
-  static double insetOf(Layout layout) => layout.size(16, tv: 28);
+  static double insetOf(Layout layout) => layout.size(14, tv: 24);
 
   /// Between two groups.
-  static double gapOf(Layout layout) => layout.space(VxSpace.xl);
+  static double gapOf(Layout layout) => layout.space(VxSpace.l);
 
   /// Corners of the group (and of the focus ring of its rows).
   static double radiusOf(Layout layout) => layout.size(VxRadius.card, tv: VxRadius.cardTv);
@@ -71,7 +72,7 @@ class SettingsGroup extends StatelessWidget {
                 child: Text(
                   title!.toUpperCase(),
                   style: VxText.body(
-                    layout.size(13, tv: 20),
+                    layout.size(12, tv: 18),
                     weight: FontWeight.w600,
                     color: VxColors.textMuted,
                   ).copyWith(letterSpacing: 0.6),
@@ -100,7 +101,7 @@ class SettingsGroup extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(inset, layout.space(VxSpace.xs), inset, 0),
               child: Text(
                 footer!,
-                style: VxText.body(layout.size(14, tv: 20), color: VxColors.textMuted, height: 1.35),
+                style: VxText.body(layout.size(12.5, tv: 18), color: VxColors.textMuted, height: 1.35),
               ),
             ),
         ],
@@ -116,10 +117,10 @@ class SettingsIcon extends StatelessWidget {
   final IconData icon;
   final Color color;
 
-  static double sizeOf(Layout layout) => layout.size(30, tv: 52);
+  static double sizeOf(Layout layout) => layout.size(26, tv: 44);
 
   /// The tile and the gap after it: where the name of the row starts.
-  static double withGapOf(Layout layout) => sizeOf(layout) + layout.size(14, tv: 24);
+  static double withGapOf(Layout layout) => sizeOf(layout) + layout.size(12, tv: 20);
 
   @override
   Widget build(BuildContext context) {
@@ -128,8 +129,8 @@ class SettingsIcon extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(layout.size(8, tv: 14))),
-      child: Icon(icon, size: layout.size(19, tv: 32), color: Colors.white),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(layout.size(7, tv: 12))),
+      child: Icon(icon, size: layout.size(16, tv: 27), color: Colors.white),
     );
   }
 }
@@ -171,9 +172,9 @@ class _RowFrame extends StatelessWidget {
         child: Opacity(
           opacity: enabled ? 1 : 0.5,
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: layout.size(52, tv: 88)),
+            constraints: BoxConstraints(minHeight: layout.size(44, tv: 76)),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: inset, vertical: layout.size(10, tv: 16)),
+              padding: EdgeInsets.symmetric(horizontal: inset, vertical: layout.size(8, tv: 14)),
               child: Row(
                 children: [
                   if (icon != null) ...[
@@ -211,13 +212,13 @@ class _RowTexts extends StatelessWidget {
           title,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: VxText.body(layout.size(17, tv: 26), weight: FontWeight.w500, color: color, height: 1.3),
+          style: VxText.body(layout.size(15, tv: 23), weight: FontWeight.w500, color: color, height: 1.3),
         ),
         if (subtitle != null && subtitle!.isNotEmpty) ...[
-          SizedBox(height: layout.size(2, tv: 4)),
+          SizedBox(height: layout.size(1, tv: 3)),
           Text(
             subtitle!,
-            style: VxText.body(layout.size(13, tv: 20), color: VxColors.textSecondary, height: 1.35),
+            style: VxText.body(layout.size(12, tv: 18), color: VxColors.textSecondary, height: 1.35),
           ),
         ],
       ],
@@ -265,7 +266,7 @@ class SettingsTile extends StatelessWidget implements SettingsRow {
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     final value = this.value;
-    final chevronSize = layout.size(22, tv: 36);
+    final chevronSize = layout.size(20, tv: 32);
     final Widget? end = busy
         ? SizedBox.square(dimension: chevronSize, child: const CircularProgressIndicator(strokeWidth: 2.4))
         : trailing ??
@@ -296,7 +297,7 @@ class SettingsTile extends StatelessWidget implements SettingsRow {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.right,
-                    style: VxText.body(layout.size(16, tv: 24), color: VxColors.textSecondary),
+                    style: VxText.body(layout.size(14, tv: 21), color: VxColors.textSecondary),
                   ),
                 ),
               ],
@@ -351,7 +352,7 @@ class SettingsSwitchTile extends StatelessWidget implements SettingsRow {
         trailing: IgnorePointer(
           child: ExcludeFocus(
             child: Transform.scale(
-              scale: layout.isLarge ? layout.tv(1.6) : 1.0,
+              scale: layout.isLarge ? layout.tv(1.4) : 0.8,
               child: Switch(value: value, onChanged: enabled ? (_) {} : null),
             ),
           ),

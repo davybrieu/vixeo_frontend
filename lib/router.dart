@@ -7,6 +7,7 @@ import 'core/widgets/app_loading.dart';
 import 'core/widgets/common.dart';
 import 'features/account/account_screen.dart';
 import 'features/account/devices_screen.dart';
+import 'features/account/phone.dart';
 import 'features/auth/device_login.dart';
 import 'features/auth/login_screen.dart';
 import 'features/catalog/artwork.dart';
@@ -44,6 +45,7 @@ import 'features/profiles/profile_preferences_screen.dart';
 import 'features/profiles/profile_settings_screen.dart';
 import 'features/profiles/rows_settings_screen.dart';
 import 'features/search/search_screen.dart';
+import 'features/social/find_friends.dart';
 import 'features/social/profile_screen.dart';
 import 'features/shell/app_shell.dart';
 import 'features/shell/back_navigation_guard.dart';
@@ -297,6 +299,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           // Order and visibility of the rows of the home page.
           GoRoute(path: RowsSettingsScreen.homeLocation, builder: (_, _) => const RowsSettingsScreen()),
+          // « Confidentialité » → « Retrouver mes amis »: the number verified by SMS, the contacts.
+          GoRoute(path: FindFriendsScreen.location, redirect: socialOnly, builder: (_, _) => const FindFriendsScreen()),
+          GoRoute(path: PhoneNumberScreen.location, builder: (_, _) => const PhoneNumberScreen()),
           GoRoute(path: '/profile/account', builder: (_, _) => const AccountScreen()),
           GoRoute(path: ChangeEmailScreen.location, builder: (_, _) => const ChangeEmailScreen()),
           GoRoute(path: DeleteAccountScreen.location, builder: (_, _) => const DeleteAccountScreen()),

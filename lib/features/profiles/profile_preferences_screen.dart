@@ -10,7 +10,8 @@ import 'profile_settings_screen.dart';
 import 'settings_rows.dart';
 
 /// « Lecture » (Paramètres → Général): the profile's languages, the moments the player skips by
-/// itself and the rating proposed at the end of a movie or an episode. Values are saved on the
+/// itself, « Masquer les spoilers des épisodes » and the rating proposed at the end of a movie or
+/// an episode. Values are saved on the
 /// profile and synchronized between its devices.
 class ProfilePreferencesScreen extends ConsumerWidget {
   const ProfilePreferencesScreen({super.key, this.setting});
@@ -105,6 +106,26 @@ class ProfilePreferencesScreen extends ConsumerWidget {
                 offLabel: 'bouton Passer',
                 onChanged: (v) => toggle(field, v, label),
               ),
+          ],
+        ),
+        // « Masquer les spoilers des épisodes » (developer's request, 01/12/2026: here, not in
+        // « Paramètres »).
+        SettingsGroup(
+          title: 'Épisodes',
+          footer: 'Floute l’image, le titre et le résumé des épisodes, et masque leur durée, leur date et leur note.',
+          children: [
+            SettingsSwitchTile(
+              icon: Icons.visibility_off_rounded,
+              color: SettingsColors.indigo,
+              title: 'Masquer les spoilers des épisodes',
+              value: profile.noSpoiler,
+              onChanged: (value) => saveProfile(
+                context,
+                {'no_spoiler': value},
+                done: value ? 'Spoilers des épisodes masqués' : 'Spoilers des épisodes affichés',
+                icon: Icons.visibility_off_outlined,
+              ),
+            ),
           ],
         ),
         SettingsGroup(

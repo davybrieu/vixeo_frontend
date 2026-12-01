@@ -8,11 +8,11 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
 import '../account/info_page.dart';
 import '../auth/session.dart';
-import '../notifications/inbox.dart' show socialAvailable;
+import '../notifications/inbox.dart' show followRequestsProvider, socialAvailable;
 import '../notifications/notifications_screen.dart';
+import '../social/find_friends.dart';
+import '../social/social_repository.dart' show socialProfileProvider;
 import '../updates/updates.dart' show appVersionProvider;
-import 'languages.dart';
-import 'no_spoiler.dart';
 import 'profile_editor_screen.dart';
 import 'profile_preferences_screen.dart';
 import 'profiles_screen.dart';
@@ -59,7 +59,6 @@ class ProfileSettingsScreen extends ConsumerWidget {
     if (profile == null) return const SizedBox();
     final withPage = socialAvailable(ref.watch(sessionProvider));
     final version = ref.watch(appVersionProvider).value;
-    final noSpoiler = ref.watch(noSpoilerProvider);
 
     // A main page (a tab), or opened from the profile page on a phone (back arrow).
     return SafeArea(
@@ -108,6 +107,70 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       ),
                   ],
                 ),
+                // « Confidentialité » (developer's request, 01/12/2026; « Compte privé » was in
+                // « Modifier le profil »).
+                if (withPage)
+                  SettingsGroup(
+                    title: 'Confidentialité',
+                    children: [
+                      SettingsSwitchTile(
+                        icon: Icons.lock_rounded,
+                        color: SettingsColors.blue,
+                        title: 'Compte privé',
+                        subtitle: 'Seuls les abonnés que vous acceptez voient votre activité, vos listes et vos avis.',
+                        value: profile.isPrivate,
+                        onChanged: (value) async {
+                          // The page may be closed before the answer.
+                          final container = ProviderScope.containerOf(context, listen: false);
+                          final saved = await saveProfile(
+                            context,
+                            {'is_private': value},
+                            done: value ? 'Votre compte est privé' : 'Votre compte est public',
+                            icon: value ? Icons.lock_outline_rounded : Icons.lock_open_rounded,
+                          );
+                          if (!saved) return;
+                          container.invalidate(socialProfileProvider);
+                          // A public account accepts the requests waiting.
+                          if (!value) container.invalidate(followRequestsProvider);
+                        },
+                      ),
+                      SettingsSwitchTile(
+                        icon: Icons.travel_explore_rounded,
+                        color: SettingsColors.teal,
+                        title: 'Afficher mon profil dans les moteurs de recherche',
+                        value: profile.showInSearchEngines,
+                        onChanged: (value) => saveProfile(
+                          context,
+                          {'show_in_search_engines': value},
+                          done: value
+                              ? 'Profil visible dans les moteurs de recherche'
+                              : 'Profil masqué des moteurs de recherche',
+                          icon: Icons.travel_explore_rounded,
+                        ),
+                      ),
+                      SettingsTile(
+                        icon: Icons.person_search_rounded,
+                        color: SettingsColors.green,
+                        title: 'Retrouver mes amis',
+                        subtitle: 'Ajoutez votre numéro, vérifié par SMS',
+                        onPressed: () => context.push(FindFriendsScreen.location),
+                      ),
+                      SettingsSwitchTile(
+                        icon: Icons.group_rounded,
+                        color: SettingsColors.purple,
+                        title: 'Laisser mes amis me retrouver',
+                        subtitle: 'Les personnes qui ont votre adresse e-mail ou votre numéro dans leurs contacts '
+                            'peuvent trouver votre compte.',
+                        value: profile.discoverableByContacts,
+                        onChanged: (value) => saveProfile(
+                          context,
+                          {'discoverable_by_contacts': value},
+                          done: value ? 'Vos amis peuvent vous retrouver' : 'Vos amis ne peuvent plus vous retrouver',
+                          icon: Icons.group_rounded,
+                        ),
+                      ),
+                    ],
+                  ),
                 SettingsGroup(
                   title: 'Général',
                   children: [
@@ -115,7 +178,6 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       icon: Icons.play_arrow_rounded,
                       color: SettingsColors.red,
                       title: 'Lecture',
-                      value: audioLanguageLabel(profile.audioLanguage),
                       onPressed: () => context.push(ProfilePreferencesScreen.location),
                     ),
                     // The home rows: their order, shown or hidden (developer's request,
@@ -131,24 +193,6 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       color: SettingsColors.pink,
                       title: 'Notifications',
                       onPressed: () => context.push(NotificationsScreen.location),
-                    ),
-                  ],
-                ),
-                SettingsGroup(
-                  footer: 'Floute l’image, le titre et le résumé des épisodes, et masque leur durée, leur date '
-                      'et leur note.',
-                  children: [
-                    SettingsSwitchTile(
-                      icon: Icons.visibility_off_rounded,
-                      color: SettingsColors.indigo,
-                      title: 'Masquer les spoilers des épisodes',
-                      value: noSpoiler,
-                      onChanged: (value) => saveProfile(
-                        context,
-                        {'no_spoiler': value},
-                        done: value ? 'Spoilers des épisodes masqués' : 'Spoilers des épisodes affichés',
-                        icon: Icons.visibility_off_outlined,
-                      ),
                     ),
                   ],
                 ),

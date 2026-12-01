@@ -208,19 +208,21 @@ sous leur `VxPageHeader` :
 l'accueil) ressemblent aux réglages d'iOS (demande du développeur, 30/11/2026, d'après Bingers) :
 
 ```
-TITRE DU GROUPE                     13 (TV 20) capitales, textMuted, à 16 (TV 28) du bord
+TITRE DU GROUPE                     12 (TV 18) capitales, textMuted, à 14 (TV 24) du bord
 ↕ 8 (TV 12)
 ╭──────────────────────────────╮    fond `grouped`, rayon 20 (TV 28)
-│ [■] Nom              Valeur › │    ligne de 52 (TV 88) ; tuile 30 (TV 52), rayon 8 ; nom 17
-├──────────────────────────────┤    trait `line`, depuis le nom jusqu'au bord droit
-│ [■] Nom                  (●) │    interrupteur : toute la ligne bascule
+│ [■] Nom              Valeur › │    ligne de 44 (TV 76), marges 14 × 8 ; tuile 26 (TV 44), rayon 7 ;
+├──────────────────────────────┤    nom 15 (TV 23), sous-titre 12, valeur 14 ; trait `line`, depuis le nom
+│ [■] Nom                  (●) │    interrupteur à 80 % : toute la ligne bascule
 ╰──────────────────────────────╯
 ↕ 8 (TV 12)
-Phrase qui explique le groupe.      14 (TV 20), textMuted, à 16 (TV 28) du bord
-↕ 32 (TV 48) avant le groupe suivant
+Phrase qui explique le groupe.      12,5 (TV 18), textMuted, à 14 (TV 24) du bord
+↕ 24 (TV 36) avant le groupe suivant
 ```
 
-- Sans icône, le nom et le trait commencent à 16 (TV 28) du bord.
+Plus serrés depuis le 01/12/2026 (demande du développeur : textes et marges trop grands).
+
+- Sans icône, le nom et le trait commencent à 14 (TV 24) du bord.
 - Une ligne qui détruit (« Supprimer mon compte ») a son nom en rouge, sans chevron.
 - Une ligne sans action (« Version ») n'a pas de chevron et ne prend pas le focus.
 

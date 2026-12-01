@@ -198,6 +198,13 @@ class SocialRepository {
   /// Unfollows a member, or withdraws a request.
   Future<void> unfollow(String username) => _api.delete('/social/profiles/${Uri.encodeComponent(username)}/follow');
 
+  /// « Retrouver mes amis »: the members among [hashes] (SHA-256 of the contacts' addresses and
+  /// numbers, 1,000 at most), each with its `follow_status`.
+  Future<List<SocialProfile>> matchContacts(List<String> hashes) async {
+    final json = await _api.post('/social/contacts/match', body: {'hashes': hashes});
+    return (json['data'] as List? ?? const []).whereType<Map<String, dynamic>>().map(SocialProfile.fromJson).toList();
+  }
+
   /// The follow requests waiting for the active profile (a private account), the most recent first.
   Future<List<SocialProfile>> requests() async {
     final json = await _api.get('/social/requests');

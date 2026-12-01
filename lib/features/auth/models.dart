@@ -83,6 +83,8 @@ class Profile {
     this.skipCredits = false,
     this.skipPreview = false,
     this.isPrivate = false,
+    this.showInSearchEngines = true,
+    this.discoverableByContacts = true,
     this.socialLinks = const [],
     this.rateAfterWatching = true,
     this.onboarded = true,
@@ -107,6 +109,8 @@ class Profile {
     skipCredits: json['skip_credits'] as bool? ?? false,
     skipPreview: json['skip_preview'] as bool? ?? false,
     isPrivate: json['is_private'] as bool? ?? false,
+    showInSearchEngines: json['show_in_search_engines'] as bool? ?? true,
+    discoverableByContacts: json['discoverable_by_contacts'] as bool? ?? true,
     socialLinks: SocialLink.listOf(json['social_links']),
     rateAfterWatching: json['rate_after_watching'] as bool? ?? true,
     onboarded: json['onboarded'] as bool? ?? true,
@@ -139,6 +143,13 @@ class Profile {
   final bool skipCredits;
   final bool skipPreview;
   final bool isPrivate;
+
+  /// « Afficher mon profil dans les moteurs de recherche » (never a private account).
+  final bool showInSearchEngines;
+
+  /// « Laisser mes amis me retrouver »: people who have its address or verified number in their
+  /// contacts find it (« Retrouver mes amis »).
+  final bool discoverableByContacts;
   final List<SocialLink> socialLinks;
   final bool rateAfterWatching;
   final bool onboarded;

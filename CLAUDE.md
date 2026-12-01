@@ -89,7 +89,8 @@ lib/
                  code e-mail (`EmailLoginScreen`), Google et Apple (social_sign_in.dart), changement
                  d'adresse (email_sign_in.dart), session,
                  connexion TV par code (device_login.dart : carte TV + page /tv)
-    account/     Mon compte (export, suppression), appareils connectés
+    account/     Mon compte (export, suppression), appareils connectés, numéro vérifié par SMS
+                 (`phone.dart`)
     updates/     vérification et installation des mises à jour Android / Windows (UpdateGate,
                  écrans, ApkInstaller : APK ou installateur Windows)
     profiles/    profil unique par compte, édition du profil social, avatars, photo et couverture
@@ -118,7 +119,8 @@ lib/
                  réglages (`NotificationsScreen`), inscription auprès de l'API (`PushRegistration`),
                  affichage et appui (`NotificationsGate`)
     social/      pages de profil (`ProfileView`), réseaux sociaux (`social_links.dart`), compte
-                 privé et demandes d'abonnement, J'aime sur les avis (`review_likes.dart`)
+                 privé et demandes d'abonnement, J'aime sur les avis (`review_likes.dart`),
+                 « Retrouver mes amis » (`find_friends.dart` : contacts du téléphone hachés)
     messages/    messagerie : modèles, dépôt et providers (`messages.dart`, canal temps réel
                  `conversationChannel`), « Messages » (`conversations_screen.dart`), une conversation
                  (`conversation_screen.dart`), créer / gérer un groupe (`group_screen.dart`)
@@ -291,8 +293,9 @@ lib/
   les choix courts (`showVxChoice`), les confirmations d'une phrase (`showVxConfirm`), les menus et
   les fenêtres d'information (« Notes », « Infos » d'un message).
 - **Mon compte** (`/profile/account`, `AccountScreen`, « Paramètres » → « Compte » ; API :
-  `vixeo_backend/docs/compte.md`) : adresse e-mail de connexion et modification sans mot de passe
-  (page `ChangeEmailScreen`, `/profile/account/email`), « Vos données » (export par e-mail),
+  `vixeo_backend/docs/compte.md`) : « Modifier l’adresse e-mail » sans mot de passe (page
+  `ChangeEmailScreen`, `/profile/account/email` ; l'adresse elle-même n'est plus affichée sur la page,
+  demande du développeur, 01/12/2026), « Vos données » (export par e-mail),
   « Supprimer mon compte » (page `DeleteAccountScreen`, `/profile/account/delete` : ce qui sera
   effacé puis « Supprimer définitivement » ; à l'arrivée le focus est sur la flèche de retour, jamais
   sur le bouton). Aucun écran de mot de passe, mot de passe oublié ou changement de mot de passe.
@@ -323,17 +326,39 @@ lib/
 - **Réglages façon iOS / Bingers** (demande du développeur, 30/11/2026) :
   `profiles/settings_rows.dart` : **`SettingsGroup`** (titre en petites capitales au-dessus, lignes
   sur un fond arrondi `VxColors.grouped` séparées par un trait qui commence sous le nom, phrase
-  d'explication dessous `footer`, 32 (TV 48) entre deux groupes), **`SettingsTile`** (icône blanche
+  d'explication dessous `footer`, 24 (TV 36) entre deux groupes ; **compacts** depuis le 01/12/2026,
+  demande du développeur : nom 15, sous-titre 12, valeur 14, ligne de 44, tuile 26, marges 14 × 8,
+  interrupteur à 80 %, voir la charte), **`SettingsTile`** (icône blanche
   sur une tuile de couleur `SettingsColors`, nom, `subtitle`, valeur grise à droite, chevron ;
   `destructive` en rouge, `busy` : cercle ; sans `onPressed` : une valeur à lire, non focalisable ;
   lue « nom : valeur ») et **`SettingsSwitchTile`** (interrupteur, toute la ligne bascule ; lue
   « nom, activé »). Utilisés par « Paramètres », « Lecture », « Notifications », « Mon compte »,
-  « Appareils connectés », « Rangées de l’accueil » et « Compte privé » de « Modifier le profil ».
+  « Appareils connectés », « Rangées de l’accueil » et « Retrouver mes amis ».
   Les couleurs des icônes sont la seule exception à l'accent unique de la charte.
   **« Paramètres »** (`/settings`, `ProfileSettingsScreen`) : « Compte » (Compte, Appareils
-  connectés, Connecter une TV), « Général » (Lecture, Rangées de l’accueil, Notifications),
-  **« Masquer les spoilers des épisodes »** (le réglage No spoil, `no_spoiler`, avec sa phrase),
-  « À propos » (Version, `appVersionProvider`, et Licences, `showLicensePage`).
+  connectés, Connecter une TV), **« Confidentialité »** (voir ci-dessous ; compte avec un pseudo),
+  « Général » (Lecture, **sans valeur à droite**, Rangées de l’accueil, Notifications ; demande du
+  développeur, 01/12/2026), « À propos » (Version, `appVersionProvider`, et Licences,
+  `showLicensePage`). « Masquer les spoilers des épisodes » est dans « Lecture » (01/12/2026).
+- **« Confidentialité »** (demande du développeur, 01/12/2026 ; API : `vixeo_backend/docs/social.md`) :
+  **« Compte privé »** (sorti de « Modifier le profil »), **« Afficher mon profil dans les moteurs
+  de recherche »** (`show_in_search_engines`, activé par défaut ; les pages de profil du web demandent
+  encore d'être connecté : aucun moteur ne les voit), **« Retrouver mes amis »** et **« Laisser mes
+  amis me retrouver »** (`discoverable_by_contacts`, activé par défaut : ceux qui ont votre adresse
+  ou votre numéro dans leurs contacts vous trouvent), chacun enregistré tout de suite
+  (`saveProfile`). **« Retrouver mes amis »** (`FindFriendsScreen`, `/settings/find-friends`) :
+  « Votre numéro » (« Ajouter mon numéro », ou le numéro, « Modifier le numéro », « Retirer le
+  numéro ») puis « Vos contacts » : « Rechercher dans mes contacts » demande la permission (Android :
+  canal `app.vixeo/contacts` de `MainActivity.kt`, `READ_CONTACTS`, adresses et numéros seulement,
+  jamais les noms ; refusée pour de bon : « Ouvrir les réglages »), hache chaque adresse (sans
+  espaces, minuscules) et chaque numéro (E.164, `normalizePhone`, indicatif du numéro vérifié sinon
+  +33) en SHA-256 (`contactHashes`) et les envoie par lots de 1 000 (`POST /social/contacts/match`) ;
+  les membres trouvés avec « Suivre » (`FriendRow`). Ailleurs qu'Android (TV, Windows, web) : une
+  phrase. **« Numéro de téléphone »** (`PhoneNumberScreen`, `/settings/phone`, `phone.dart`,
+  `GET|POST|DELETE /me/phone`) : le pays (ceux où l'API envoie des SMS, drapeau et indicatif) et le
+  numéro, « Recevoir le code », puis les 6 chiffres reçus par SMS (« Vérifier », « Renvoyer le code »,
+  « Changer de numéro ») ; SMS pas configurés sur le serveur : « Bientôt disponible ». Test :
+  `test/find_friends_test.dart`.
 - **Dépendances** (mises à jour le 30/11/2026, demande du développeur) : toutes à leur dernière
   version, sauf **`window_manager`, gardé en 0.5** : à partir de la 0.6 il repose sur un cœur C++
   (`nativeapi`) compilé depuis les sources sur chaque plateforme (Android et le Linux des tests
@@ -493,7 +518,8 @@ lib/
   21/11/2026, comme Twitter ; API : `vixeo_backend/docs/social.md`) : **« Biographie »** (160
   caractères au plus), **« Réseaux sociaux »** (un champ par réseau, `SocialNetwork` : Instagram, X,
   TikTok, YouTube, Letterboxd, Threads, Bluesky, site web ; le pseudo ou l'adresse, l'API garde le
-  pseudo ; champ vidé = retiré) et **« Compte privé »** sont dans **« Modifier le profil »**
+  pseudo ; champ vidé = retiré) sont dans **« Modifier le profil »** (**« Compte privé »** dans
+  « Paramètres » → « Confidentialité » depuis le 01/12/2026)
   (`ProfileEditorScreen`, « ⋮ » → « Modifier mon profil » de la page « Profil » ; demande du
   développeur, 25/11/2026 : plus de pages à part dans « Paramètres »), envoyés avec le reste par
   `PUT /profiles/{id}` (`bio`, `social_links`, `is_private`). En-tête du profil (`ProfileHeader`) : cadenas
@@ -877,7 +903,8 @@ lib/
   des sous-titres (null = désactivés ; noms dans `profiles/languages.dart`, mêmes codes que l'API),
   « Passer automatiquement » le générique de début, le résumé « Précédemment », le générique de
   fin, l'aperçu de l'épisode suivant (sinon le lecteur montrera un bouton « Passer ») et « Après
-  la lecture ». No spoil est dans « Paramètres » (« Masquer les spoilers des épisodes »). Champs du profil unique : synchronisés. Le lecteur n'existe pas encore : `features/playback` (`PlaybackRepository`,
+  la lecture ». **« Masquer les spoilers des épisodes »** (No spoil, `no_spoiler`, groupe
+  « Épisodes », demande du développeur, 01/12/2026). Champs du profil unique : synchronisés. Le lecteur n'existe pas encore : `features/playback` (`PlaybackRepository`,
   `SkipSegments.at`, `SkipKind.autoFor`) prépare ce qu'il utilisera. Les applis ne parlent jamais
   à OpenSubtitles ni à TheIntroDB : tout passe par l'API (clé Vixeo commune).
 - **En haut à droite de la fiche : « Partager » puis « Personnaliser »** (demande du développeur,
@@ -1031,8 +1058,8 @@ lib/
   l’image » quand il y en a une ; sans import possible (inscription, TV) et sans image : la liste
   tout de suite. Puis les champs sous leur nom en petites capitales (`_Field`, champs pleins sans
   bordure, vert au focus, `_fieldDecoration`) : « NOM AFFICHÉ », « IDENTIFIANT » (« @ »), « BIO »,
-  « RÉSEAUX SOCIAUX » (un champ par réseau avec son icône), puis « Confidentialité » (« Compte
-  privé », pas à l'inscription). À l'inscription, un avatar et une couverture sont tirés au hasard
+  « RÉSEAUX SOCIAUX » (un champ par réseau avec son icône) ; plus de « Confidentialité » (dans
+  « Paramètres » depuis le 01/12/2026). À l'inscription, un avatar et une couverture sont tirés au hasard
   dans les listes tant qu'on n'en a pas choisi (l'API demande les deux). Test :
   `test/profile_editor_test.dart`.
   **Photo de profil** (demande du développeur, 23/11/2026 : « pour laisser le choix » ; API :
@@ -1197,6 +1224,9 @@ lib/
   bilan de l'année, partage en image, fiche sociale, goûts en commun, premier lancement, signaler /
   bloquer / masquer, note proposée en fin de lecture avec son réglage). **Pas encore vérifié sur un
   appareil** (la CI compile et teste).
+- Fait aussi (01/12/2026) : « Confidentialité » des paramètres (compte privé, moteurs de recherche,
+  numéro vérifié par SMS, « Retrouver mes amis » par les contacts du téléphone, « Laisser mes amis me
+  retrouver »), réglages plus compacts. **Pas encore essayé sur un appareil** (contacts, SMS).
 - Vérifié de bout en bout (ancienne version web) contre l'API Laravel locale avec un faux TMDb.
 - Pas encore vérifié sur un vrai PC Windows : lecture (media_kit), mise à jour par l'installateur,
   notifications (canal temps réel) ; la CI ne fait que compiler (matrice de

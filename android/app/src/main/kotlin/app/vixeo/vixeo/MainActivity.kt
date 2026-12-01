@@ -1,5 +1,6 @@
 package app.vixeo.vixeo
 
+import android.Manifest
 import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -8,7 +9,10 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
+import android.provider.ContactsContract
 import android.provider.Settings
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -16,8 +20,23 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 class MainActivity : FlutterActivity() {
+    /** « Retrouver mes amis »: the answer to give once the person answered the permission. */
+    private var contactsResult: MethodChannel.Result? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        // « Retrouver mes amis » (lib/features/social/find_friends.dart): the addresses and numbers
+        // of the contacts, hashed by the app before they are sent; never the names.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.vixeo/contacts")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "request" -> requestContacts(result)
+                    "read" -> readContacts(result)
+                    "openSettings" -> result.success(openAppSettings())
+                    else -> result.notImplemented()
+                }
+            }
 
         // Tells Flutter whether it runs on Android TV / Google TV (DeviceInfo.isTv).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.vixeo/device")
@@ -62,6 +81,89 @@ class MainActivity : FlutterActivity() {
                 }
             }
     }
+
+    private fun hasContacts(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+
+    /** Asks to read the contacts: "granted", "denied" or "permanentlyDenied" (« Ne plus demander »). */
+    private fun requestContacts(result: MethodChannel.Result) {
+        if (hasContacts()) {
+            result.success("granted")
+            return
+        }
+        if (contactsResult != null) {
+            result.error("busy", "Already asking", null)
+            return
+        }
+        contactsResult = result
+        ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.READ_CONTACTS), CONTACTS_REQUEST)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != CONTACTS_REQUEST) return
+        val result = contactsResult ?: return
+        contactsResult = null
+        result.success(
+            when {
+                grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED -> "granted"
+                ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.READ_CONTACTS) -> "denied"
+                else -> "permanentlyDenied"
+            }
+        )
+    }
+
+    /** The numbers (as written, and in E.164 when Android knows it) and addresses of the contacts. */
+    private fun readContacts(result: MethodChannel.Result) {
+        if (!hasContacts()) {
+            result.error("denied", "READ_CONTACTS not granted", null)
+            return
+        }
+        Thread {
+            val phones = LinkedHashSet<String>()
+            val emails = LinkedHashSet<String>()
+            try {
+                contentResolver.query(
+                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    arrayOf(
+                        ContactsContract.CommonDataKinds.Phone.NUMBER,
+                        ContactsContract.CommonDataKinds.Phone.NORMALIZED_NUMBER,
+                    ),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        cursor.getString(0)?.let { phones.add(it) }
+                        cursor.getString(1)?.let { phones.add(it) }
+                    }
+                }
+                contentResolver.query(
+                    ContactsContract.CommonDataKinds.Email.CONTENT_URI,
+                    arrayOf(ContactsContract.CommonDataKinds.Email.ADDRESS),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        cursor.getString(0)?.let { emails.add(it) }
+                    }
+                }
+                runOnUiThread { result.success(mapOf("phones" to phones.toList(), "emails" to emails.toList())) }
+            } catch (e: Exception) {
+                runOnUiThread { result.error("read_failed", e.message, null) }
+            }
+        }.start()
+    }
+
+    /** The app's page of Android's settings (permissions). */
+    private fun openAppSettings(): Boolean =
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
+        }
 
     /** Opens Android's share sheet with a text (a profile's link). */
     private fun share(text: String, subject: String?): Boolean {
@@ -132,5 +234,9 @@ class MainActivity : FlutterActivity() {
         } catch (e: ActivityNotFoundException) {
             false
         }
+    }
+
+    private companion object {
+        const val CONTACTS_REQUEST = 4201
     }
 }

@@ -329,6 +329,12 @@ void main() {
         row('Générique de début'),
         text(find.textContaining('bouton « Passer »')),
       ),
+      // « Masquer les spoilers des épisodes » (here since 01/12/2026).
+      (
+        text(find.text('ÉPISODES')),
+        row('Masquer les spoilers des épisodes'),
+        text(find.textContaining('Floute l’image')),
+      ),
       (
         text(find.text('APRÈS LA LECTURE')),
         row('Proposer de noter à la fin'),
@@ -338,6 +344,6 @@ void main() {
     final underTitles = {for (final (title, first, _) in groups) first.top - title.bottom};
     final betweenGroups = {for (var i = 1; i < groups.length; i++) groups[i].$1.top - groups[i - 1].$3.bottom};
     expect(underTitles, {8});
-    expect(betweenGroups, {32});
+    expect(betweenGroups, {24});
   });
 }

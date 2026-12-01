@@ -657,7 +657,6 @@ void main() {
       'Gérer les profils',
       'Biographie',
       'Réseaux sociaux',
-      'Compte privé',
       'Comptes bloqués',
       'Comptes masqués',
       'Avancé',
@@ -665,12 +664,19 @@ void main() {
     ]) {
       expect(find.text(gone), findsNothing, reason: gone);
     }
-    expect(top('COMPTE'), lessThan(top('GÉNÉRAL')));
+    expect(top('COMPTE'), lessThan(top('CONFIDENTIALITÉ')));
+    // « Confidentialité » (01/12/2026): private account, search engines, friends.
+    expect(find.bySemanticsLabel(RegExp(r'^Compte privé, désactivé')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Afficher mon profil dans les moteurs de recherche, activé')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Retrouver mes amis')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Laisser mes amis me retrouver, activé')), findsOneWidget);
+    expect(top('CONFIDENTIALITÉ'), lessThan(top('GÉNÉRAL')));
     // The home rows are arranged here (no button on the home page any more).
     expect(top('GÉNÉRAL'), lessThan(top('Rangées de l’accueil')));
-    // Like the settings of iOS: groups of rows, the spoilers switch with its sentence, then « À propos ».
-    expect(find.bySemanticsLabel('Masquer les spoilers des épisodes, désactivé'), findsOneWidget);
-    expect(find.textContaining('Floute l’image'), findsOneWidget);
+    // « Lecture » without its value on the right; the spoilers are in « Lecture » now.
+    expect(find.bySemanticsLabel('Lecture'), findsOneWidget);
+    expect(find.text('Version originale'), findsNothing);
+    expect(find.textContaining('Masquer les spoilers'), findsNothing);
     expect(top('Rangées de l’accueil'), lessThan(top('À PROPOS')));
     expect(find.bySemanticsLabel('Licences'), findsOneWidget);
   });

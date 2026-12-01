@@ -124,8 +124,15 @@ void main() {
     for (var i = 1; i < labels.length; i++) {
       expect(top(find.text(labels[i - 1])), lessThan(top(find.text(labels[i]))), reason: labels[i]);
     }
-    expect(find.text('Compte privé'), findsOneWidget);
-    for (final gone in ['MES PERSONNAGES', 'SECTIONS DU PROFIL', 'Choisir un avatar', 'Photo de profil']) {
+    // « Compte privé » is in « Paramètres » → « Confidentialité » (01/12/2026).
+    for (final gone in [
+      'MES PERSONNAGES',
+      'SECTIONS DU PROFIL',
+      'Choisir un avatar',
+      'Photo de profil',
+      'Compte privé',
+      'CONFIDENTIALITÉ',
+    ]) {
       expect(find.text(gone), findsNothing, reason: gone);
     }
     // No big button at the bottom any more.
