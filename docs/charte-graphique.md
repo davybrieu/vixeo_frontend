@@ -21,7 +21,8 @@ Les valeurs sont dans le code, et il faut s'en servir plutôt que d'écrire des 
   jamais décoratif.
 - **La même chose partout.** Un même élément (titre de page, champ de recherche, puce, carte) a la
   même taille et le même espacement sur toutes les pages. On passe donc par les composants communs
-  (§ 7) plutôt que de refaire un bloc à la main.
+  (§ 7) plutôt que de refaire un bloc à la main. Les corrections déjà demandées par le développeur
+  sont au § 13 : à relire avant tout changement de design.
 - **Lisible à 3 mètres.** Sur TV, aucun texte n'est sous 18 px (sur un écran de 1920 × 1080), et un
   seul élément a le focus, bien visible.
 - **Une base de code.** Une seule page sert le téléphone, la tablette et la TV. Seules les tailles
@@ -132,6 +133,20 @@ nombre.
   boutons.
 - À l'intérieur d'un bloc (titre, note et genres d'une grande image, contenu d'une carte), les
   petits écarts entre deux lignes d'un même texte (2 à 10) suivent le texte, pas ce tableau.
+
+- **Marges gauche et droite : une seule fois** (demande du développeur, 01/12/2026). La marge de
+  page (`layout.gutter`) est posée **par la page** (`pageContentPadding`, `InfoBody`,
+  `ProfileColumn`), jamais en plus par ce qu'elle contient :
+  - une ligne de liste (compte, notification, conversation, avis, titre à choisir) n'a **aucune
+    marge à gauche ni à droite** : `EdgeInsets.symmetric(vertical: …)`, jamais
+    `EdgeInsets.all(…)` ; l'anneau de focus est dessiné autour, il n'a pas besoin de place ;
+  - une liste déjà dans `pageContentPadding` ne remet pas `ProfileColumn` (ni un `Padding` de
+    `gutter`) autour de ses lignes ;
+  - un `ListTile` de Material ajoute 16 de chaque côté : `contentPadding: EdgeInsets.zero` ;
+  - repère : le premier avatar ou la première icône d'une liste est **aligné sur la flèche de
+    retour** de l'en-tête.
+  Seuls les blocs à fond coloré (`VxCard`, carte d'une liste en cours de modification, pastille,
+  bulle de message, feuille du bas) ont une marge intérieure.
 
 À ne pas faire : des marges au hasard (14, 18, 22, 28…) dans une page. Si une valeur manque, on
 l'ajoute à l'échelle ici et dans `design.dart`. Des tests vérifient les valeurs et les alignements
@@ -248,6 +263,9 @@ Plus serrés depuis le 01/12/2026 (demande du développeur : textes et marges tr
 | Drapeau `CountryFlag` | 28 de large (TV 44), 4:3 | 10 % de la largeur | en haut à droite de « Où regarder » (`WatchCountryButton`) et devant chaque pays de « Pays » (`WatchCountryScreen` : recherche, « Automatique (…) », lignes de 56 (TV 84) séparées par un trait, pays choisi en vert avec une coche) |
 | Cinéma `CinemaCard` (« Sorties ») | marge intérieure 14 (TV 22), logo 44 (TV 68) | rayon 20 (TV 28), logo 10 (TV 16) | fond `surface`, bordure `surfaceHigh` ; logo sur fond blanc (initiales sur une teinte sans logo), nom 16 (TV 26), adresse et distance en légende ; un trait `line` avant chaque film (affiche 56 (TV 92), titre 15 (TV 24), durée et genres `textSecondary`) |
 | Séance `ShowtimeChip` | largeur min. 64 (TV 104), heure 15 (TV 24) en gras | rayon 10 (TV 14) | fond `surfaceHigh` ; dessous la version et la salle (« VOST · IMAX ») 11 (TV 17) en `accent` ; un appui ouvre la réservation |
+| « Te suit » `FollowsYouBadge` | texte 11 (TV 18), semi-gras | rayon 6 (TV 10) | fond `surfaceHigh`, texte `textSecondary`, marges 6 × 1,5 ; **toujours sur la ligne du @pseudo, juste après lui** (`FollowsYouLine`), jamais sur une ligne à part : en-tête de profil, comptes (`AccountTile`), « Vu par » |
+| Réseau social `SocialLinkChip` | rond 36 (TV 56), icône 46 % | cercle | **icône seule** (blanc à 8 %), le @pseudo seulement pour les lecteurs d'écran et l'infobulle ; tous sur **une ligne** qui défile au besoin |
+| Étoiles d'un avis `StarRow`, `RatingStars` | — | — | **5 étoiles, par demi-étoiles** (les avis sont sur 5 ; l'API les garde sur 10) ; note écrite « 4/5 », « 3,5 / 5 » (`formatReviewScore`) ; les notes IMDb / TMDb des titres restent sur 10 |
 | Badge `VxBadge` | texte 12 (TV 18) | rayon 0,4 × texte | contour pour l'âge (« 12+ »), plein pour « Nouveau » |
 | Alerte `showVxSnack` | — | — | confirme chaque action (« Ajouté à votre liste », « Note enregistrée : 4/5 ») |
 | État vide `EmptyState` | icône 44, titre 20 | — | une phrase qui dit quoi faire, et un bouton si une action existe |
@@ -321,7 +339,25 @@ Plus serrés depuis le 01/12/2026 (demande du développeur : textes et marges tr
 - Les zones tactiles font au moins 44 px.
 - Les couleurs qui doivent se distinguer diffèrent aussi par leur clarté.
 
-## 13. Ajouter un écran : la liste à vérifier
+## 13. Corrections du développeur : à ne pas refaire
+
+Chaque fois que le développeur corrige un design, la règle est ajoutée ici (et à l'endroit de la
+charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écran.
+
+| Date | Règle |
+| --- | --- |
+| 01/12/2026 | **Pas de marge en plus** à gauche et à droite : une ligne de liste n'a qu'une marge verticale, la page pose seule `layout.gutter` ; le premier avatar est aligné sur la flèche de retour (§ 5). Vu sur « Abonnements », « Notifications », « Messages », « Mes avis », « Vu par ». |
+| 01/12/2026 | Page d'un profil : **@pseudo puis « Te suit » sur la même ligne** (petite pastille), **la biographie juste dessous**, avant « Abonnements » / « Abonnés » ; les réseaux sociaux en **icônes seules sur une ligne**. |
+| 01/12/2026 | Un même petit élément utilisé à plusieurs endroits est **un composant** (`FollowsYouBadge`), jamais recopié. |
+| 01/12/2026 | Avis **sur 5** (étoiles par demi-étoiles) partout où une note d'avis s'affiche ou se saisit. |
+| 01/12/2026 | Un bouton qui n'a qu'une destination l'ouvre **directement**, sans liste déroulante (« Personnaliser » de la fiche). |
+| 01/12/2026 | « Abonnés » / « Abonnements » : passer de l'un à l'autre **en haut à droite** de la page (deux `VxHeaderAction`, l'affichée en vert). |
+| 01/12/2026 | Réglages plus compacts (§ 6) ; titre de page plus petit ; pas de ligne « Licences ». |
+| 30/11/2026 | Pas de fenêtre pour saisir ou relire quelque chose : une page dédiée (§ 7, « Fenêtre »). |
+| 30/11/2026 | Même en-tête partout (`VxPageHeader`) : flèche simple, titre juste à côté, actions en icônes à droite. |
+| 30/11/2026 | Texte dessiné à 90 % de la taille de la charte (`VxText.scale`). |
+
+## 14. Ajouter un écran : la liste à vérifier
 
 1. Page principale : `VxPageHeader` (titre, actions, recherche, `FilterBar`), puis
    `pageContentPadding`. Page secondaire : `InfoPage` (le même en-tête, avec la flèche) et `VxCard`,
@@ -332,3 +368,6 @@ Plus serrés depuis le 01/12/2026 (demande du développeur : textes et marges tr
    plutôt qu'une version à soi.
 5. Un élément a l'`autofocus`, et tout ce qui se presse passe par `VxFocusable`.
 6. Vérifier sur téléphone (390 × 844) et sur grand écran (1920 × 1080).
+7. Marges : la page pose la marge, rien ne la répète ; le premier élément d'une liste est aligné
+   sur la flèche de retour (§ 5).
+8. Relire le § 13 (corrections du développeur) et, après une nouvelle correction, l'y ajouter.

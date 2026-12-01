@@ -11,6 +11,9 @@ conditionnelles (`*_io.dart`). L'API Laravel est dans
 **Charte graphique : [`docs/charte-graphique.md`](docs/charte-graphique.md)** (couleurs, textes,
 espacements, composants, focus) : à suivre pour tout écran ; valeurs dans `core/theme.dart` et
 `core/design.dart`.
+**Toute correction de design demandée par le développeur s'écrit dans la charte** (§ 13,
+« Corrections du développeur : à ne pas refaire », et la section qu'elle concerne) **dans le même
+commit** ; relire ce § 13 avant de toucher à un écran (demande du développeur, 02/12/2026).
 
 **Lire d'abord [`docs/CONTEXT.md`](docs/CONTEXT.md)** (copie de celui de l'API) : décisions produit,
 périmètre légal (§3 : ce qui est hors périmètre ne doit pas être implémenté), sécurité (§6).
