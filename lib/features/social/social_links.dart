@@ -4,6 +4,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 /// profile pages; the same keys as the API (`social_links`, vixeo_backend/docs/social.md).
 enum SocialNetwork {
   instagram('instagram', 'Instagram', FontAwesomeIcons.instagram),
+  facebook('facebook', 'Facebook', FontAwesomeIcons.facebook),
   x('x', 'X', FontAwesomeIcons.xTwitter),
   tiktok('tiktok', 'TikTok', FontAwesomeIcons.tiktok),
   youtube('youtube', 'YouTube', FontAwesomeIcons.youtube),
