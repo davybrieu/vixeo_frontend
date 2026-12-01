@@ -802,10 +802,15 @@ class ProfileSectionLoading extends StatelessWidget {
 
 /// A member in a list (account search, followers): avatar, name and @username. Opens their page.
 class AccountTile extends StatelessWidget {
-  const AccountTile({super.key, required this.profile, this.autofocus = false});
+  const AccountTile({super.key, required this.profile, this.autofocus = false, this.trailing, this.trailingLabel});
 
   final SocialProfile profile;
   final bool autofocus;
+
+  /// Before the chevron: a member's rating in « Vu par » (« ★ 4/5 »); [trailingLabel] is read after
+  /// the name.
+  final Widget? trailing;
+  final String? trailingLabel;
 
   /// Where a member's page opens.
   static String location(String username) => '/member/${Uri.encodeComponent(username)}';
@@ -817,7 +822,9 @@ class AccountTile extends StatelessWidget {
     final name = profile.name.trim().isEmpty ? '@${profile.username}' : profile.name;
     return VxFocusable(
       borderRadius: layout.size(VxRadius.button, tv: VxRadius.buttonTv),
-      semanticLabel: '$name, @${profile.username}${profile.followsYou ? ', te suit' : ''}',
+      semanticLabel:
+          '$name, @${profile.username}${profile.followsYou ? ', te suit' : ''}'
+          '${trailingLabel == null ? '' : ', $trailingLabel'}',
       autofocus: autofocus,
       onPressed: () => context.push(location(profile.username)),
       // Aligned on the page margins (the focus ring is drawn around).
@@ -862,6 +869,7 @@ class AccountTile extends StatelessWidget {
                 ],
               ),
             ),
+            if (trailing != null) ...[SizedBox(width: layout.space(VxSpace.xs)), trailing!],
             SizedBox(width: layout.space(VxSpace.xs)),
             Icon(Icons.chevron_right_rounded, size: layout.size(22, tv: 34), color: VxColors.textMuted),
           ],

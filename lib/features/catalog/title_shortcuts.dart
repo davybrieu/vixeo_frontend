@@ -14,7 +14,7 @@ import '../network/network.dart';
 import '../network/review_screen.dart' show TitleReviewsScreen;
 import '../network/title_comments_screen.dart' show TitleCommentsScreen;
 import '../profiles/avatars.dart';
-import '../social/profile_view.dart' show AccountTile, FollowsYouBadge, ProfileHeader;
+import '../social/profile_view.dart' show AccountTile, ProfileHeader;
 import '../tmdb/tmdb.dart' show formatReviewScore;
 import 'models.dart';
 import 'where_to_watch.dart';
@@ -260,34 +260,25 @@ class TitleInfoScreen extends ConsumerWidget {
           value: social,
           data: (value) => value.friends.isEmpty
               ? const EmptyState(icon: Icons.visibility_outlined, title: 'Aucun abonnement ne l’a encore vu')
+              // The same rows as the followers (developer's request, 02/12/2026): `AccountTile`.
               : Column(
                   children: [
-                    for (final friend in value.friends)
-                      ListTile(
-                        // On the page margins: no extra margin (developer's request, 01/12/2026).
-                        contentPadding: EdgeInsets.zero,
-                        leading: AvatarTile(
-                          avatarId: friend.profile.avatar,
-                          photoUrl: friend.profile.photoUrl,
-                          initial: ProfileHeader.initialOf(friend.profile.name),
-                          size: 44,
-                          radius: 22,
+                    for (final (i, friend) in value.friends.indexed) ...[
+                      if (i > 0) SizedBox(height: Layout.of(context).listGap),
+                      AccountTile(
+                        profile: friend.profile,
+                        autofocus: i == 0,
+                        trailingLabel: friend.rating == null ? 'vu' : 'note : ${formatReviewScore(friend.rating!)} sur 5',
+                        trailing: Text(
+                          friend.rating == null ? 'Vu' : '★ ${formatReviewScore(friend.rating!)}/5',
+                          style: VxText.body(
+                            Layout.of(context).captionSize,
+                            weight: FontWeight.w700,
+                            color: friend.rating == null ? VxColors.textSecondary : VxColors.accent,
+                          ),
                         ),
-                        title: Text(friend.profile.name),
-                        subtitle: Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                friend.rating == null ? 'Vu' : 'Note : ${formatReviewScore(friend.rating!)}/5',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (friend.profile.followsYou) ...[const SizedBox(width: 8), const FollowsYouBadge()],
-                          ],
-                        ),
-                        onTap: () => context.push(AccountTile.location(friend.profile.username)),
                       ),
+                    ],
                   ],
                 ),
         ),

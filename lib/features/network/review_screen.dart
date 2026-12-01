@@ -230,7 +230,8 @@ class _TitleReviewsScreenState extends ConsumerState<TitleReviewsScreen> {
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     return NetworkPage(
-      title: widget.title == null ? 'Avis' : 'Avis sur ${widget.title}',
+      // Without the title's name (developer's request, 02/12/2026).
+      title: 'Avis',
       controller: _scroll,
       onRefresh: () => _load(reset: true),
       children: [

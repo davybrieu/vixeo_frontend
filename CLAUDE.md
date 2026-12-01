@@ -545,7 +545,8 @@ lib/
   **`FollowsYouBadge`** (`social/profile_view.dart` : petite pastille grise), après le @pseudo d'un
   membre qui suit le profil actif : en-tête d'un profil, comptes (`AccountTile` : abonnés,
   abonnements, recherche, via `FollowsYouLine` ; lu « Max, @max, te suit ») et « Vu par » de la
-  fiche. Test : `test/profile_screen_test.dart`.
+  fiche (**les mêmes `AccountTile`**, la note du membre à droite, `trailing` : « ★ 4/5 » ou « Vu » ;
+  demande du développeur, 02/12/2026). Test : `test/profile_screen_test.dart`.
 - **Compte privé, réseaux sociaux, J'aime** (`features/social`, demande du développeur,
   21/11/2026, comme Twitter ; API : `vixeo_backend/docs/social.md`) : **« Biographie »** (160
   caractères au plus), **« Réseaux sociaux »** (un champ par réseau, `SocialNetwork` : Instagram, Facebook, X,
@@ -680,7 +681,8 @@ lib/
     en tête de la page ; `CommentsSection` ne sert plus qu'aux listes) ; un avis ou un commentaire avec spoilers est caché derrière « Contient des spoilers ·
     Afficher » (`SpoilerText`), sauf pour son auteur ; la page de note a aussi
     « Contient des spoilers » (`MyRating.spoilers`, `contains_spoilers`). « Avis » sur la fiche :
-    « Voir tout » → `TitleReviewsScreen` (`/title/:type/:id/reviews`, Populaires / Récents).
+    « Voir tout » → `TitleReviewsScreen` (`/title/:type/:id/reviews`, Populaires / Récents ; titre
+    « Avis », sans le nom du film, demande du développeur, 02/12/2026).
   - **Listes** (demande du développeur, 23/11/2026 : « À voir » et les listes fusionnées) :
     **« À voir »** (anciennement « À voir » : le groupe `favorite` de la synchro,
     `LibraryState.toWatch`) est **la première des listes**, **jamais supprimée**, sans titre ni
@@ -722,16 +724,19 @@ lib/
     `comment_composer_screen.dart` ; API : `vixeo_backend/docs/social.md`) : **le même système pour
     un film ou une série et pour un avis** (`CommentsFeed(target: CommentTarget.title / .review)`).
     « Commentaires » sous le résumé de la fiche (avec leur nombre, `TitleSocial.commentsCount`)
-    ouvre `TitleCommentsScreen` (`/title/:type/:id/comments?title=`) ; la page d'un avis montre
+    ouvre `TitleCommentsScreen` (`/title/:type/:id/comments?title=`, **sans le nom du titre**, demande
+    du développeur, 02/12/2026 ; les GIF **s'animent tout seuls**, `NetImage(animated: true)`) ; la page d'un avis montre
     l'avis puis ses commentaires. En-tête « Commentaires » avec **le tri à droite** (icône filtre,
     `showVxChoice` : « Populaires » / « Récents »), puis **« Tous » / « Abonnements »** (`CommentTabs`,
     les onglets `VxTabs` ; « Abonnements » = les comptes suivis et les miens, `filter=following`), les
     commentaires 20 par 20 **l'un sous l'autre, séparés par un trait** (`CommentPost` : avatar, nom
-    et date, « … », le texte ; **« Traduit depuis l’anglais · Afficher l’original »** quand l'API l'a
+    et date, « … », le texte avec ses **mentions** « @pseudo » en vert (`MentionText`, un appui ouvre
+    la page du membre ; l'API notifie le membre mentionné, `title_comment_mention`) ; **« Traduit depuis l’anglais · Afficher l’original »** quand l'API l'a
     traduit (DeepL, `translation`, `language`, `translatedFrom`) ; **la photo ou le GIF**
     (`CommentMedia`, coins arrondis, sa forme gardée, « GIF » dans un coin ; un appui l'ouvre en
     grand sur le fil, `openCommentMedia`) ; avec spoilers, texte et image derrière « Contient des
-    spoilers · Afficher » sauf pour l'auteur ; puis le cœur et ses J'aime, les réponses, et
+    spoilers · Afficher » sauf pour l'auteur ; puis le cœur et ses J'aime, « Répondre » (**sans le
+    nombre de réponses**, demande du développeur, 02/12/2026), et
     **« Partager »** (feuille : « Partager le lien » `share_url` `vixeo.app/comments/{id}`,
     « Envoyer à un ami » (carte `comment` dans les messages, `SharedCard`) et « Partager la carte »
     (`StoryContent.comment`) ; pas sur TV)). **« … »** (feuille sans titre, comme Bingers) :
@@ -740,9 +745,10 @@ lib/
     le mien, ou un commentaire de mon avis : « Supprimer le commentaire ». **« + »** en bas à droite
     (`WriteCommentButton`, dégradé jade ; pas sur TV) ouvre **une page pour écrire**
     (`CommentComposerScreen`, `openCommentComposer`, poussée par le `Navigator` : pas d'adresse) :
-    « ✕ » et « Publier » (actif dès qu'il y a un texte, une photo ou un GIF) en haut, « Évitez les
-    spoilers. D’autres peuvent lire ce commentaire avant d’avoir vu le film ou la série. », le texte
-    (500 caractères), la photo ou le GIF choisi (« ✕ » pour le retirer), et en bas la photo
+    « ✕ » et « Publier » (actif dès qu'il y a un texte, une photo ou un GIF) en haut, **plus de
+    carte sur les spoilers** (demande du développeur, 02/12/2026), le texte (500 caractères ; en
+    tapant « @le », les comptes à mentionner au-dessus des outils, `_MentionSuggestions`,
+    `mentionQueryAt`), la photo ou le GIF choisi (« ✕ » pour le retirer), et en bas la photo
     (`file_picker`, JPEG / PNG / WebP, 8 Mo au plus ; pas sur TV), **« GIF »** (`GifPickerScreen` :
     tendances puis recherche dans GIPHY **par l'API** `GET /social/gifs`, grille 24 par 24,
     « Powered by GIPHY » en bas, exigé par GIPHY) et « Spoilers » ; partir avec un brouillon

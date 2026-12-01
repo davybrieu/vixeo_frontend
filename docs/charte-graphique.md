@@ -348,6 +348,11 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 02/12/2026 | **Les GIF bougent tout seuls** (`NetImage(animated: true)` : jamais une image fixe), dans les commentaires et le choix des GIF. |
+| 02/12/2026 | Pas de nom du film en titre ou sous l'en-tête des pages « Commentaires » et « Avis » d'un titre : « Commentaires », « Avis ». |
+| 02/12/2026 | Page pour écrire un commentaire : **pas de carte sur les spoilers** (l'interrupteur « Spoilers » en bas suffit). |
+| 02/12/2026 | Un commentaire dans la liste : **pas de nombre de réponses** à côté de « Répondre » ; les mentions « @pseudo » en vert. |
+| 02/12/2026 | Une liste de membres (abonnés, abonnements, recherche, **« Vu par »**…) est toujours faite d'`AccountTile` (une valeur à droite avec `trailing`), jamais d'un `ListTile` ou d'une ligne à soi. |
 | 02/12/2026 | **Mêmes onglets partout** : les puces des jours de « Sorties » (`VxTabs`) pour le fil, le profil, les images d'un titre, les commentaires ; jamais une barre segmentée ou des pilules propres à une page. |
 | 02/12/2026 | Une action de page écrite avec un mot (« Enregistrer », « Publier ») est **un bouton** (`VxButton` dense), jamais un texte seul. |
 | 01/12/2026 | **Pas de marge en plus** à gauche et à droite : une ligne de liste n'a qu'une marge verticale, la page pose seule `layout.gutter` ; le premier avatar est aligné sur la flèche de retour (§ 5). Vu sur « Abonnements », « Notifications », « Messages », « Mes avis », « Vu par ». |

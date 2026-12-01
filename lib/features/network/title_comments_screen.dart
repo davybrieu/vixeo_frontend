@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -47,7 +48,7 @@ class TitleCommentsScreen extends StatelessWidget {
   final MediaType type;
   final int id;
 
-  /// The title's name, under the header.
+  /// The title's name (in the address, for an older link; not shown).
   final String? title;
 
   static String location(MediaType type, int id, {String? title}) => Uri(
@@ -55,25 +56,10 @@ class TitleCommentsScreen extends StatelessWidget {
     queryParameters: {'title': ?title},
   ).toString();
 
+  /// Without the title's name under the header (developer's request, 02/12/2026).
   @override
-  Widget build(BuildContext context) {
-    final layout = Layout.of(context);
-    return CommentsFeed(
-      title: 'Commentaires',
-      target: CommentTarget.title((type: type, id: id)),
-      header: [
-        if (title != null) ...[
-          Text(
-            title!,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: VxText.body(layout.bodySize, color: VxColors.textSecondary),
-          ),
-          SizedBox(height: layout.space(VxSpace.s)),
-        ],
-      ],
-    );
-  }
+  Widget build(BuildContext context) =>
+      CommentsFeed(title: 'Commentaires', target: CommentTarget.title((type: type, id: id)), header: const []);
 }
 
 /// The comments of a title or a review on a page: [header] first (the review…), then « Tous » /
@@ -771,13 +757,13 @@ class _CommentPostState extends ConsumerState<CommentPost> {
       height: 1.4,
     );
     final likes = c.likesCount;
-    final replies = c.repliesCount;
 
-    Widget body = Text(
+    // « @lea » in green, a press opens her page (mentions, developer's request, 02/12/2026).
+    Widget body = MentionText(
       text,
       maxLines: widget.compact ? 4 : null,
-      overflow: widget.compact ? TextOverflow.ellipsis : null,
       style: textStyle,
+      onMention: (username) => context.push(AccountTile.location(username)),
     );
     if (widget.openOnPress) {
       body = VxFocusable(
@@ -877,14 +863,11 @@ class _CommentPostState extends ConsumerState<CommentPost> {
                   onPressed: _like,
                 ),
                 SizedBox(width: layout.space(VxSpace.s)),
+                // No number of replies (developer's request, 02/12/2026): the thread shows them.
                 CountAction(
                   icon: Icons.mode_comment_outlined,
-                  count: replies,
-                  label: switch (replies) {
-                    0 => 'Répondre',
-                    1 => 'Répondre, 1 réponse',
-                    final n => 'Répondre, $n réponses',
-                  },
+                  count: 0,
+                  label: 'Répondre',
                   onPressed: widget.onReply ?? (widget.openOnPress ? _open : null),
                 ),
                 if (canShareLinks) ...[
@@ -896,6 +879,68 @@ class _CommentPostState extends ConsumerState<CommentPost> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// A comment's text with its mentions (« @lea ») in green; a press on one calls [onMention] with
+/// the username (the comment's own press stays for the rest of the text).
+class MentionText extends StatefulWidget {
+  const MentionText(this.text, {super.key, required this.style, required this.onMention, this.maxLines});
+
+  final String text;
+  final TextStyle style;
+  final ValueChanged<String> onMention;
+  final int? maxLines;
+
+  /// « @lea », not in an address (« lea@mail.fr »).
+  static final pattern = RegExp(r'(?<![A-Za-z0-9_@.])@([A-Za-z0-9_]{3,30})(?![A-Za-z0-9_])');
+
+  @override
+  State<MentionText> createState() => _MentionTextState();
+}
+
+class _MentionTextState extends State<MentionText> {
+  final _recognizers = <TapGestureRecognizer>[];
+
+  @override
+  void dispose() {
+    _clear();
+    super.dispose();
+  }
+
+  void _clear() {
+    for (final recognizer in _recognizers) {
+      recognizer.dispose();
+    }
+    _recognizers.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _clear();
+    final text = widget.text;
+    final spans = <InlineSpan>[];
+    var at = 0;
+    for (final match in MentionText.pattern.allMatches(text)) {
+      if (match.start > at) spans.add(TextSpan(text: text.substring(at, match.start)));
+      final username = match.group(1)!;
+      final recognizer = TapGestureRecognizer()..onTap = () => widget.onMention(username);
+      _recognizers.add(recognizer);
+      spans.add(
+        TextSpan(
+          text: match.group(0),
+          style: widget.style.copyWith(color: VxColors.accent, fontWeight: FontWeight.w600),
+          recognizer: recognizer,
+        ),
+      );
+      at = match.end;
+    }
+    if (at < text.length) spans.add(TextSpan(text: text.substring(at)));
+    return Text.rich(
+      TextSpan(style: widget.style, children: spans),
+      maxLines: widget.maxLines,
+      overflow: widget.maxLines == null ? null : TextOverflow.ellipsis,
     );
   }
 }
@@ -1014,7 +1059,7 @@ class CommentMedia extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                NetImage(url: attachment.url, seed: attachment.url.hashCode),
+                NetImage(url: attachment.url, seed: attachment.url.hashCode, animated: attachment.isGif),
                 if (attachment.isGif)
                   Positioned(
                     left: layout.space(VxSpace.xs),
@@ -1076,7 +1121,12 @@ Future<void> openCommentMedia(BuildContext context, CommentAttachment attachment
               Positioned.fill(
                 child: InteractiveViewer(
                   maxScale: 5,
-                  child: NetImage(url: attachment.url, fit: BoxFit.contain, seed: attachment.url.hashCode),
+                  child: NetImage(
+                    url: attachment.url,
+                    fit: BoxFit.contain,
+                    seed: attachment.url.hashCode,
+                    animated: attachment.isGif,
+                  ),
                 ),
               ),
               SafeArea(

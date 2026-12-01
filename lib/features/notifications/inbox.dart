@@ -24,6 +24,9 @@ enum ActivityType {
   titleCommentReply('title_comment_reply'),
   titleCommentLike('title_comment_like'),
 
+  /// The profile mentioned (« @lea ») in a comment (developer's request, 02/12/2026).
+  titleCommentMention('title_comment_mention'),
+
   /// A decision of the moderation about my content or my report (vixeo_backend/docs/moderation.md).
   moderation('moderation'),
 
@@ -134,6 +137,8 @@ class Activity {
     ActivityType.titleCommentReply =>
       'a répondu à votre commentaire sur ${titleComment?.title ?? 'un titre'}$_said',
     ActivityType.titleCommentLike => 'aime votre commentaire sur ${titleComment?.title ?? 'un titre'}.',
+    ActivityType.titleCommentMention =>
+      'vous a mentionné dans un commentaire sur ${titleComment?.title ?? 'un titre'}$_said',
     ActivityType.moderation => text ?? '',
     ActivityType.unknown => '',
   };
@@ -145,7 +150,9 @@ class Activity {
     ActivityType.reviewLike || ActivityType.reviewComment when review != null =>
       review!.reviewId != null ? '/reviews/${review!.reviewId}' : ReviewScreen.location(review!.target),
     ActivityType.listLike || ActivityType.listComment when list != null => '/lists/${list!.id}',
-    ActivityType.titleCommentReply || ActivityType.titleCommentLike when titleComment != null =>
+    ActivityType.titleCommentReply ||
+        ActivityType.titleCommentLike ||
+        ActivityType.titleCommentMention when titleComment != null =>
       '/comments/${titleComment!.id}',
     ActivityType.moderation => '/notifications',
     _ => '/member/${Uri.encodeComponent(actor.username)}',

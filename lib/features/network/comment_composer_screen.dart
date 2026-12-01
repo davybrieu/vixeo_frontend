@@ -13,13 +13,33 @@ import '../../core/widgets/choice.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
+import '../profiles/avatars.dart';
+import '../social/profile_view.dart' show ProfileHeader;
+import '../social/social_repository.dart';
 import 'title_comments.dart';
 import 'title_comments_screen.dart' show CommentMedia;
 
 // The page to write a comment or a reply, as in Bingers (developer's request, 01/12/2026): « ✕ »
-// and « Publier » at the top, « Évitez les spoilers… », the text, the photo or the GIF chosen, and
-// at the bottom the photo, « GIF » and « Contient des spoilers ». Leaving with a draft asks first:
+// and « Publier » at the top, the text (no card about spoilers since 02/12/2026), the photo or the
+// GIF chosen, the accounts matching a « @… » being typed (a mention, 02/12/2026), and at the
+// bottom the photo, « GIF » and « Contient des spoilers ». Leaving with a draft asks first:
 // « Abandonner le commentaire ? ». A page, not a window (« pas de fenêtre pour saisir »).
+
+/// Where the « @… » being typed just before [cursor] starts (a mention: not in an address), or null.
+int? mentionStartAt(String text, int cursor) {
+  if (cursor < 0 || cursor > text.length) return null;
+  final match = RegExp(r'(?:^|[^A-Za-z0-9_@.])@([A-Za-z0-9_]{0,30})$').firstMatch(text.substring(0, cursor));
+  if (match == null) return null;
+  return cursor - match.group(1)!.length - 1;
+}
+
+/// The username being typed after « @ » just before [cursor] (2 letters at least), or null.
+String? mentionQueryAt(String text, int cursor) {
+  final start = mentionStartAt(text, cursor);
+  if (start == null) return null;
+  final query = text.substring(start + 1, cursor);
+  return query.length >= 2 ? query : null;
+}
 
 /// Characters of a comment, at most (the API's).
 const commentMaxLength = 500;
@@ -70,6 +90,22 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
   void dispose() {
     _field.dispose();
     super.dispose();
+  }
+
+  /// The username being typed after « @ », just before the cursor (2 letters at least), or null.
+  String? get _mentionQuery => mentionQueryAt(_field.text, _field.selection.baseOffset);
+
+  /// Replaces the « @le » being typed by « @lea ».
+  void _mention(String username) {
+    final value = _field.value;
+    final cursor = value.selection.baseOffset;
+    final start = mentionStartAt(value.text, cursor);
+    if (start == null) return;
+    final text = value.text.replaceRange(start, cursor, '@$username ');
+    _field.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: start + username.length + 2),
+    );
   }
 
   bool get _dirty => _field.text.trim().isNotEmpty || _photo != null || _gif != null;
@@ -194,8 +230,6 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
                       _Answering(parent: parent),
                       SizedBox(height: layout.space(VxSpace.s)),
                     ],
-                    _SpoilerBanner(spoilers: _spoilers),
-                    SizedBox(height: layout.space(VxSpace.s)),
                     TextField(
                       controller: _field,
                       autofocus: !DeviceInfo.isTv,
@@ -226,6 +260,8 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
                   ],
                 ),
               ),
+              // « @le… » being typed: the accounts to mention.
+              if (_mentionQuery case final query?) _MentionSuggestions(query: query, onPicked: _mention),
               // The photo, « GIF », « Contient des spoilers ».
               Container(
                 decoration: const BoxDecoration(border: Border(top: BorderSide(color: VxColors.line))),
@@ -301,35 +337,57 @@ class _Answering extends StatelessWidget {
   }
 }
 
-/// « Évitez les spoilers… », or what happens to a comment marked as containing some.
-class _SpoilerBanner extends StatelessWidget {
-  const _SpoilerBanner({required this.spoilers});
+/// The accounts matching the « @… » being typed (5 at most), above the tools: a press puts
+/// « @lea » in the text. Nothing while nothing matches.
+class _MentionSuggestions extends ConsumerWidget {
+  const _MentionSuggestions({required this.query, required this.onPicked});
 
-  final bool spoilers;
+  final String query;
+  final ValueChanged<String> onPicked;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final layout = Layout.of(context);
+    final found = ref.watch(socialSearchProvider(query)).value ?? const <SocialProfile>[];
+    if (found.isEmpty) return const SizedBox.shrink();
+    final avatar = layout.size(32, tv: 52);
     return Container(
-      padding: EdgeInsets.all(layout.space(VxSpace.s)),
-      decoration: BoxDecoration(
-        color: VxColors.accent.withValues(alpha: 0.07),
-        border: Border.all(color: VxColors.accent.withValues(alpha: 0.35)),
-        borderRadius: BorderRadius.circular(layout.size(14, tv: 20)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      decoration: const BoxDecoration(border: Border(top: BorderSide(color: VxColors.line))),
+      padding: EdgeInsets.symmetric(horizontal: layout.gutter, vertical: layout.space(VxSpace.xxs)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.visibility_off_outlined, size: layout.size(22, tv: 34), color: VxColors.accent),
-          SizedBox(width: layout.space(VxSpace.s)),
-          Expanded(
-            child: Text(
-              spoilers
-                  ? 'Ce commentaire sera caché derrière « Contient des spoilers » pour les autres membres.'
-                  : 'Évitez les spoilers. D’autres peuvent lire ce commentaire avant d’avoir vu le film ou la série.',
-              style: VxText.body(layout.captionSize, color: VxColors.textSoft, height: 1.45),
+          for (final profile in found.take(5))
+            VxFocusable(
+              borderRadius: layout.size(VxRadius.button, tv: VxRadius.buttonTv),
+              semanticLabel: 'Mentionner ${profile.name}, @${profile.username}',
+              onPressed: () => onPicked(profile.username),
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xxs)),
+                child: Row(
+                  children: [
+                    AvatarTile(
+                      avatarId: profile.avatar,
+                      photoUrl: profile.photoUrl,
+                      initial: ProfileHeader.initialOf(profile.name),
+                      size: avatar,
+                      radius: avatar / 2,
+                    ),
+                    SizedBox(width: layout.space(VxSpace.s)),
+                    Flexible(
+                      child: Text(
+                        profile.name.trim().isEmpty ? '@${profile.username}' : profile.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: VxText.body(layout.bodySize, weight: FontWeight.w600),
+                      ),
+                    ),
+                    SizedBox(width: layout.space(VxSpace.xs)),
+                    Text('@${profile.username}', style: VxText.body(layout.captionSize, color: VxColors.textSecondary)),
+                  ],
+                ),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -597,7 +655,7 @@ class _GifPickerScreenState extends ConsumerState<GifPickerScreen> {
             onPressed: () => Navigator.of(context).pop(gif),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(radius),
-              child: NetImage(url: gif.previewUrl, seed: gif.id.hashCode),
+              child: NetImage(url: gif.previewUrl, seed: gif.id.hashCode, animated: true),
             ),
           );
         },

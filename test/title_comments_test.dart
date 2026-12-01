@@ -9,6 +9,7 @@ import 'package:vixeo/features/auth/session.dart';
 import 'package:vixeo/features/catalog/catalog_repository.dart' show TitleRef;
 import 'package:vixeo/features/catalog/models.dart';
 import 'package:vixeo/features/messages/messages.dart' show SharedCard;
+import 'package:vixeo/features/network/comment_composer_screen.dart' show mentionQueryAt, mentionStartAt;
 import 'package:vixeo/features/network/title_comments.dart';
 import 'package:vixeo/features/network/title_comments_screen.dart';
 import 'package:vixeo/features/notifications/inbox.dart';
@@ -171,6 +172,11 @@ Future<void> _pump(WidgetTester tester, _FakeComments comments, String location)
       overrides: [
         sessionProvider.overrideWith(_Signed.new),
         titleCommentsRepositoryProvider.overrideWithValue(comments),
+        socialSearchProvider.overrideWith(
+          (ref, query) async => query.toLowerCase().startsWith('le')
+              ? const [SocialProfile(id: 7, username: 'lea', name: 'Léa')]
+              : const <SocialProfile>[],
+        ),
       ],
       child: MaterialApp.router(theme: buildVixeoTheme(), routerConfig: router),
     ),
@@ -253,6 +259,23 @@ void main() {
     });
     expect(onReview.message, 'a commenté votre avis sur Fight Club : « Photo »');
     expect(onReview.path, '/comments/14');
+    // Mentioned in a comment (developer's request, 02/12/2026): its thread opens.
+    final mention = Activity.fromJson({
+      'id': 11,
+      'type': 'title_comment_mention',
+      'actor': {'id': 2, 'username': 'max', 'name': 'Max'},
+      'title_comment': {'id': 15, 'type': 'movie', 'tmdb_id': 550, 'title': 'Fight Club', 'body': 'Vu avec @lea.'},
+    });
+    expect(mention.message, 'vous a mentionné dans un commentaire sur Fight Club : « Vu avec @lea. »');
+    expect(mention.path, '/comments/15');
+
+    // « @le » being typed: the username to look for; not in an address, not before 2 letters.
+    expect(mentionQueryAt('Vu avec @le', 11), 'le');
+    expect(mentionQueryAt('@lea', 4), 'lea');
+    expect(mentionQueryAt('Vu avec @l', 10), isNull);
+    expect(mentionQueryAt('lea@mail', 8), isNull);
+    expect(mentionQueryAt('Vu avec @lea et', 15), isNull);
+    expect(mentionStartAt('Vu avec @le', 11), 8);
 
     // Sent in a message.
     final card = SharedCard.fromJson(const {
@@ -270,7 +293,8 @@ void main() {
     await _pump(tester, comments, '/title/movie/550/comments?title=Fight%20Club');
 
     expect(find.text('Commentaires'), findsOneWidget);
-    expect(find.text('Fight Club'), findsOneWidget);
+    // Not the title's name (developer's request, 02/12/2026).
+    expect(find.text('Fight Club'), findsNothing);
     expect(find.text('Tous'), findsOneWidget);
     expect(find.text('Abonnements'), findsOneWidget);
     expect(find.text('Le twist final, quel choc.'), findsOneWidget);
@@ -317,7 +341,8 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('Écrire un commentaire'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Évitez les spoilers.'), findsOneWidget);
+    // No card about spoilers (developer's request, 02/12/2026): the switch at the bottom.
+    expect(find.textContaining('Évitez les spoilers.'), findsNothing);
     // Nothing written: « Publier » does nothing.
     await tester.tap(find.text('Publier'));
     await tester.pump();
@@ -326,7 +351,6 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Revu hier soir.');
     await tester.tap(find.bySemanticsLabel(RegExp('^Contient des spoilers')));
     await tester.pump();
-    expect(find.textContaining('caché derrière « Contient des spoilers »'), findsOneWidget);
     await tester.tap(find.text('Publier'));
     await tester.pumpAndSettle();
     expect(comments.calls.last, 'add - Revu hier soir. (spoilers)');
@@ -336,6 +360,20 @@ void main() {
       tester.getTopLeft(find.text('Revu hier soir.')).dy,
       lessThan(tester.getTopLeft(find.text('Le twist final, quel choc.')).dy),
     );
+  });
+
+  testWidgets('« @le » offers the accounts to mention; a mention is green and opens the member', (tester) async {
+    final comments = _FakeComments();
+    await _pump(tester, comments, '/title/movie/550/comments');
+
+    await tester.tap(find.bySemanticsLabel('Écrire un commentaire'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Vu avec @le');
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Mentionner Léa, @lea'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Vu avec @lea ');
+    expect(find.bySemanticsLabel('Mentionner Léa, @lea'), findsNothing);
   });
 
   testWidgets('leaving a draft asks « Abandonner le commentaire ? »; a GIF alone can be published', (tester) async {

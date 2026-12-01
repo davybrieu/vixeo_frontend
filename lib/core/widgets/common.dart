@@ -69,12 +69,23 @@ class _LogoPainter extends CustomPainter {
 
 /// Network image with a toned placeholder; [fallback] shows when there is no image.
 class NetImage extends StatelessWidget {
-  const NetImage({super.key, required this.url, this.seed = 0, this.fallback, this.fit = BoxFit.cover});
+  const NetImage({
+    super.key,
+    required this.url,
+    this.seed = 0,
+    this.fallback,
+    this.fit = BoxFit.cover,
+    this.animated = false,
+  });
 
   final String? url;
   final int seed;
   final Widget? fallback;
   final BoxFit fit;
+
+  /// A GIF (or an animated WebP) that plays on its own (developer's request, 02/12/2026): decoded
+  /// at its own size, every frame kept (no [decodeWidth]).
+  final bool animated;
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +95,7 @@ class NetImage extends StatelessWidget {
       builder: (context, constraints) => CachedNetworkImage(
         imageUrl: url!,
         fit: fit,
-        memCacheWidth: decodeWidth(constraints, MediaQuery.devicePixelRatioOf(context), fit),
+        memCacheWidth: animated ? null : decodeWidth(constraints, MediaQuery.devicePixelRatioOf(context), fit),
         fadeInDuration: const Duration(milliseconds: 200),
         placeholder: (_, _) => ColoredBox(color: VxColors.tone(seed)),
         errorWidget: (_, _, _) => placeholder,
