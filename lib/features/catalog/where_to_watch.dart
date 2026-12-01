@@ -218,7 +218,6 @@ class WhereToWatchSection extends ConsumerWidget {
       ],
     );
   }
-}
 
   /// Nowhere in this country: a sentence, then « Streaming ailleurs », the countries in alphabetical
   /// order (French names), each with its flag and the logos of its platforms; a press shows that
