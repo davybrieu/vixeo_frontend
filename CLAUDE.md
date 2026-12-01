@@ -1223,7 +1223,10 @@ lib/
   (`layout.sectionGap`, `titleGap`, `introGap`, `listGap`, `cardGap`) et le bas d'une page qui
   défile passe par `pageBottomPadding(context)` (place de la barre d'onglets comprise). Pages
   secondaires : `InfoPage` / `InfoBody` (colonne de 720, TV 1200), `InfoIntro`, `InfoSection`,
-  `VxCard`, tout aligné sur la colonne (pas de retrait) ; les réglages : `SettingsGroup` (titres,
+  `VxCard`, tout aligné sur la colonne (pas de retrait) ; **une rangée de liste n'ajoute aucune
+  marge à gauche ni à droite** (demande du développeur, 01/12/2026 : comptes, notifications,
+  conversations, avis, titres à choisir : `EdgeInsets.symmetric(vertical: …)`, l'anneau de focus
+  est dessiné autour), et une liste déjà dans `pageContentPadding` ne remet pas `ProfileColumn` ; les réglages : `SettingsGroup` (titres,
   lignes et phrases à 16 (TV 28) du bord du groupe). « Paramètres » (onglet) a le `VxPageHeader`
   des pages principales. Tests : `test/design_test.dart`.
 - **Palette « Jade »** (demande du développeur, 01/12/2026, d'après Bingers) : fond jade très

@@ -275,7 +275,7 @@ class _EpisodeTile extends StatelessWidget {
       semanticLabel: [episode.showName, if (label.isNotEmpty) label, when].join(', '),
       onPressed: () => context.push(titlePath(MediaType.tv, episode.showId)),
       child: Padding(
-        padding: EdgeInsets.all(layout.space(VxSpace.xxs)),
+        padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xxs)),
         child: Row(
           children: [
             SizedBox(width: dot),
@@ -361,7 +361,7 @@ class _ActivityTile extends StatelessWidget {
       ].join(', '),
       onPressed: moderation ? null : () => context.push(activity.path),
       child: Padding(
-        padding: EdgeInsets.all(layout.space(VxSpace.xxs)),
+        padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xxs)),
         child: Row(
           children: [
             SizedBox(

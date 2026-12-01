@@ -249,7 +249,7 @@ class _ConversationTile extends StatelessWidget {
       autofocus: autofocus,
       onPressed: onPressed,
       child: Padding(
-        padding: EdgeInsets.all(layout.space(VxSpace.xs)),
+        padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xs)),
         child: Row(
           children: [
             ChatAvatar(member: conversation.participant, group: conversation.isGroup, size: avatar),

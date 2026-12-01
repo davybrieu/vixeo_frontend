@@ -67,7 +67,7 @@ class MemberRow extends StatelessWidget {
     final layout = Layout.of(context);
     final avatar = layout.size(44, tv: 72);
     final row = Padding(
-      padding: EdgeInsets.all(layout.space(VxSpace.xxs)),
+      padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xxs)),
       child: Row(
         children: [
           ChatAvatar(member: member, size: avatar),

@@ -157,7 +157,7 @@ class _TitleChoice extends StatelessWidget {
       child: Opacity(
         opacity: chosen ? 0.5 : 1,
         child: Padding(
-          padding: EdgeInsets.all(layout.space(VxSpace.xs)),
+          padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xs)),
           child: Row(
             children: [
               PosterThumb(url: item.posterUrl, width: layout.size(44, tv: 72), seed: item.id),

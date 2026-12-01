@@ -356,7 +356,7 @@ class _FriendRowState extends ConsumerState<FriendRow> {
             semanticLabel: '$name, @${profile.username}',
             onPressed: () => context.push(AccountTile.location(profile.username)),
             child: Padding(
-              padding: EdgeInsets.all(layout.space(VxSpace.xxs)),
+              padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xxs)),
               child: Row(
                 children: [
                   AvatarTile(

@@ -399,7 +399,7 @@ class ReviewRow extends StatelessWidget {
           ? context.push(ReviewScreen.location(item.target), extra: RatingSubject.of(item))
           : context.push(titlePath(item.mediaType, item.id)),
       child: Padding(
-        padding: EdgeInsets.all(layout.space(VxSpace.xxs)),
+        padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xxs)),
         child: Row(
           children: [
             ClipRRect(
