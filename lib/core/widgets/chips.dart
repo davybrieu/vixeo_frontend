@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../design.dart';
 import '../device/layout.dart';
 import '../theme.dart';
 import 'focus_navigation.dart';

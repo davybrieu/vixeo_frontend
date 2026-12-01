@@ -1,12 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/chips.dart';
 import '../../core/widgets/choice.dart';
-import '../../core/widgets/focus_navigation.dart';
-import '../../core/widgets/focusable.dart';
 import '../../core/widgets/range_slider.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/models.dart';
