@@ -370,10 +370,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Vu avec @le');
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('Mentionner Léa, @lea'));
+    await tester.tap(find.bySemanticsLabel(RegExp('^Mentionner Léa, @lea')));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Vu avec @lea ');
-    expect(find.bySemanticsLabel('Mentionner Léa, @lea'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^Mentionner Léa, @lea')), findsNothing);
   });
 
   testWidgets('leaving a draft asks « Abandonner le commentaire ? »; a GIF alone can be published', (tester) async {
