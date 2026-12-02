@@ -97,7 +97,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (session.status == SessionStatus.signedOut) {
         if (authPages.contains(location)) return null;
-        if (location != '/splash') pending = state.uri.toString();
+        if (location != '/home' && pending == null) pending = state.uri.toString();
         final target = pending;
         return target == null
             ? '/sign-in'
