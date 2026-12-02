@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/core/widgets/app_loading.dart';
+import 'package:vixeo/core/widgets/common.dart';
 
 /// One start-up loading only (developer's request): nothing in the web page before Flutter, then
 /// the same logo on every screen of the start, never two loadings at once; no spinner, the logo
