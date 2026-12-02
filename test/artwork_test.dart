@@ -64,7 +64,7 @@ void main() {
     expect(images.images[ArtworkKind.logo]![1].aspectRatio, 4.2);
   });
 
-  testWidgets('« Par défaut » first, a tap chooses at once, and the catalog is read again', (tester) async {
+  testWidgets('TMDb image first, a tap chooses at once, and the catalog is read again', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -84,27 +84,27 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Posters: TMDb's is « Par défaut » (chosen), not offered a second time.
+    // Posters: TMDb's image is first and selected, not offered a second time.
     expect(find.text('Affiches'), findsWidgets);
-    expect(find.bySemanticsLabel('Par défaut, choisi'), findsOneWidget);
+    expect(find.bySemanticsLabel('Image TMDb, choisi'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp(r'^Affiche \d')), findsNWidgets(2));
 
     await tester.tap(find.bySemanticsLabel('Affiche 2'));
     await tester.pumpAndSettle();
     expect(catalog.choices, ['7 movie:438631 poster /p2.jpg']);
     expect(find.bySemanticsLabel('Affiche 2, choisi'), findsOneWidget);
-    expect(find.bySemanticsLabel('Par défaut'), findsOneWidget);
+    expect(find.text('Par défaut'), findsNothing);
     // Every list, search and title page reads its images again.
     expect(container.read(catalogEpochProvider), 1);
 
-    // Logos: the profile's is chosen; « Par défaut » goes back to TMDb's.
+    // Logos: the profile's is chosen; the first tile goes back to TMDb's image.
     // The tabs are the chips of « Sorties »: they scroll sideways when they don't fit.
     await tester.ensureVisible(find.text('Logos'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Logos'));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Logo 1, choisi'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Par défaut'));
+    await tester.tap(find.bySemanticsLabel('Image TMDb'));
     await tester.pumpAndSettle();
     expect(catalog.choices.last, '7 movie:438631 logo TMDb');
     expect(find.bySemanticsLabel('Par défaut, choisi'), findsOneWidget);
