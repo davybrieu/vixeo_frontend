@@ -269,13 +269,14 @@ class MoreButton extends StatelessWidget {
 /// A review as a publication (feed, title page, member page): author, title, stars, comment
 /// (behind « Afficher » with spoilers), likes and comments. A press opens its page.
 class ReviewPost extends ConsumerWidget {
-  const ReviewPost({super.key, required this.review, this.at, this.showTitle = true});
+  const ReviewPost({super.key, required this.review, this.at, this.showTitle = true, this.flat = false});
 
   final SocialReview review;
   final DateTime? at;
 
   /// The title reviewed (not on its own page).
   final bool showTitle;
+  final bool flat;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -284,6 +285,7 @@ class ReviewPost extends ConsumerWidget {
     final comment = item.comment?.trim() ?? '';
     final poster = layout.size(56, tv: 90);
     return VxCard(
+      flat: flat,
       padding: EdgeInsets.all(layout.space(VxSpace.m)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,6 +344,8 @@ class ReviewPost extends ConsumerWidget {
           ),
           SizedBox(height: layout.space(VxSpace.xs)),
           Row(
+            mainAxisAlignment: MainAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               if (!review.isMine && item.reviewId != null) ReviewLikeButton(review: item),
               if (review.isMine)
@@ -369,16 +373,18 @@ class ReviewPost extends ConsumerWidget {
 /// A list as a publication: its covers, its title and author, likes and comments. A
 /// press opens it.
 class ListPost extends ConsumerWidget {
-  const ListPost({super.key, required this.list, this.at, this.showAuthor = true});
+  const ListPost({super.key, required this.list, this.at, this.showAuthor = true, this.flat = false});
 
   final SocialList list;
   final DateTime? at;
   final bool showAuthor;
+  final bool flat;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = Layout.of(context);
     return VxCard(
+      flat: flat,
       padding: EdgeInsets.all(layout.space(VxSpace.m)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -427,6 +433,8 @@ class ListPost extends ConsumerWidget {
           ),
           SizedBox(height: layout.space(VxSpace.xs)),
           Row(
+            mainAxisAlignment: MainAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               ListLikeButton(list: list),
               CountAction(
@@ -448,9 +456,10 @@ class ListPost extends ConsumerWidget {
 /// A title watched or liked by followed members (« Léa et Max ont vu… », « Léa aime… »). A press
 /// opens the title.
 class TitlePost extends StatelessWidget {
-  const TitlePost({super.key, required this.item});
+  const TitlePost({super.key, required this.item, this.flat = false});
 
   final FeedTitle item;
+  final bool flat;
 
   @override
   Widget build(BuildContext context) {
@@ -459,6 +468,7 @@ class TitlePost extends StatelessWidget {
     final title = item.title;
     final when = item.createdAt == null ? null : timeAgo(item.createdAt!, DateTime.now());
     return VxCard(
+      flat: flat,
       padding: EdgeInsets.all(layout.space(VxSpace.m)),
       child: VxFocusable(
         borderRadius: layout.size(VxRadius.card, tv: VxRadius.cardTv),
