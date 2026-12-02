@@ -90,7 +90,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       const authPages = {'/sign-in', EmailLoginScreen.location, '/sign-up', '/sign-up/profile'};
       if (session.status == SessionStatus.restoring || session.status == SessionStatus.unreachable) {
         if (location != '/home') {
-          if (!authPages.contains(location) && location != '/splash') pending = state.uri.toString();
+          if (!authPages.contains(location)) pending = state.uri.toString();
           return '/home';
         }
         return null;
