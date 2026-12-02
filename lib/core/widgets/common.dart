@@ -473,8 +473,9 @@ class _EmptyStateState extends State<EmptyState> {
     final viewport = scrollable?.context.findRenderObject();
     if (scrollable == null || box is! RenderBox || viewport is! RenderBox) return;
     final position = scrollable.position;
+    // A bounded height (a page, an Expanded, SliverFillRemaining): centered in it already.
+    if (!box.hasSize || box.constraints.hasBoundedHeight) return;
     if (scrollable.axisDirection != AxisDirection.down ||
-        !box.hasSize ||
         !viewport.hasSize ||
         !position.hasPixels ||
         !position.hasViewportDimension) {
@@ -511,23 +512,15 @@ class _EmptyStateState extends State<EmptyState> {
         ),
       ),
     );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.hasBoundedHeight) return Center(child: content);
-        if (!widget.fill) return content;
-        // In a page that scrolls: measured once laid out, then centered in the room left.
-        if (!_measuring) {
-          _measuring = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-        }
-        return ConstrainedBox(
-          constraints: BoxConstraints(
-            minWidth: constraints.hasBoundedWidth ? constraints.maxWidth : 0,
-            minHeight: _room,
-          ),
-          child: Center(child: content),
-        );
-      },
+    // In a page that scrolls: measured once laid out, then centered in the room left (no
+    // LayoutBuilder: SliverFillRemaining asks its child's intrinsic height).
+    if (widget.fill && !_measuring) {
+      _measuring = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    }
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: widget.fill ? _room : 0),
+      child: Center(child: content),
     );
   }
 }
