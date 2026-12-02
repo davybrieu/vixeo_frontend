@@ -107,6 +107,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         for (final (i, item) in page.items.indexed) ...[
           if (i > 0) SizedBox(height: layout.listGap),
           _FeedEntry(item: item),
+          SizedBox(height: layout.space(VxSpace.l)),
           // Accounts to follow after the third post.
           if (i == 2) ...[SizedBox(height: layout.sectionGap), const _Suggestions()],
         ],
@@ -185,9 +186,9 @@ class _FeedEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (item) {
-    FeedReview(:final review, :final createdAt) => ReviewPost(review: review, at: createdAt),
-    FeedList(:final list, :final createdAt) => ListPost(list: list, at: createdAt),
-    final FeedTitle title => TitlePost(item: title),
+    FeedReview(:final review, :final createdAt) => ReviewPost(review: review, at: createdAt, flat: true),
+    FeedList(:final list, :final createdAt) => ListPost(list: list, at: createdAt, flat: true),
+    final FeedTitle title => TitlePost(item: title, flat: true),
   };
 }
 
