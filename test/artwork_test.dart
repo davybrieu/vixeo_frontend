@@ -107,6 +107,6 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Image TMDb'));
     await tester.pumpAndSettle();
     expect(catalog.choices.last, '7 movie:438631 logo TMDb');
-    expect(find.bySemanticsLabel('Par défaut, choisi'), findsOneWidget);
+    expect(find.bySemanticsLabel('Image TMDb, choisi'), findsOneWidget);
   });
 }
