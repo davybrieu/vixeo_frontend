@@ -4,25 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/core/widgets/app_loading.dart';
 import 'package:vixeo/core/widgets/common.dart';
-import 'package:vixeo/features/auth/session.dart';
-import 'package:vixeo/router.dart';
-
-class Restoring extends SessionController {
-  @override
-  SessionState build() => const SessionState.restoring();
-}
 
 /// One start-up loading only (developer's request): nothing in the web page before Flutter, then
 /// the same logo on every screen of the start, never two loadings at once; no spinner, the logo
 /// fades in and out (developer's request, 30/11/2026).
 void main() {
-  Widget app(Widget home, List overrides) => ProviderScope(
-    overrides: [...overrides],
-    child: MaterialApp(theme: buildVixeoTheme(), home: home),
-  );
-
-  testWidgets('checking the session: the start-up loading, alone', (tester) async {
-    await tester.pumpWidget(app(const SplashScreen(), [sessionProvider.overrideWith(Restoring.new)]));
+  testWidgets('the start-up loading is shown alone', (tester) async {
+    await tester.pumpWidget(MaterialApp(theme: buildVixeoTheme(), home: const AppLoading()));
     expect(find.byType(AppLoading), findsOneWidget);
     expect(find.byType(VxLogo), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);

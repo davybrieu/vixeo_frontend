@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/app_loading.dart';
+import '../../core/widgets/common.dart' show VxLogo, VxButton;
 import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/focusable.dart';
 import '../auth/models.dart';
@@ -93,6 +94,36 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = Layout.of(context);
     final session = ref.watch(sessionProvider);
+    if (session.status == SessionStatus.restoring) {
+      return const Scaffold(body: AppLoading());
+    }
+    if (session.status == SessionStatus.unreachable) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const VxLogo(size: 40),
+              const SizedBox(height: 32),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Text(
+                  session.message ?? 'Impossible de joindre le serveur.',
+                  textAlign: TextAlign.center,
+                  style: VxText.body(16, color: VxColors.textSoft),
+                ),
+              ),
+              const SizedBox(height: 20),
+              VxButton(
+                label: 'Réessayer',
+                autofocus: true,
+                onPressed: () => ref.read(sessionProvider.notifier).restore(),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     // Navigation must not depend on profile loading; the profile page resolves it when opened.
     final profile = session.profile;
     final inbox = socialAvailable(session);

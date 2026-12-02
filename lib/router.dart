@@ -89,19 +89,25 @@ final routerProvider = Provider<GoRouter>((ref) {
       final location = state.matchedLocation;
       const authPages = {'/sign-in', EmailLoginScreen.location, '/sign-up', '/sign-up/profile'};
       if (session.status == SessionStatus.restoring || session.status == SessionStatus.unreachable) {
-        if (location != '/splash') {
+        if (location != '/home') {
           if (!authPages.contains(location)) pending = state.uri.toString();
-          return '/splash';
+          return '/home';
         }
         return null;
       }
       if (session.status == SessionStatus.signedOut) {
         if (authPages.contains(location)) return null;
-        if (location != '/splash') pending = state.uri.toString();
+        if (location != '/home' && pending == null) pending = state.uri.toString();
         final target = pending;
         return target == null
             ? '/sign-in'
             : '/sign-in?redirect=${Uri.encodeComponent(target)}';
+      }
+      // Resume a deep link only after the session has been restored.
+      if (pending != null && location == '/home') {
+        final target = pending!;
+        pending = null;
+        return target;
       }
       // Approving a TV code needs an account, not a profile.
       if (location == '/tv') return null;
@@ -122,7 +128,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (state.uri.queryParameters['signup'] == '1' && location.startsWith('/profiles/edit/')) {
         return OnboardingScreen.needed(session) ? OnboardingScreen.location : '/home';
       }
-      if (authPages.contains(location) || location == '/profiles' || location == '/splash') {
+      if (authPages.contains(location) || location == '/profiles') {
         // Finish authentication and continue to onboarding or the requested destination.
         final target = pending ?? (OnboardingScreen.needed(session) ? OnboardingScreen.location : '/home');
         pending = null;
@@ -131,7 +137,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/splash', builder: (_, state) => guarded(state.uri.path, const SplashScreen())),
       // The welcome page (« Continuer avec Google / Apple / l’e-mail »), then the e-mail form.
       GoRoute(path: '/sign-in', builder: (_, state) => guarded(state.uri.path, const LoginScreen())),
       GoRoute(
@@ -161,7 +166,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       ShellRoute(
         builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
         routes: [
-          GoRoute(path: '/home', pageBuilder: (_, state) => tab(state, const HomeScreen())),
+          GoRoute(
+            path: '/home',
+            // No route animation between the start-up logo and the first home frame: the loading
+            // remains visually continuous until the home data is ready.
+            pageBuilder: (_, state) => NoTransitionPage<void>(
+              key: state.pageKey,
+              child: const HomeScreen(),
+            ),
+          ),
           // « Sorties »: the cinemas near a place and their showtimes (vixeo_backend/docs/cinemas.md).
           GoRoute(path: CinemasScreen.location, pageBuilder: (_, state) => tab(state, const CinemasScreen())),
           GoRoute(
@@ -466,43 +479,6 @@ final routerProvider = Provider<GoRouter>((ref) {
     ),
   );
 });
-
-/// Shown while the saved session is checked (the start-up loading, [AppLoading]), or when the
-/// API cannot be reached.
-class SplashScreen extends ConsumerWidget {
-  const SplashScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(sessionProvider);
-    if (session.status != SessionStatus.unreachable) return const Scaffold(body: AppLoading());
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const VxLogo(size: 40),
-            const SizedBox(height: 32),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Text(
-                session.message ?? 'Impossible de joindre le serveur.',
-                textAlign: TextAlign.center,
-                style: VxText.body(16, color: VxColors.textSoft),
-              ),
-            ),
-            const SizedBox(height: 20),
-            VxButton(
-              label: 'Réessayer',
-              autofocus: true,
-              onPressed: () => ref.read(sessionProvider.notifier).restore(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 /// Path of the last route of the app: one word that no page of the app is, `/lea`.
 const profileLinkPath = '/:username';
