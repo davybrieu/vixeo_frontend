@@ -8,15 +8,19 @@ import '../theme.dart';
 /// radius 20 (28 on TV), padding 20 (30 on TV). A Material, so that switches and ink inside draw
 /// on it.
 class VxCard extends StatelessWidget {
-  const VxCard({super.key, required this.child, this.padding});
+  const VxCard({super.key, required this.child, this.padding, this.flat = false});
 
   final Widget child;
 
   /// Default: 20 on phones, 30 on TV.
   final EdgeInsetsGeometry? padding;
 
+  /// A plain feed row without a card surface or internal padding.
+  final bool flat;
+
   @override
   Widget build(BuildContext context) {
+    if (flat) return child;
     final layout = Layout.of(context);
     return Material(
       color: VxColors.surface,
