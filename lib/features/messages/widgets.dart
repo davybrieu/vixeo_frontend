@@ -5,6 +5,7 @@ import '../../core/api/api_exception.dart';
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/common.dart' show EmptyState;
 import '../../core/widgets/focusable.dart';
 import '../notifications/inbox.dart' show dayLabel;
 import '../profiles/avatars.dart';
