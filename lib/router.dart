@@ -131,7 +131,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/splash', builder: (_, state) => guarded(state.uri.path, const SplashScreen())),
+      GoRoute(
+        path: '/splash',
+        pageBuilder: (_, state) => NoTransitionPage<void>(
+          key: state.pageKey,
+          child: guarded(state.uri.path, const SplashScreen()),
+        ),
+      ),
       // The welcome page (« Continuer avec Google / Apple / l’e-mail »), then the e-mail form.
       GoRoute(path: '/sign-in', builder: (_, state) => guarded(state.uri.path, const LoginScreen())),
       GoRoute(
@@ -161,7 +167,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       ShellRoute(
         builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
         routes: [
-          GoRoute(path: '/home', pageBuilder: (_, state) => tab(state, const HomeScreen())),
+          GoRoute(
+            path: '/home',
+            // No route animation between the start-up logo and the first home frame: the loading
+            // remains visually continuous until the home data is ready.
+            pageBuilder: (_, state) => NoTransitionPage<void>(
+              key: state.pageKey,
+              child: const HomeScreen(),
+            ),
+          ),
           // « Sorties »: the cinemas near a place and their showtimes (vixeo_backend/docs/cinemas.md).
           GoRoute(path: CinemasScreen.location, pageBuilder: (_, state) => tab(state, const CinemasScreen())),
           GoRoute(
