@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/app_loading.dart';
+import '../../core/widgets/common.dart' show VxLogo, VxButton;
 import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/focusable.dart';
 import '../auth/models.dart';
