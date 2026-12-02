@@ -95,7 +95,7 @@ class _ArtworkScreenState extends ConsumerState<ArtworkScreen> {
   }
 }
 
-/// « Par défaut », then TMDb's images of one kind.
+/// TMDb's image first, then the other images of one kind.
 class _ArtworkGrid extends StatelessWidget {
   const _ArtworkGrid({
     super.key,
@@ -108,7 +108,7 @@ class _ArtworkGrid extends StatelessWidget {
   final ArtworkKind kind;
   final TitleImages images;
 
-  /// The chosen path; null: TMDb's (« Par défaut »).
+  /// The chosen path; null means TMDb's image.
   final String? chosen;
   final ValueChanged<String?> onChoose;
 
@@ -116,7 +116,7 @@ class _ArtworkGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     final fallback = images.defaults[kind];
-    // « Par défaut » shows TMDb's image; the same image is not offered twice.
+    // TMDb's image is shown first; the same image is not offered twice.
     final list = [for (final image in images.images[kind]!) if (image.path != fallback?.path) image];
     final aspectRatio = kind == ArtworkKind.poster ? 2 / 3 : 16 / 9;
     final extent = kind == ArtworkKind.poster
@@ -138,7 +138,7 @@ class _ArtworkGrid extends StatelessWidget {
       policy: vxTraversalPolicy,
       child: GridView.builder(
         padding: EdgeInsets.fromLTRB(layout.gutter, 0, layout.gutter, pageBottomPadding(context)),
-        // Room under each image for « Par défaut » (the same on every tile: the rows line up).
+        // Keep equal tile heights so the image grid stays aligned.
         gridDelegate: imageGridDelegate(
           maxCrossAxisExtent: extent,
           imageAspectRatio: aspectRatio,
@@ -151,7 +151,7 @@ class _ArtworkGrid extends StatelessWidget {
             return _ArtworkTile(
               kind: kind,
               url: fallback?.url,
-              label: 'Par défaut',
+              semanticLabel: 'Image TMDb',
               selected: chosen == null,
               captionHeight: captionHeight,
               onPressed: () => onChoose(null),
@@ -172,7 +172,7 @@ class _ArtworkGrid extends StatelessWidget {
   }
 }
 
-/// One image: a green ring when chosen; [label] under it (« Par défaut »).
+/// One image: a green ring when chosen.
 class _ArtworkTile extends StatelessWidget {
   const _ArtworkTile({
     required this.kind,
@@ -180,7 +180,6 @@ class _ArtworkTile extends StatelessWidget {
     required this.selected,
     required this.captionHeight,
     required this.onPressed,
-    this.label,
     this.semanticLabel,
   });
 
@@ -189,7 +188,6 @@ class _ArtworkTile extends StatelessWidget {
   final bool selected;
   final double captionHeight;
   final VoidCallback onPressed;
-  final String? label;
   final String? semanticLabel;
 
   @override
@@ -197,7 +195,7 @@ class _ArtworkTile extends StatelessWidget {
     final layout = Layout.of(context);
     final radius = kind == ArtworkKind.poster ? 14.0 : 12.0;
     final ring = layout.isLarge ? layout.tv(5) : 3.0;
-    final name = label ?? semanticLabel ?? kind.one;
+    final name = semanticLabel ?? kind.one;
     final image = kind == ArtworkKind.logo
         // A logo is transparent: on the page's dark surface, whole.
         ? ColoredBox(
@@ -229,25 +227,7 @@ class _ArtworkTile extends StatelessWidget {
           ),
           SizedBox(
             height: captionHeight,
-            child: label == null
-                ? null
-                // Read with the tile's label already.
-                : ExcludeSemantics(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        label!,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: VxText.body(
-                          layout.isLarge ? layout.tv(22) : 13,
-                          weight: FontWeight.w600,
-                          color: VxColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
+            child: null,
           ),
         ],
       ),
