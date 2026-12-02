@@ -99,6 +99,8 @@ class _ListDetailsScreenState extends ConsumerState<ListDetailsScreen> {
             icon: Icons.playlist_add_rounded,
             title: 'Liste vide',
             message: list.isMine ? 'Ajoutez des films et des séries avec « Modifier ».' : null,
+            // The comments follow it.
+            fill: false,
           )
         else
           NumberedPosters(titles: titles, numbered: true),

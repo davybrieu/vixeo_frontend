@@ -123,9 +123,12 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
               ),
             ),
           if (value.comments.isEmpty)
-            Text(
-              canWrite ? 'Aucun commentaire pour l’instant : lancez la conversation.' : 'Aucun commentaire pour l’instant.',
-              style: VxText.body(layout.bodySize, color: VxColors.textSecondary),
+            EmptyState(
+              icon: Icons.forum_outlined,
+              title: 'Aucun commentaire',
+              message: canWrite ? 'Lancez la conversation.' : null,
+              // The field to write follows it.
+              fill: false,
             ),
           for (final comment in value.comments)
             Padding(

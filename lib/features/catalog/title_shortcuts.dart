@@ -259,7 +259,11 @@ class TitleInfoScreen extends ConsumerWidget {
         AsyncView(
           value: social,
           data: (value) => value.friends.isEmpty
-              ? const EmptyState(icon: Icons.visibility_outlined, title: 'Aucun abonnement ne l’a encore vu')
+              ? const EmptyState(
+                  icon: Icons.visibility_outlined,
+                  title: 'Aucun abonnement ne l’a encore vu',
+                  message: 'Les comptes que vous suivez apparaîtront ici quand ils l’auront vu.',
+                )
               // The same rows as the followers (developer's request, 02/12/2026): `AccountTile`.
               : Column(
                   children: [

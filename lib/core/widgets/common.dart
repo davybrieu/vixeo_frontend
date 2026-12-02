@@ -11,6 +11,7 @@ import '../design.dart';
 import '../theme.dart';
 import 'focusable.dart';
 import 'logo_shapes.dart';
+import 'page_header.dart';
 
 /// The Vixeo logo (brand/vixeo-logo.svg, developer's logo of 30/11/2026): the green V folded
 /// around a play button, then « ixeo » in white, drawn from the shapes of brand/tools/make_logo.py
@@ -434,8 +435,14 @@ class AsyncView<T> extends StatelessWidget {
 /// The empty state of the app (developer's request, 23/11/2026: the design of the « Fil
 /// d'actualité » when it is empty, everywhere): an icon, a title and a sentence, centered. Used by
 /// the feed, « Notifications », the tabs of a profile page and every page with nothing to show.
-class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.icon, required this.title, this.message, this.action});
+///
+/// **Always centered like « Page introuvable »** (developer's request, 02/12/2026): with a bounded
+/// height it is centered in it; in a page that scrolls (a list, a sliver), it takes the room left
+/// under it on the screen (less the page's bottom margin) and is centered there, so a page is
+/// never empty with its message stuck at the top. [fill] false: something follows it on the page
+/// (the feed's suggested accounts, a list's comments), it keeps its own height.
+class EmptyState extends StatefulWidget {
+  const EmptyState({super.key, required this.icon, required this.title, this.message, this.action, this.fill = true});
 
   final IconData icon;
   final String title;
@@ -444,33 +451,83 @@ class EmptyState extends StatelessWidget {
   /// A button under the message ("Réessayer"…).
   final Widget? action;
 
+  /// In a page that scrolls, takes the room left under it on the screen (see the class).
+  final bool fill;
+
+  @override
+  State<EmptyState> createState() => _EmptyStateState();
+}
+
+class _EmptyStateState extends State<EmptyState> {
+  /// In a page that scrolls: the room left under the empty state on the screen.
+  double _room = 0;
+  bool _measuring = false;
+
+  /// Where the empty state starts in its vertical scrolling page: the room left down to the bottom
+  /// of the screen (the same at any scroll offset), once it has been laid out.
+  void _measure() {
+    _measuring = false;
+    if (!mounted) return;
+    final scrollable = Scrollable.maybeOf(context, axis: Axis.vertical);
+    final box = context.findRenderObject();
+    final viewport = scrollable?.context.findRenderObject();
+    if (scrollable == null || box is! RenderBox || viewport is! RenderBox) return;
+    final position = scrollable.position;
+    if (scrollable.axisDirection != AxisDirection.down ||
+        !box.hasSize ||
+        !viewport.hasSize ||
+        !position.hasPixels ||
+        !position.hasViewportDimension) {
+      return;
+    }
+    final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy + position.pixels;
+    final room = math.max(0.0, position.viewportDimension - top - pageBottomPadding(context));
+    if ((room - _room).abs() > 1) setState(() => _room = room);
+  }
+
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(layout.size(32, tv: 48)),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: layout.size(480, tv: 900)),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: layout.size(44, tv: 72), color: VxColors.textMuted),
-              SizedBox(height: layout.size(16, tv: 24)),
-              Text(title, textAlign: TextAlign.center, style: VxText.title(layout.size(20, tv: 32))),
-              if (message != null) ...[
-                SizedBox(height: layout.size(8, tv: 12)),
-                Text(
-                  message!,
-                  textAlign: TextAlign.center,
-                  style: VxText.body(layout.size(15, tv: 24), color: VxColors.textSecondary),
-                ),
-              ],
-              if (action != null) ...[SizedBox(height: layout.size(24, tv: 36)), action!],
+    final content = Padding(
+      padding: EdgeInsets.all(layout.size(32, tv: 48)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: layout.size(480, tv: 900)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(widget.icon, size: layout.size(44, tv: 72), color: VxColors.textMuted),
+            SizedBox(height: layout.size(16, tv: 24)),
+            Text(widget.title, textAlign: TextAlign.center, style: VxText.title(layout.size(20, tv: 32))),
+            if (widget.message != null) ...[
+              SizedBox(height: layout.size(8, tv: 12)),
+              Text(
+                widget.message!,
+                textAlign: TextAlign.center,
+                style: VxText.body(layout.size(15, tv: 24), color: VxColors.textSecondary),
+              ),
             ],
-          ),
+            if (widget.action != null) ...[SizedBox(height: layout.size(24, tv: 36)), widget.action!],
+          ],
         ),
       ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.hasBoundedHeight) return Center(child: content);
+        if (!widget.fill) return content;
+        // In a page that scrolls: measured once laid out, then centered in the room left.
+        if (!_measuring) {
+          _measuring = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+        }
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: constraints.hasBoundedWidth ? constraints.maxWidth : 0,
+            minHeight: _room,
+          ),
+          child: Center(child: content),
+        );
+      },
     );
   }
 }

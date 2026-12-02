@@ -270,7 +270,7 @@ Plus serrés depuis le 01/12/2026 (demande du développeur : textes et marges tr
 | Étoiles d'un avis `StarRow`, `RatingStars` | — | — | **5 étoiles, par demi-étoiles** (les avis sont sur 5 ; l'API les garde sur 10) ; note écrite « 4/5 », « 3,5 / 5 » (`formatReviewScore`) ; les notes IMDb / TMDb des titres restent sur 10 |
 | Badge `VxBadge` | texte 12 (TV 18) | rayon 0,4 × texte | contour pour l'âge (« 12+ »), plein pour « Nouveau » |
 | Alerte `showVxSnack` | — | — | confirme chaque action (« Ajouté à votre liste », « Note enregistrée : 4/5 ») |
-| État vide `EmptyState` | icône 44, titre 20 | — | une phrase qui dit quoi faire, et un bouton si une action existe |
+| État vide `EmptyState` | icône 44, titre 20 | — | une phrase qui dit quoi faire, et un bouton si une action existe ; **centré comme « Page introuvable »**, aussi dans une page qui défile (la place qui reste sous lui à l'écran) ; `fill: false` quand autre chose le suit |
 | Note TMDb `TmdbRating` | taille du texte autour | — | étoile verte, note, petit logo TMDb (0,7 × la taille du texte) |
 | Note IMDb `RatingLabel` | taille du texte autour | — | étoile verte, note sur 10 (« 8,8 »), logo d'IMDb (`RatingLogo`, `brand/ratings`, 0,95 × la taille du texte) ; sans note IMDb, celle de TMDb (`TmdbRating`, logo à 0,7 × la taille du texte) ; fiche : appui → « Notes » (IMDb et TMDb, votants) |
 | Toutes les notes `showAllRatings` | lignes 16, note 20 (TV × 1,6) | feuille du bas / fenêtre | ouverte par un appui sur la note de la fiche (`RatingButton`, petite flèche) : un tableau, en-tête « PLATEFORME · VOTANTS · NOTE » (12, capitales, `textMuted`), puis IMDb et TMDb, puis pour un film ou une série les autres sites : logo, nombre de votants seul (« 2 400 000 »), note sur son échelle (« 79 / 100 »), « – » quand l'un manque |
@@ -348,6 +348,7 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 02/12/2026 | **Une page ou une liste vide montre toujours `EmptyState`** (icône, titre, phrase), **centré comme « Page introuvable »**, jamais une ligne de texte en haut de la page (« Vu par », recherche de comptes ou de membres, commentaires d'une liste…). Seule exception : la ligne « Aucune … » d'une section de « Tout » dans la recherche. |
 | 02/12/2026 | **Les GIF bougent tout seuls** (`NetImage(animated: true)` : jamais une image fixe), dans les commentaires et le choix des GIF. |
 | 02/12/2026 | Pas de nom du film en titre ou sous l'en-tête des pages « Commentaires » et « Avis » d'un titre : « Commentaires », « Avis ». |
 | 02/12/2026 | Page pour écrire un commentaire : **pas de carte sur les spoilers** (l'interrupteur « Spoilers » en bas suffit). |

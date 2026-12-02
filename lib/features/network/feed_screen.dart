@@ -93,11 +93,14 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   icon: Icons.auto_awesome_outlined,
                   title: 'Rien pour l’instant',
                   message: 'Les avis et les listes des membres de Vixeo apparaîtront ici.',
+                  fill: false,
                 )
               : const EmptyState(
                   icon: Icons.dynamic_feed_outlined,
                   title: 'Votre fil est vide',
                   message: 'Suivez des membres : leurs avis, leurs listes et ce qu’ils regardent apparaîtront ici.',
+                  // The suggested accounts follow it.
+                  fill: false,
                 ),
           const _Suggestions(),
         ],

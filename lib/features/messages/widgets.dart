@@ -155,7 +155,13 @@ class MemberSearchResults extends ConsumerWidget {
           for (final profile in profiles)
             if (!exclude.contains(profile.id)) memberOf(profile),
         ];
-        if (members.isEmpty) return note('Aucun membre trouvé.');
+        if (members.isEmpty) {
+          return EmptyState(
+            icon: Icons.search_off_rounded,
+            title: 'Aucun résultat',
+            message: 'Aucun membre ne correspond à « $text ».',
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

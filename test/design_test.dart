@@ -176,6 +176,35 @@ void main() {
     expect([tv.sectionGap, tv.titleGap, tv.introGap, tv.listGap, tv.cardGap, tv.gutter], [36, 22, 24, 18, 28, 96]);
   });
 
+  testWidgets('an empty state is centered like « Page introuvable », also in a page that scrolls', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<double> centerOf(Widget body) async {
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: body)));
+      await tester.pumpAndSettle();
+      return tester.getCenter(find.byIcon(Icons.visibility_outlined)).dy;
+    }
+
+    const empty = EmptyState(icon: Icons.visibility_outlined, title: 'Aucun abonnement ne l’a encore vu');
+    final page = await centerOf(empty);
+    // Under a title, in a list: centered in the room left down to the page's bottom margin (32).
+    final inList = await centerOf(ListView(children: [const SizedBox(height: 100), empty]));
+    final inPage = await centerOf(const Column(children: [SizedBox(height: 100), Expanded(child: empty)]));
+    expect(inList, closeTo(inPage - 16, 1));
+    expect(inList, greaterThan(page));
+    // Something follows it: its own height, right under the title.
+    final kept = await centerOf(
+      ListView(
+        children: const [
+          SizedBox(height: 100),
+          EmptyState(icon: Icons.visibility_outlined, title: 'Liste vide', fill: false),
+        ],
+      ),
+    );
+    expect(kept, lessThan(inList - 100));
+  });
+
   testWidgets('the end of a page stays clear of the tab bar', (tester) async {
     late double bottom;
     await tester.pumpWidget(

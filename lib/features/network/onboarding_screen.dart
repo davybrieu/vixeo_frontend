@@ -244,9 +244,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         if (value == null)
           NetworkLoading(error: suggestions.error, onRetry: () => ref.invalidate(suggestionsProvider))
         else if (value.isEmpty)
-          Text(
-            'Aucun compte à suggérer pour l’instant : cherchez des membres dans la recherche.',
-            style: VxText.body(layout.bodySize, color: VxColors.textMuted),
+          const EmptyState(
+            icon: Icons.group_outlined,
+            title: 'Aucun compte à suggérer',
+            message: 'Cherchez des membres dans la recherche.',
           )
         else
           Wrap(

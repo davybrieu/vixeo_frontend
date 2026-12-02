@@ -471,7 +471,13 @@ lib/
 - **Page ou onglet vide** (demande du développeur, 23/11/2026 : le design du « Fil d'actualité »
   vide, en un seul composant) : toujours **`EmptyState`** (`core/widgets/common.dart` : icône,
   titre, phrase et bouton facultatif, centrés, tailles TV) : fil, « Notifications », onglets d'une
-  page de profil, pages de listes… Ne pas écrire d'autre message de liste vide.
+  page de profil, pages de listes… Ne pas écrire d'autre message de liste vide. **Toujours centré
+  comme « Page introuvable »** (demande du développeur, 02/12/2026) : dans une page qui défile, il
+  prend la place qui reste sous lui à l'écran et s'y centre (mesurée une fois posé) ; `fill: false`
+  quand quelque chose le suit (suggestions du fil, commentaires d'une liste). « Vu par », recherche
+  de comptes ou de membres, commentaires d'une liste, premier lancement : `EmptyState` aussi. Seule
+  exception : la ligne « Aucune … » d'une section de « Tout » dans la recherche (d'autres résultats
+  sont sur la page).
 - **Rangées de l'accueil : « Voir tout »** (demande du développeur) : à droite du titre de chaque
   rangée, une flèche (`SectionHeader(onSeeAll:)`, sans cercle depuis le 30/11/2026) ouvre la liste entière
   (`TitleListScreen`, `catalog/list_screen.dart`, `/browse/:type/:list?title=…`) : bouton retour,

@@ -536,7 +536,8 @@ void main() {
         child: CommentsSection(subject: (list: false, id: 31)),
       ),
     );
-    expect(find.text('Aucun commentaire pour l’instant : lancez la conversation.'), findsOneWidget);
+    expect(find.text('Aucun commentaire'), findsOneWidget);
+    expect(find.text('Lancez la conversation.'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'Je ne m’y attendais pas !');
     await tester.tap(_pressable('Contient des spoilers, désactivé'));

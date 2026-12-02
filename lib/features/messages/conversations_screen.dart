@@ -142,13 +142,10 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
             SizedBox(height: layout.sectionGap - layout.listGap),
           ],
           if (data.conversations.isEmpty && data.requests.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 48),
-              child: EmptyState(
-                icon: Icons.forum_outlined,
-                title: 'Aucune conversation',
-                message: 'Recherchez un membre pour lui écrire, ou créez un groupe.',
-              ),
+            const EmptyState(
+              icon: Icons.forum_outlined,
+              title: 'Aucune conversation',
+              message: 'Recherchez un membre pour lui écrire, ou créez un groupe.',
             ),
           for (final (i, conversation) in data.conversations.indexed) ...[
             if (i > 0) SizedBox(height: layout.space(VxSpace.xxs)),

@@ -602,13 +602,13 @@ class _Empty extends StatelessWidget {
   final VoidCallback? onReset;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      EmptyState(icon: Icons.search_off_rounded, title: title, message: message),
-      if (onReset != null)
-        VxButton(label: 'Réinitialiser les filtres', kind: VxButtonKind.secondary, onPressed: onReset),
-    ],
+  Widget build(BuildContext context) => EmptyState(
+    icon: Icons.search_off_rounded,
+    title: title,
+    message: message,
+    action: onReset == null
+        ? null
+        : VxButton(label: 'Réinitialiser les filtres', kind: VxButtonKind.secondary, onPressed: onReset),
   );
 }
 
