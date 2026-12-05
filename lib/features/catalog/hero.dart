@@ -399,6 +399,9 @@ class TitleFacts extends StatelessWidget {
   final double badgeFontSize;
   final int? maxGenres;
 
+  /// Opens the shared ratings table when the displayed rating is tapped.
+  final VoidCallback? onRatingTap;
+
   @override
   Widget build(BuildContext context) {
     final summary = this.summary;
@@ -420,7 +423,11 @@ class TitleFacts extends StatelessWidget {
                   runSpacing: fontSize * 0.4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (rating != null) RatingLabel(site: rating.$1, value: rating.$2.value, fontSize: fontSize),
+                    if (rating != null)
+                      GestureDetector(
+                        onTap: onRatingTap,
+                        child: RatingLabel(site: rating.$1, value: rating.$2.value, fontSize: fontSize),
+                      ),
                     if (year != null) Text('$year', style: meta),
                     if (summary.length != null) Text(summary.length!, style: meta),
                     if (summary.ageLabel != null) VxBadge(summary.ageLabel!, outlined: true, fontSize: badgeFontSize),
