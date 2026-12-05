@@ -70,7 +70,7 @@ class CompactTitleRatings extends StatelessWidget {
     if (shown == null && externalRatings.isEmpty) return const SizedBox.shrink();
 
     final labels = <String>[
-      if (shown case final (site, rating)) 'Note ${site.label} : ${site.format(rating.value)} sur ${site.scale}',
+      if (shown case (final site, final rating)) 'Note ${site.label} : ${site.format(rating.value)} sur ${site.scale}',
       for (final site in RatingSite.external)
         if (externalRatings[site] case final rating?)
           'Note ${site.label} : ${site.format(rating.value)} sur ${site.scale}',
