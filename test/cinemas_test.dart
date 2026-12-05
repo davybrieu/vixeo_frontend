@@ -205,7 +205,7 @@ void main() {
     expect(film.facts, '2 h 46 · Science-fiction · Aventure');
     final (first, second) = (film.showtimes[0], film.showtimes[1]);
     expect((first.time, first.versionLabel, first.formatLabel), ('16:30', 'VOSTFR', 'IMAX'));
-    expect(first.versionName, 'version originale sous-titrée');
+    expect(first.versionName, 'version originale sous-titrée en français');
     // An ordinary 2D room: nothing to say.
     expect((second.versionLabel, second.formatLabel), ('VF', null));
     expect(const CinemaShowtime(id: 'x', time: '20:00', format: 'UNKNOWN', is3d: true).formatLabel, '3D');
