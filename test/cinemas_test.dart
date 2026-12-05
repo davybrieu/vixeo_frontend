@@ -10,7 +10,7 @@ import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/core/widgets/common.dart';
 import 'package:vixeo/core/widgets/focusable.dart';
 import 'package:vixeo/features/catalog/catalog_repository.dart';
-import 'package:vixeo/features/catalog/models.dart' show RatingSite, SiteRating;
+import 'package:vixeo/features/catalog/models.dart' show MediaItem, MediaType, RatingSite, SiteRating, TitleRatings;
 import 'package:vixeo/features/cinemas/cinema_place_screen.dart';
 import 'package:vixeo/features/cinemas/cinemas.dart';
 import 'package:vixeo/features/cinemas/cinemas_screen.dart';
@@ -167,7 +167,17 @@ Future<_Setup> _pump(
         localStoreProvider.overrideWithValue(store),
         deviceLocatorProvider.overrideWithValue(locator),
         externalLinksProvider.overrideWithValue(links),
-        externalRatingsProvider.overrideWith((ref, title) async => const {RatingSite.trakt: SiteRating(82, 1200)}),
+        titlesByIdProvider.overrideWith((ref, ids) async => {
+          (type: MediaType.movie, id: 693134): const MediaItem(
+            id: 693134,
+            type: MediaType.movie,
+            title: 'Dune : Deuxième partie',
+            ratings: TitleRatings(imdb: SiteRating(8.5, 120000), imdbId: 'tt15239678'),
+          ),
+        }),
+        externalRatingsByIdProvider.overrideWith((ref, ids) async => {
+          (type: MediaType.movie, id: 693134): const {RatingSite.trakt: SiteRating(82, 1200)},
+        }),
         nearbyCinemasProvider.overrideWith((ref, query) async {
           asked.add(query);
           return CinemasPage.fromJson(_page(cinemas ?? [_cinema()], available: available, syncing: syncing));
@@ -241,12 +251,26 @@ void main() {
     expect(find.text('UGC Ciné Cité Les Halles'), findsOneWidget);
     expect(find.text('1,1 km'), findsNothing);
     expect(find.text('82'), findsOneWidget);
+    expect(find.text('8,5'), findsOneWidget);
+    expect(find.text('2 h 46'), findsOneWidget);
+    expect(find.text('Science-fiction · Aventure'), findsOneWidget);
+    expect(find.text('2 h 46 · Science-fiction · Aventure'), findsNothing);
     // No logo: the initials.
     expect(find.text('UC'), findsOneWidget);
     expect(find.text('Dune : Deuxième partie'), findsOneWidget);
     expect(find.text('16:30'), findsOneWidget);
     expect(find.text('VOSTFR · IMAX'), findsOneWidget);
     expect(find.text('VF'), findsOneWidget);
+
+    // The compact rating action opens the same ratings table as the title detail page.
+    await tester.tap(find.text('8,5'));
+    await tester.pumpAndSettle();
+    expect(find.text('Notes'), findsOneWidget);
+    expect(find.text('Dune : Deuxième partie'), findsWidgets);
+    expect(find.text('82 / 100'), findsOneWidget);
+    await tester.tap(find.text('Fermer'));
+    await tester.pumpAndSettle();
+
 
     await tester.tap(find.text('16:30'));
     await tester.pumpAndSettle();
