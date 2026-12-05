@@ -12,12 +12,12 @@ class CinemaFilters {
   final double? minRating;
   final bool changePlace;
 
-  CinemaFilters copyWith({int? radiusKm, DateTime? date, Set<String>? cinemaIds, String? genre, bool? changePlace}) => CinemaFilters(
+  CinemaFilters copyWith({int? radiusKm, DateTime? date, Set<String>? cinemaIds, String? genre, bool clearGenre = false, double? minRating, bool clearRating = false, bool? changePlace}) => CinemaFilters(
     radiusKm: radiusKm ?? this.radiusKm,
     date: date ?? this.date,
     cinemaIds: cinemaIds ?? this.cinemaIds,
-    genre: genre,
-    minRating: minRating,
+    genre: clearGenre ? null : genre ?? this.genre,
+    minRating: clearRating ? null : minRating ?? this.minRating,
     changePlace: changePlace ?? this.changePlace,
   );
 }
@@ -54,15 +54,15 @@ class _CinemaFiltersSheetState extends State<_CinemaFiltersSheet> {
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now();
-    final selectedDate = '\${_date.day.toString().padLeft(2, '0')}/\${_date.month.toString().padLeft(2, '0')}/\${_date.year}';
+    final selectedDate = '${_date.day.toString().padLeft(2, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.year}';
     return SafeArea(child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         Text('Filtres', style: VxText.title(22)),
         const SizedBox(height: 20),
         Text('Rayon de recherche', style: VxText.title(16)),
-        Text('Dans un rayon de \$_radius km', style: VxText.body(14, color: VxColors.textSecondary)),
-        Slider(value: _radius.toDouble(), min: 1, max: 100, divisions: 99, label: '\$_radius km',
+        Text('Dans un rayon de $_radius km', style: VxText.body(14, color: VxColors.textSecondary)),
+        Slider(value: _radius.toDouble(), min: 1, max: 100, divisions: 99, label: '$_radius km',
           onChanged: (value) => setState(() => _radius = value.round())),
         const SizedBox(height: 12),
         Text('Date', style: VxText.title(16)),
@@ -97,7 +97,7 @@ class _CinemaFiltersSheetState extends State<_CinemaFiltersSheet> {
           onChanged: (value) => setState(() => _genre = value)),
         const SizedBox(height: 16),
         Text('Note minimale', style: VxText.title(16)),
-        Text(_minRating == null ? 'Toutes les notes' : '\${_minRating!.toStringAsFixed(1).replaceAll('.', ',')} / 10 minimum',
+        Text(_minRating == null ? 'Toutes les notes' : '${_minRating!.toStringAsFixed(1).replaceAll('.', ',')} / 10 minimum',
           style: VxText.body(14, color: VxColors.textSecondary)),
         Slider(value: _minRating ?? 0, min: 0, max: 10, divisions: 20,
           label: _minRating == null ? 'Toutes' : _minRating!.toStringAsFixed(1),
