@@ -41,7 +41,7 @@ class _CinemasScreenState extends ConsumerState<CinemasScreen> {
   CinemaFilters _filters = CinemaFilters(radiusKm: 20, date: DateTime.now());
 
   Future<void> _openFilters(BuildContext context, CinemaOrigin origin) async {
-    final query = (lat: origin.lat, lng: origin.lng, date: cinemaDateKey(_filters.date), page: 1, radiusKm: _filters.radiusKm);
+    final query = (lat: origin.lat, lng: origin.lng, date: cinemaDateKey(_filters.date), page: 1, radiusKm: 100);
     List<NearbyCinema> cinemas = const [];
     try {
       cinemas = (await ref.read(nearbyCinemasProvider(query).future)).items;
