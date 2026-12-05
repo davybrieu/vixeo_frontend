@@ -9,6 +9,8 @@ import 'package:vixeo/core/local_store.dart';
 import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/core/widgets/common.dart';
 import 'package:vixeo/core/widgets/focusable.dart';
+import 'package:vixeo/features/catalog/catalog_repository.dart';
+import 'package:vixeo/features/catalog/models.dart' show RatingSite, SiteRating;
 import 'package:vixeo/features/cinemas/cinema_place_screen.dart';
 import 'package:vixeo/features/cinemas/cinemas.dart';
 import 'package:vixeo/features/cinemas/cinemas_screen.dart';
@@ -165,6 +167,7 @@ Future<_Setup> _pump(
         localStoreProvider.overrideWithValue(store),
         deviceLocatorProvider.overrideWithValue(locator),
         externalLinksProvider.overrideWithValue(links),
+        externalRatingsProvider.overrideWith((ref, title) async => const {RatingSite.trakt: SiteRating(82, 1200)}),
         nearbyCinemasProvider.overrideWith((ref, query) async {
           asked.add(query);
           return CinemasPage.fromJson(_page(cinemas ?? [_cinema()], available: available, syncing: syncing));
@@ -236,7 +239,8 @@ void main() {
     expect(find.text('Cinémas autour de votre position'), findsOneWidget);
     expect(_pressable('Lieu : Ma position. Changer de lieu'), findsOneWidget);
     expect(find.text('UGC Ciné Cité Les Halles'), findsOneWidget);
-    expect(find.text('1,1 km'), findsOneWidget);
+    expect(find.text('1,1 km'), findsNothing);
+    expect(find.text('82'), findsOneWidget);
     // No logo: the initials.
     expect(find.text('UC'), findsOneWidget);
     expect(find.text('Dune : Deuxième partie'), findsOneWidget);
