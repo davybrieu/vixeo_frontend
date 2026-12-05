@@ -241,7 +241,7 @@ class _CinemaList extends ConsumerWidget {
                     icon: Icons.hourglass_top_rounded,
                     title: 'Recherche des séances',
                     message:
-                        'Vixeo récupère les séances des cinémas autour de ce lieu. Revenez dans quelques minutes, '
+                        'Vixeo actualise les horaires des cinémas. Revenez dans quelques minutes, '
                         'ou tirez la page vers le bas.',
                     action: VxButton(
                       label: 'Actualiser',
