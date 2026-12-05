@@ -47,8 +47,9 @@ class _CinemasScreenState extends ConsumerState<CinemasScreen> {
       cinemas = (await ref.read(nearbyCinemasProvider(query).future)).items;
     } catch (_) {}
     final genres = <String>{for (final cinema in cinemas) for (final film in cinema.films) ...film.genres}.toList()..sort();
+    if (!mounted || !context.mounted) return;
     final selected = await showCinemaFilters(context, initial: _filters, cinemas: cinemas, genres: genres);
-    if (!mounted || selected == null) return;
+    if (!mounted || !context.mounted || selected == null) return;
     if (selected.changePlace) {
       context.push(CinemaPlaceScreen.location);
       return;
@@ -270,7 +271,8 @@ class _CinemaList extends ConsumerWidget {
               if (filters.genre != null && !film.genres.contains(filters.genre)) return false;
               if (filters.minRating != null) {
                 final title = film.tmdbId == null ? null : titleItems[(type: MediaType.movie, id: film.tmdbId!)];
-                final rating = title?.ratings.shown?.$2.value;
+                final shownRating = (title?.ratings)?.shown;
+                final rating = shownRating == null ? null : shownRating.$2.value;
                 if (rating == null || rating < filters.minRating!) return false;
               }
               return true;
