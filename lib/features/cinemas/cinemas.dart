@@ -9,8 +9,8 @@ import '../catalog/models.dart';
 import 'location.dart';
 
 // « Sorties »: the cinemas near a place, their films and their showtimes (developer's request,
-// 30/11/2026). The API keeps a copy of API Cinéma's showtimes (vixeo_backend/docs/cinemas.md):
-// the app never talks to API Cinéma.
+// 30/11/2026). The API keeps a copy of MesSéances's showtimes (vixeo_backend/docs/cinemas.md):
+// the app never talks to MesSéances.
 
 /// A showtime: « 20:30 », its version (VF, VOST…), its format (IMAX, 3D…).
 class CinemaShowtime {
@@ -135,7 +135,7 @@ class CinemaFilm {
   final String? director;
   final String? posterUrl;
 
-  /// The film's page in Vixeo (`/title/movie/{tmdbId}`), when API Cinéma knows it.
+  /// The film's page in Vixeo (`/title/movie/{tmdbId}`), when MesSéances knows it.
   final int? tmdbId;
   final List<String> genres;
   final int? minAge;
@@ -236,7 +236,7 @@ class CinemasPage extends Paged<NearbyCinema> {
     );
   }
 
-  /// False while the server has no showtimes (API Cinéma not set up yet).
+  /// False while the server has no showtimes (MesSéances not set up yet).
   final bool available;
   final int radiusKm;
 
