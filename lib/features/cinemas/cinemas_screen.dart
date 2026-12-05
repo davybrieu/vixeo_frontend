@@ -58,11 +58,8 @@ class _CinemasScreenState extends ConsumerState<CinemasScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final layout = Layout.of(context);
     final now = DateTime.now();
     final origin = ref.watch(cinemaOriginProvider);
-    final place = ref.watch(cinemaPlaceSettingProvider).value;
-    final placeLabel = place?.label ?? 'Ma position';
 
     return SafeArea(
       bottom: false,
@@ -284,6 +281,19 @@ class _CinemaList extends ConsumerWidget {
               logoUrl: cinema.logoUrl, films: films);
           }).whereType<NearbyCinema>().toList();
           final count = visibleCinemas.length;
+          if (count == 0) {
+            return ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: pageContentPadding(context),
+              children: [EmptyState(
+                icon: Icons.filter_alt_off_rounded,
+                title: 'Aucun résultat',
+                message: 'Aucune séance ne correspond à ces filtres.',
+                action: VxButton(label: 'Modifier les filtres', icon: Icons.tune_rounded,
+                  kind: VxButtonKind.secondary, onPressed: () => ref.invalidate(nearbyCinemasProvider)),
+              )],
+            );
+          }
           return ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: pageContentPadding(context),
