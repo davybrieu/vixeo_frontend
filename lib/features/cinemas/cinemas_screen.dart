@@ -23,7 +23,7 @@ import 'location.dart';
 /// town or an address. Under the title, the day (today and the 6 days after it). A press on a
 /// showtime opens its booking page (not on a TV), on a film its page in Vixeo.
 ///
-/// The showtimes come from the API (its copy of API Cinéma, vixeo_backend/docs/cinemas.md),
+/// The showtimes come from the API (its copy of MesSéances, vixeo_backend/docs/cinemas.md),
 /// 20 cinemas at a time, the next ones while scrolling.
 class CinemasScreen extends ConsumerStatefulWidget {
   const CinemasScreen({super.key});
@@ -301,9 +301,9 @@ class _CinemaList extends ConsumerWidget {
     );
   }
 
-  /// « Horaires fournis par les cinémas, via API Cinéma · mis à jour à 14:05 ».
+  /// « Horaires fournis par les cinémas, via MesSéances · mis à jour à 14:05 ».
   static String _source(DateTime? syncedAt) {
-    const source = 'Horaires fournis par les cinémas, via API Cinéma';
+    const source = 'Horaires fournis par les cinémas, via MesSéances';
     if (syncedAt == null) return source;
     final now = DateTime.now();
     final time = '${syncedAt.hour.toString().padLeft(2, '0')}:${syncedAt.minute.toString().padLeft(2, '0')}';
