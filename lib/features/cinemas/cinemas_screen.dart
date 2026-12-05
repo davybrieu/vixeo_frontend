@@ -11,8 +11,8 @@ import '../../core/widgets/focus_navigation.dart' show vxTraversalPolicy;
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
 import '../catalog/catalog_repository.dart';
-import '../catalog/models.dart' show MediaType, Paged, RatingSite, SiteRating;
-import '../ratings/rating_view.dart' show RatingLogo;
+import '../catalog/models.dart' show MediaItem, MediaType, Paged, RatingSite, SiteRating, TitleRatings, TitleRef;
+import '../ratings/ratings_sheet.dart' show CompactTitleRatings;
 import '../catalog/paging.dart';
 import '../search/filter_bar.dart' show FilterBar, FilterChipButton;
 import 'cinema_place_screen.dart';
@@ -269,6 +269,15 @@ class _CinemaList extends ConsumerWidget {
               ],
             );
           }
+          final filmRefs = [
+            for (final cinema in pages.items)
+              for (final film in cinema.films)
+                if (film.tmdbId != null) (type: MediaType.movie, id: film.tmdbId!),
+          ];
+          final ratingsKey = titlesKey(filmRefs);
+          final titleItems = ref.watch(titlesByIdProvider(ratingsKey)).value ?? const <TitleRef, MediaItem>{};
+          final externalRatings = ref.watch(externalRatingsByIdProvider(ratingsKey)).value ??
+              const <TitleRef, Map<RatingSite, SiteRating>>{};
           final count = pages.items.length;
           return ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -294,7 +303,7 @@ class _CinemaList extends ConsumerWidget {
               nearEnd(index, count);
               return Padding(
                 padding: EdgeInsets.only(bottom: layout.listGap),
-                child: CinemaCard(cinema: pages.items[index]),
+                child: CinemaCard(cinema: pages.items[index], titleItems: titleItems, externalRatings: externalRatings),
               );
             },
           );
@@ -317,9 +326,11 @@ class _CinemaList extends ConsumerWidget {
 /// A cinema: its logo (the initials without one), its name and address; then its films, their
 /// MDBList ratings and their showtimes of the day.
 class CinemaCard extends ConsumerWidget {
-  const CinemaCard({super.key, required this.cinema});
+  const CinemaCard({super.key, required this.cinema, this.titleItems = const {}, this.externalRatings = const {}});
 
   final NearbyCinema cinema;
+  final Map<TitleRef, MediaItem> titleItems;
+  final Map<TitleRef, Map<RatingSite, SiteRating>> externalRatings;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -399,7 +410,13 @@ class CinemaCard extends ConsumerWidget {
               padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.s)),
               child: const Divider(height: 1, thickness: 1, color: VxColors.line),
             ),
-            _FilmShowtimes(film: film),
+            _FilmShowtimes(
+              film: film,
+              title: film.tmdbId == null ? null : titleItems[(MediaType.movie, film.tmdbId!)],
+              externalRatings: film.tmdbId == null
+                  ? const {}
+                  : externalRatings[(MediaType.movie, film.tmdbId!)] ?? const {},
+            ),
           ],
         ],
       ),
@@ -408,22 +425,21 @@ class CinemaCard extends ConsumerWidget {
 }
 
 /// A film of a cinema: its poster, title and MDBList ratings, then showtimes below the poster.
-class _FilmShowtimes extends ConsumerWidget {
-  const _FilmShowtimes({required this.film});
+class _FilmShowtimes extends StatelessWidget {
+  const _FilmShowtimes({required this.film, required this.title, required this.externalRatings});
 
   final CinemaFilm film;
+  final MediaItem? title;
+  final Map<RatingSite, SiteRating> externalRatings;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final layout = Layout.of(context);
     final posterWidth = layout.size(56, tv: 92);
     final tmdbId = film.tmdbId;
     void openTitle() => context.push('/title/movie/$tmdbId');
     final facts = film.facts;
-    final external = tmdbId == null
-        ? null
-        : ref.watch(externalRatingsProvider((MediaType.movie, tmdbId)));
-    final ratings = external?.value ?? const <RatingSite, SiteRating>{};
+    final titleRatings = title?.ratings ?? TitleRatings.none;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -444,65 +460,57 @@ class _FilmShowtimes extends ConsumerWidget {
             ),
             SizedBox(width: layout.space(VxSpace.s)),
             Expanded(
-              child: VxFocusable(
-                borderRadius: layout.size(8, tv: 12),
-                focusScale: 1.02,
-                semanticLabel: facts.isEmpty ? film.title : '${film.title}, $facts',
-                onPressed: tmdbId == null ? null : openTitle,
-                child: SizedBox(
-                  width: double.infinity,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  VxFocusable(
+                    borderRadius: layout.size(8, tv: 12),
+                    focusScale: 1.02,
+                    semanticLabel: film.title,
+                    onPressed: tmdbId == null ? null : openTitle,
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Text(
                         film.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: VxText.title(layout.size(15, tv: 24)),
                       ),
-                      if (facts.isNotEmpty) ...[
-                        SizedBox(height: layout.space(VxSpace.xxs) / 2),
-                        Text(
-                          facts,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: VxText.body(layout.captionSize, color: VxColors.textSecondary),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (ratings.isNotEmpty) ...[
-          SizedBox(height: layout.space(VxSpace.s)),
-          Wrap(
-            spacing: layout.size(12, tv: 18),
-            runSpacing: layout.size(8, tv: 12),
-            children: [
-              for (final site in RatingSite.external)
-                if (ratings[site] case final rating?)
-                  Semantics(
-                    label: 'Note ${site.label} : ${site.format(rating.value)} sur ${site.scale}',
-                    child: ExcludeSemantics(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          RatingLogo(site, size: layout.size(12, tv: 18)),
-                          SizedBox(width: layout.size(4, tv: 6)),
-                          Text(
-                            site.format(rating.value),
-                            style: VxText.body(layout.size(11, tv: 17), color: VxColors.textSecondary, weight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
                     ),
                   ),
-            ],
-          ),
-        ],
+                  if (titleRatings.shown != null || externalRatings.isNotEmpty) ...[
+                    SizedBox(height: layout.space(VxSpace.xxs)),
+                    CompactTitleRatings(
+                      ratings: titleRatings,
+                      externalRatings: externalRatings,
+                      name: film.title,
+                      title: (type: MediaType.movie, id: tmdbId!),
+                      fontSize: layout.size(11, tv: 16),
+                    ),
+                  ],
+                  if (film.durationLabel case final duration?) ...[
+                    SizedBox(height: layout.space(VxSpace.xxs) / 2),
+                    Text(duration, style: VxText.body(layout.captionSize, color: VxColors.textSecondary)),
+                  ],
+                  if (film.genresLabel case final genres?) ...[
+                    SizedBox(height: layout.size(2, tv: 4)),
+                    Text(
+                      genres,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: VxText.body(layout.captionSize, color: VxColors.textSecondary),
+                    ),
+                  ],
+                  if (film.minAge case final age? when age > 0) ...[
+                    SizedBox(height: layout.size(2, tv: 4)),
+                    Text('Dès $age ans', style: VxText.body(layout.captionSize, color: VxColors.textSecondary)),
+                  ],
+                ],
+              ),
+            ),
+
+          ],
+        ),
         SizedBox(height: layout.space(VxSpace.s)),
         FocusTraversalGroup(
           policy: vxTraversalPolicy,
