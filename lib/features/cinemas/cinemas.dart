@@ -296,7 +296,7 @@ class CinemaPlace {
   int get hashCode => Object.hash(label, lat, lng);
 }
 
-typedef NearbyQuery = ({double lat, double lng, String date, int page});
+typedef NearbyQuery = ({double lat, double lng, String date, int page, int radiusKm});
 
 class CinemasRepository {
   CinemasRepository(this._api);
@@ -307,7 +307,7 @@ class CinemasRepository {
   Future<CinemasPage> nearby(NearbyQuery query) async => CinemasPage.fromJson(
     await _api.get(
       '/cinemas/nearby',
-      query: {'lat': query.lat, 'lng': query.lng, 'date': query.date, 'page': query.page},
+      query: {'lat': query.lat, 'lng': query.lng, 'date': query.date, 'page': query.page, 'radius_km': query.radiusKm},
     ),
   );
 
