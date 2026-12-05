@@ -11,7 +11,7 @@ import '../../core/widgets/focus_navigation.dart' show vxTraversalPolicy;
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
 import '../catalog/catalog_repository.dart';
-import '../catalog/models.dart' show MediaItem, MediaType, Paged, RatingSite, SiteRating, TitleRatings, TitleRef;
+import '../catalog/models.dart' show MediaItem, MediaType, Paged, RatingSite, SiteRating, TitleRatings;
 import '../ratings/ratings_sheet.dart' show CompactTitleRatings;
 import '../catalog/paging.dart';
 import '../search/filter_bar.dart' show FilterBar, FilterChipButton;
@@ -438,7 +438,6 @@ class _FilmShowtimes extends StatelessWidget {
     final posterWidth = layout.size(56, tv: 92);
     final tmdbId = film.tmdbId;
     void openTitle() => context.push('/title/movie/$tmdbId');
-    final facts = film.facts;
     final titleRatings = title?.ratings ?? TitleRatings.none;
 
     return Column(
