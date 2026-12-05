@@ -47,6 +47,74 @@ class RatingButton extends StatelessWidget {
   }
 }
 
+/// Compact ratings under a film title. A press opens the exact same ratings table as the title detail page.
+class CompactTitleRatings extends StatelessWidget {
+  const CompactTitleRatings({
+    super.key,
+    required this.ratings,
+    required this.externalRatings,
+    required this.name,
+    required this.title,
+    this.fontSize = 12,
+  });
+
+  final TitleRatings ratings;
+  final Map<RatingSite, SiteRating> externalRatings;
+  final String name;
+  final ({MediaType type, int id}) title;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = ratings.shown;
+    if (shown == null && externalRatings.isEmpty) return const SizedBox.shrink();
+
+    final labels = <String>[
+      if (shown case final (site, rating)) 'Note ${site.label} : ${site.format(rating.value)} sur ${site.scale}',
+      for (final site in RatingSite.external)
+        if (externalRatings[site] case final rating?)
+          'Note ${site.label} : ${site.format(rating.value)} sur ${site.scale}',
+    ];
+
+    return VxFocusable(
+      borderRadius: fontSize * 0.5,
+      semanticLabel: '${labels.join(', ')}. Voir toutes les notes',
+      onPressed: () => showAllRatings(
+        context,
+        ratings: ratings,
+        name: name,
+        title: title,
+        externalRatings: externalRatings,
+      ),
+      child: ExcludeSemantics(
+        child: Wrap(
+          spacing: fontSize * 0.8,
+          runSpacing: fontSize * 0.5,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (shown case final (site, rating))
+              RatingLabel(site: site, value: rating.value, fontSize: fontSize),
+            for (final site in RatingSite.external)
+              if (externalRatings[site] case final rating?)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RatingLogo(site, size: fontSize),
+                    SizedBox(width: fontSize * 0.3),
+                    Text(
+                      site.format(rating.value),
+                      style: VxText.body(fontSize, color: VxColors.textSecondary, weight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+            Icon(Icons.chevron_right_rounded, size: fontSize * 1.3, color: VxColors.textSecondary),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// « Notes »: a table (developer's request, 30/11/2026: « Plateforme », « Votants », « Note » at
 /// the top of its columns) of IMDb's and TMDb's ratings of a title or an episode ([name]), then,
 /// for a movie or a show ([title]), those of the other sites (Trakt, Letterboxd, Rotten Tomatoes,
@@ -61,9 +129,10 @@ Future<void> showAllRatings(
   required String name,
   ({MediaType type, int id})? title,
   String? tmdbUrl,
+  Map<RatingSite, SiteRating>? externalRatings,
 }) {
   final layout = Layout.of(context);
-  final content = _AllRatings(ratings: ratings, name: name, title: title, tmdbUrl: tmdbUrl);
+  final content = _AllRatings(ratings: ratings, name: name, title: title, tmdbUrl: tmdbUrl, externalRatings: externalRatings);
   if (layout.isPhone) {
     return showModalBottomSheet<void>(
       // Above the phone's tab bar, drawn over the pages' navigator (AppShell).
@@ -94,12 +163,13 @@ Future<void> showAllRatings(
 }
 
 class _AllRatings extends ConsumerWidget {
-  const _AllRatings({required this.ratings, required this.name, required this.title, this.tmdbUrl});
+  const _AllRatings({required this.ratings, required this.name, required this.title, this.tmdbUrl, this.externalRatings});
 
   final TitleRatings ratings;
   final String name;
   final ({MediaType type, int id})? title;
   final String? tmdbUrl;
+  final Map<RatingSite, SiteRating>? externalRatings;
 
   /// The title's page on [site]: the API's link, else one made from the ids (IMDb, TMDb), else a
   /// search of the title on the site.
@@ -125,8 +195,10 @@ class _AllRatings extends ConsumerWidget {
     final s = layout.isLarge ? layout.tv(1) * 1.6 : 1.0;
     final title = this.title;
     // Watched first here: MDBList is never asked before « Notes » opens (an episode: never).
-    final others = title == null ? null : ref.watch(externalRatingsProvider((title.type, title.id)));
-    final found = others?.value ?? const <RatingSite, SiteRating>{};
+    final others = externalRatings == null && title != null
+        ? ref.watch(externalRatingsProvider((title.type, title.id)))
+        : null;
+    final found = externalRatings ?? others?.value ?? const <RatingSite, SiteRating>{};
     final sites = [RatingSite.imdb, RatingSite.tmdb, ...RatingSite.external.where(found.containsKey)];
 
     return ListView(
@@ -155,14 +227,14 @@ class _AllRatings extends ConsumerWidget {
             url: DeviceInfo.isTv ? null : _urlOf(site, ratings[site] ?? found[site]),
           ),
         ],
-        if (others != null && others.isLoading)
+        if (externalRatings == null && others != null && others.isLoading)
           Padding(
             padding: EdgeInsets.symmetric(vertical: 12 * s),
             child: Center(
               child: SizedBox.square(dimension: 24 * s, child: const CircularProgressIndicator(strokeWidth: 2.4)),
             ),
           )
-        else if (others != null && others.hasError)
+        else if (externalRatings == null && others != null && others.hasError)
           Padding(
             padding: EdgeInsets.only(top: 12 * s),
             child: Text(
