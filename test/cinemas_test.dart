@@ -268,7 +268,7 @@ void main() {
     expect(find.text('Notes'), findsOneWidget);
     expect(find.text('Dune : Deuxième partie'), findsWidgets);
     expect(find.text('82 / 100'), findsOneWidget);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
 
