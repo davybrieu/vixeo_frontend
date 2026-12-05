@@ -44,7 +44,19 @@ class _CinemasScreenState extends ConsumerState<CinemasScreen> {
     final query = (lat: origin.lat, lng: origin.lng, date: cinemaDateKey(_filters.date), page: 1, radiusKm: 100);
     List<NearbyCinema> cinemas = const [];
     try {
-      cinemas = (await ref.read(nearbyCinemasProvider(query).future)).items;
+      final firstPage = await ref.read(nearbyCinemasProvider(query).future);
+      final all = [...firstPage.items];
+      for (var page = 2; page <= firstPage.totalPages; page++) {
+        final next = await ref.read(nearbyCinemasProvider((
+          lat: origin.lat,
+          lng: origin.lng,
+          date: cinemaDateKey(_filters.date),
+          page: page,
+          radiusKm: 100,
+        )).future);
+        all.addAll(next.items);
+      }
+      cinemas = all;
     } catch (_) {}
     final genres = <String>{for (final cinema in cinemas) for (final film in cinema.films) ...film.genres}.toList()..sort();
     if (!mounted || !context.mounted) return;
