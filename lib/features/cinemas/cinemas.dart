@@ -46,7 +46,7 @@ class CinemaShowtime {
   final String time;
   final DateTime? startsAt;
 
-  /// `VF`, `VO`, `VOST`, `VFST`, `DUB`, `UNKNOWN`.
+  /// MesSéances values: `VF`, `VOF`, `VO`, `VOSTFR`, `VF_SME`, `VFSTF`, `UNKNOWN`.
   final String? version;
   final String? audioLanguage;
   final String? subtitleLanguage;
@@ -57,13 +57,14 @@ class CinemaShowtime {
   final String? room;
   final String? bookingUrl;
 
-  /// What the chip shows after the time: « VOST » (nothing for an unknown version).
+  /// What the chip shows after the time (nothing for an unknown version).
   String? get versionLabel => switch (version) {
     'VF' => 'VF',
     'VO' => 'VO',
-    'VOST' => 'VOST',
-    'VFST' => 'VFST',
-    'DUB' => 'Doublé',
+    'VOF' => 'VOF',
+    'VOSTFR' => 'VOSTFR',
+    'VF_SME' => 'VF SME',
+    'VFSTF' => 'VFSTF',
     _ => null,
   };
 
@@ -71,9 +72,10 @@ class CinemaShowtime {
   String? get versionName => switch (version) {
     'VF' => 'version française',
     'VO' => 'version originale',
-    'VOST' => 'version originale sous-titrée',
-    'VFST' => 'version française sous-titrée',
-    'DUB' => 'version doublée',
+    'VOF' => 'version originale française',
+    'VOSTFR' => 'version originale sous-titrée en français',
+    'VF_SME' => 'version française sous-titrée pour sourds et malentendants',
+    'VFSTF' => 'version française sous-titrée',
     _ => null,
   };
 
@@ -243,8 +245,7 @@ class CinemasPage extends Paged<NearbyCinema> {
   /// When the showtimes of this place were last copied.
   final DateTime? syncedAt;
 
-  /// The showtimes of this place are being copied for the first time (the API copies those around
-  /// the places the apps look at): come back in a few minutes.
+  /// A first import is still running on the server.
   final bool syncing;
 }
 
