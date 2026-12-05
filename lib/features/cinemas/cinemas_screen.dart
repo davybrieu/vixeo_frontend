@@ -10,7 +10,9 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/focus_navigation.dart' show vxTraversalPolicy;
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
-import '../catalog/models.dart' show Paged;
+import '../catalog/catalog_repository.dart';
+import '../catalog/models.dart' show MediaType, Paged, RatingSite, SiteRating;
+import '../ratings/rating_view.dart' show RatingLogo;
 import '../catalog/paging.dart';
 import '../search/filter_bar.dart' show FilterBar, FilterChipButton;
 import 'cinema_place_screen.dart';
@@ -312,8 +314,8 @@ class _CinemaList extends ConsumerWidget {
   }
 }
 
-/// A cinema: its logo (the initials without one), its name, where it is and how far; then its
-/// films, each with its showtimes of the day.
+/// A cinema: its logo (the initials without one), its name and address; then its films, their
+/// MDBList ratings and their showtimes of the day.
 class CinemaCard extends ConsumerWidget {
   const CinemaCard({super.key, required this.cinema});
 
@@ -327,7 +329,6 @@ class CinemaCard extends ConsumerWidget {
     final site = cinema.ticketingUrl ?? cinema.website;
     final siteUri = site == null ? null : Uri.tryParse(site);
     final logoSize = layout.size(44, tv: 68);
-    final distance = formatDistance(cinema.distanceKm);
 
     return Container(
       padding: EdgeInsets.all(padding),
@@ -342,7 +343,7 @@ class CinemaCard extends ConsumerWidget {
           VxFocusable(
             borderRadius: layout.size(12, tv: 18),
             focusScale: 1.02,
-            semanticLabel: '${cinema.name}, à $distance${cinema.where.isEmpty ? '' : ', ${cinema.where}'}',
+            semanticLabel: '${cinema.name}${cinema.where.isEmpty ? '' : ', ${cinema.where}'}',
             // The cinema's website (not on a TV: no browser).
             onPressed: siteUri == null || DeviceInfo.isTv ? null : () => ref.read(externalLinksProvider).open(siteUri),
             child: Row(
@@ -390,11 +391,6 @@ class CinemaCard extends ConsumerWidget {
                     ],
                   ),
                 ),
-                SizedBox(width: layout.space(VxSpace.xs)),
-                Text(
-                  distance,
-                  style: VxText.body(layout.captionSize, weight: FontWeight.w600, color: VxColors.textSoft),
-                ),
               ],
             ),
           ),
@@ -411,7 +407,7 @@ class CinemaCard extends ConsumerWidget {
   }
 }
 
-/// A film of a cinema: its poster, its title, its duration and genres, then its showtimes.
+/// A film of a cinema: its poster, title and MDBList ratings, then showtimes below the poster.
 class _FilmShowtimes extends ConsumerWidget {
   const _FilmShowtimes({required this.film});
 
@@ -424,27 +420,31 @@ class _FilmShowtimes extends ConsumerWidget {
     final tmdbId = film.tmdbId;
     void openTitle() => context.push('/title/movie/$tmdbId');
     final facts = film.facts;
+    final external = tmdbId == null
+        ? null
+        : ref.watch(externalRatingsProvider((MediaType.movie, tmdbId)));
+    final ratings = external?.value ?? const <RatingSite, SiteRating>{};
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GestureDetector(
-          onTap: tmdbId == null ? null : openTitle,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(VxRadius.poster * 0.8),
-            child: SizedBox(
-              width: posterWidth,
-              height: posterWidth * 1.5,
-              child: NetImage(url: film.posterUrl, seed: film.title.hashCode),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            GestureDetector(
+              onTap: tmdbId == null ? null : openTitle,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(VxRadius.poster * 0.8),
+                child: SizedBox(
+                  width: posterWidth,
+                  height: posterWidth * 1.5,
+                  child: NetImage(url: film.posterUrl, seed: film.title.hashCode),
+                ),
+              ),
             ),
-          ),
-        ),
-        SizedBox(width: layout.space(VxSpace.s)),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              VxFocusable(
+            SizedBox(width: layout.space(VxSpace.s)),
+            Expanded(
+              child: VxFocusable(
                 borderRadius: layout.size(8, tv: 12),
                 focusScale: 1.02,
                 semanticLabel: facts.isEmpty ? film.title : '${film.title}, $facts',
@@ -464,7 +464,7 @@ class _FilmShowtimes extends ConsumerWidget {
                         SizedBox(height: layout.space(VxSpace.xxs) / 2),
                         Text(
                           facts,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: VxText.body(layout.captionSize, color: VxColors.textSecondary),
                         ),
@@ -473,16 +473,43 @@ class _FilmShowtimes extends ConsumerWidget {
                   ),
                 ),
               ),
-              SizedBox(height: layout.space(VxSpace.xs)),
-              FocusTraversalGroup(
-                policy: vxTraversalPolicy,
-                child: Wrap(
-                  spacing: layout.size(8, tv: 12),
-                  runSpacing: layout.size(8, tv: 12),
-                  children: [for (final showtime in film.showtimes) ShowtimeChip(showtime: showtime)],
-                ),
-              ),
+            ),
+          ],
+        ),
+        if (ratings.isNotEmpty) ...[
+          SizedBox(height: layout.space(VxSpace.s)),
+          Wrap(
+            spacing: layout.size(12, tv: 18),
+            runSpacing: layout.size(8, tv: 12),
+            children: [
+              for (final site in RatingSite.external)
+                if (ratings[site] case final rating?)
+                  Semantics(
+                    label: 'Note ${site.label} : ${site.format(rating.value)} sur ${site.scale}',
+                    child: ExcludeSemantics(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          RatingLogo(site, size: layout.size(12, tv: 18)),
+                          SizedBox(width: layout.size(4, tv: 6)),
+                          Text(
+                            site.format(rating.value),
+                            style: VxText.body(layout.size(11, tv: 17), color: VxColors.textSecondary, weight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
             ],
+          ),
+        ],
+        SizedBox(height: layout.space(VxSpace.s)),
+        FocusTraversalGroup(
+          policy: vxTraversalPolicy,
+          child: Wrap(
+            spacing: layout.size(8, tv: 12),
+            runSpacing: layout.size(8, tv: 12),
+            children: [for (final showtime in film.showtimes) ShowtimeChip(showtime: showtime)],
           ),
         ),
       ],

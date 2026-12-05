@@ -1043,9 +1043,9 @@ lib/
   calendrier) ; puis les cinémas, **le plus proche d'abord, 20 par 20 en défilant**
   (`nearbyCinemasProvider`, `GET /cinemas/nearby?lat=&lng=&date=&page=`, `CinemasPage` : `available`,
   `synced_at`) : `CinemaCard` = logo (`logo_url` : l'icône du site du cinéma servie par l'API, sur
-  fond blanc ; sinon ses initiales), nom, adresse, distance (« 850 m », « 1,4 km »), un appui ouvre
-  son site (pas sur TV) ; puis chaque film (affiche, titre, durée et genres ; un appui ouvre sa fiche
-  `/title/movie/{tmdb_id}`) et ses séances du jour (`ShowtimeChip` : l'heure, la version « VF »,
+  fond blanc ; sinon ses initiales), nom et adresse, un appui ouvre son site (pas sur TV) ; puis chaque
+  film (affiche, titre, durée, genres et notes externes MDBList avec leurs logos ; un appui ouvre sa fiche
+  `/title/movie/{tmdb_id}`), puis les séances du jour sous l'affiche (`ShowtimeChip` : l'heure, la version « VF »,
   « VO », « VOST », « VFST », « Doublé » et la salle « IMAX », « 3D », « Dolby »… en vert ; un appui
   ouvre la réservation, pas sur TV ; lue « 20 h 30, version originale sous-titrée, IMAX,
   réserver »). En bas : « Horaires fournis par les cinémas, via API Cinéma · mis à jour à 14:05 ».
