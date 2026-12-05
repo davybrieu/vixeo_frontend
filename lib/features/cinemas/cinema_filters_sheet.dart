@@ -12,6 +12,8 @@ class CinemaFilters {
   final double? minRating;
   final bool changePlace;
 
+  bool get isDefault => radiusKm == 20 && cinemaIds.isEmpty && genre == null && minRating == null;
+
   CinemaFilters copyWith({int? radiusKm, DateTime? date, Set<String>? cinemaIds, String? genre, bool clearGenre = false, double? minRating, bool clearRating = false, bool? changePlace}) => CinemaFilters(
     radiusKm: radiusKm ?? this.radiusKm,
     date: date ?? this.date,
@@ -47,9 +49,15 @@ class _CinemaFiltersSheet extends StatefulWidget {
 class _CinemaFiltersSheetState extends State<_CinemaFiltersSheet> {
   late int _radius = widget.initial.radiusKm;
   late DateTime _date = widget.initial.date;
-  late Set<String> _cinemaIds = {...widget.initial.cinemaIds};
+  final Set<String> _cinemaIds = {};
   late String? _genre = widget.initial.genre;
   late double? _minRating = widget.initial.minRating;
+
+  @override
+  void initState() {
+    super.initState();
+    _cinemaIds.addAll(widget.initial.cinemaIds);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +96,7 @@ class _CinemaFiltersSheetState extends State<_CinemaFiltersSheet> {
         const SizedBox(height: 8),
         Text('Genre', style: VxText.title(16)),
         DropdownButtonFormField<String>(
-          value: _genre, isExpanded: true,
+          initialValue: _genre, isExpanded: true,
           decoration: const InputDecoration(labelText: 'Tous les genres'),
           items: [
             const DropdownMenuItem<String>(value: null, child: Text('Tous les genres')),
