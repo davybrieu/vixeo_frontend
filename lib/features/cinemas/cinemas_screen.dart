@@ -11,8 +11,9 @@ import '../../core/widgets/focus_navigation.dart' show vxTraversalPolicy;
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
 import '../catalog/catalog_repository.dart';
-import '../catalog/models.dart' show MediaItem, MediaType, Paged, RatingSite, SiteRating, TitleRatings;
-import '../ratings/ratings_sheet.dart' show CompactTitleRatings;
+import '../catalog/models.dart' show MediaItem, MediaType, Paged, RatingSite, SiteRating, TitleRatings, TitleSummary;
+import '../ratings/ratings_sheet.dart' show showAllRatings;
+import '../catalog/hero.dart' show TitleFacts;
 import '../catalog/paging.dart';
 import '../search/filter_bar.dart' show FilterBar, FilterChipButton;
 import 'cinema_place_screen.dart';
@@ -477,33 +478,30 @@ class _FilmShowtimes extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (titleRatings.shown != null || externalRatings.isNotEmpty) ...[
-                    SizedBox(height: layout.space(VxSpace.xxs)),
-                    CompactTitleRatings(
-                      ratings: titleRatings,
-                      externalRatings: externalRatings,
-                      name: film.title,
-                      title: (type: MediaType.movie, id: tmdbId!),
-                      fontSize: layout.size(11, tv: 16),
+                  SizedBox(height: layout.space(VxSpace.xxs)),
+                  TitleFacts(
+                    rating: titleRatings.shown,
+                    year: film.year,
+                    summary: TitleSummary(
+                      runtime: film.durationMin,
+                      genres: film.genres,
+                      ageRating: film.minAge,
                     ),
-                  ],
-                  if (film.durationLabel case final duration?) ...[
-                    SizedBox(height: layout.space(VxSpace.xxs) / 2),
-                    Text(duration, style: VxText.body(layout.captionSize, color: VxColors.textSecondary)),
-                  ],
-                  if (film.genresLabel case final genres?) ...[
-                    SizedBox(height: layout.size(2, tv: 4)),
-                    Text(
-                      genres,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: VxText.body(layout.captionSize, color: VxColors.textSecondary),
-                    ),
-                  ],
-                  if (film.minAge case final age? when age > 0) ...[
-                    SizedBox(height: layout.size(2, tv: 4)),
-                    Text('Dès $age ans', style: VxText.body(layout.captionSize, color: VxColors.textSecondary)),
-                  ],
+                    fontSize: layout.size(11, tv: 16),
+                    spacing: layout.size(8, tv: 12),
+                    gap: layout.size(4, tv: 6),
+                    genreFontSize: layout.size(11, tv: 16),
+                    badgeFontSize: layout.size(10, tv: 14),
+                    onRatingTap: titleRatings.shown == null
+                        ? null
+                        : () => showAllRatings(
+                            context,
+                            ratings: titleRatings,
+                            name: film.title,
+                            title: tmdbId == null ? null : (type: MediaType.movie, id: tmdbId),
+                            externalRatings: externalRatings,
+                          ),
+                  ),
                 ],
               ),
             ),

@@ -382,6 +382,7 @@ class TitleFacts extends StatelessWidget {
     required this.genreFontSize,
     required this.badgeFontSize,
     this.maxGenres,
+    this.onRatingTap,
   });
 
   /// IMDb's rating, else TMDb's ([MediaItem.shownRating]); null: none.
@@ -398,6 +399,9 @@ class TitleFacts extends StatelessWidget {
   final double genreFontSize;
   final double badgeFontSize;
   final int? maxGenres;
+
+  /// Opens the shared ratings table when the displayed rating is tapped.
+  final VoidCallback? onRatingTap;
 
   @override
   Widget build(BuildContext context) {
@@ -420,7 +424,11 @@ class TitleFacts extends StatelessWidget {
                   runSpacing: fontSize * 0.4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (rating != null) RatingLabel(site: rating.$1, value: rating.$2.value, fontSize: fontSize),
+                    if (rating != null)
+                      GestureDetector(
+                        onTap: onRatingTap,
+                        child: RatingLabel(site: rating.$1, value: rating.$2.value, fontSize: fontSize),
+                      ),
                     if (year != null) Text('$year', style: meta),
                     if (summary.length != null) Text(summary.length!, style: meta),
                     if (summary.ageLabel != null) VxBadge(summary.ageLabel!, outlined: true, fontSize: badgeFontSize),
