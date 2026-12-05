@@ -16,7 +16,7 @@ import 'package:vixeo/features/cinemas/location.dart';
 
 // « Sorties » (developer's request, 30/11/2026): the cinemas near the device's position (or a
 // place chosen at the top right), with their logo, their films and their showtimes of the day
-// with the version (VF, VOST…). The API's copy of API Cinéma: vixeo_backend/docs/cinemas.md.
+// with the version (VF, VOST…). The API's copy of MesSéances: vixeo_backend/docs/cinemas.md.
 
 Finder _pressable(String label) =>
     find.byWidgetPredicate((widget) => widget is VxFocusable && widget.semanticLabel == label);
@@ -85,7 +85,7 @@ Map<String, dynamic> _cinema({String id = 'ugc', String name = 'UGC Ciné Cité 
           'id': 's1',
           'starts_at': '2026-11-30T16:30:00',
           'time': '16:30',
-          'version': 'VOST',
+          'version': 'VOSTFR',
           'audio_language': 'en',
           'subtitle_language': 'fr',
           'format': 'IMAX',
@@ -204,7 +204,7 @@ void main() {
     expect(film.tmdbId, 693134);
     expect(film.facts, '2 h 46 · Science-fiction · Aventure');
     final (first, second) = (film.showtimes[0], film.showtimes[1]);
-    expect((first.time, first.versionLabel, first.formatLabel), ('16:30', 'VOST', 'IMAX'));
+    expect((first.time, first.versionLabel, first.formatLabel), ('16:30', 'VOSTFR', 'IMAX'));
     expect(first.versionName, 'version originale sous-titrée');
     // An ordinary 2D room: nothing to say.
     expect((second.versionLabel, second.formatLabel), ('VF', null));
@@ -241,7 +241,7 @@ void main() {
     expect(find.text('UC'), findsOneWidget);
     expect(find.text('Dune : Deuxième partie'), findsOneWidget);
     expect(find.text('16:30'), findsOneWidget);
-    expect(find.text('VOST · IMAX'), findsOneWidget);
+    expect(find.text('VOSTFR · IMAX'), findsOneWidget);
     expect(find.text('VF'), findsOneWidget);
 
     await tester.tap(find.text('16:30'));
