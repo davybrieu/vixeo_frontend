@@ -254,7 +254,7 @@ void main() {
     expect(find.text('8,5'), findsOneWidget);
     expect(find.text('2024'), findsOneWidget);
     expect(find.text('2 h 46'), findsOneWidget);
-    expect(find.text('Science-fiction · Aventure'), findsOneWidget);
+    expect(find.text('Science-fiction · Aventure · Drame'), findsOneWidget);
     expect(find.text('Tous publics'), findsOneWidget);
     expect(find.text('2 h 46 · Science-fiction · Aventure'), findsNothing);
     // No logo: the initials.
