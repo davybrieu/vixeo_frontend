@@ -415,7 +415,7 @@ class CinemaCard extends ConsumerWidget {
               title: film.tmdbId == null ? null : titleItems[(type: MediaType.movie, id: film.tmdbId!)],
               externalRatings: film.tmdbId == null
                   ? const {}
-                  : externalRatings[(MediaType.movie, film.tmdbId!)] ?? const {},
+                  : externalRatings[(type: MediaType.movie, id: film.tmdbId!)] ?? const {},
             ),
           ],
         ],
