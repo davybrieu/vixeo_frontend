@@ -314,8 +314,8 @@ class _CinemaList extends ConsumerWidget {
   }
 }
 
-/// A cinema: its logo (the initials without one), its name, where it is and how far; then its
-/// films, each with its showtimes of the day.
+/// A cinema: its logo (the initials without one), its name and address; then its films, their
+/// MDBList ratings and their showtimes of the day.
 class CinemaCard extends ConsumerWidget {
   const CinemaCard({super.key, required this.cinema});
 
