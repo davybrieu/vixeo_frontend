@@ -92,7 +92,7 @@ class CompactTitleRatings extends StatelessWidget {
           runSpacing: fontSize * 0.5,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            if (shown case final (site, rating))
+            if (shown case (final site, final rating))
               RatingLabel(site: site, value: rating.value, fontSize: fontSize),
             for (final site in RatingSite.external)
               if (externalRatings[site] case final rating?)
