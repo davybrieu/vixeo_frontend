@@ -246,8 +246,10 @@ void main() {
     expect(setup.locator.asked, 1);
     expect(setup.asked.single.lat, 48.853);
     expect(setup.asked.single.date, cinemaDateKey(DateTime.now()));
-    expect(find.text('Cinémas autour de votre position'), findsOneWidget);
-    expect(_pressable('Lieu : Ma position. Changer de lieu'), findsOneWidget);
+    expect(find.text('Cinémas autour de votre position'), findsNothing);
+    expect(_pressable('Filtres'), findsOneWidget);
+    expect(find.text('Aujourd’hui'), findsNothing);
+    expect(find.text('Demain'), findsNothing);
     expect(find.text('UGC Ciné Cité Les Halles'), findsOneWidget);
     expect(find.text('1,1 km'), findsNothing);
     expect(find.text('82'), findsNothing);
@@ -284,11 +286,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(setup.links.opened, hasLength(1));
 
-    // Another day.
-    await tester.tap(find.text('Demain'));
+    // Date and other criteria are grouped in the filter panel.
+    await tester.tap(_pressable('Filtres'));
     await tester.pumpAndSettle();
-    final now = DateTime.now();
-    expect(setup.asked.last.date, cinemaDateKey(DateTime(now.year, now.month, now.day + 1)));
+    expect(find.text('Rayon de recherche'), findsOneWidget);
+    expect(find.text('Cinémas'), findsOneWidget);
+    expect(find.text('Genre'), findsOneWidget);
+    expect(find.text('Note minimale'), findsOneWidget);
+    await tester.tap(find.text('Appliquer'));
+    await tester.pumpAndSettle();
 
     // The film: its page.
     await tester.tap(find.text('Dune : Deuxième partie'));
@@ -324,8 +330,8 @@ void main() {
     await tester.tap(find.text('Paris 11e Arrondissement'));
     await tester.pumpAndSettle();
     expect(find.byType(CinemaPlaceScreen), findsNothing);
-    expect(find.text('Cinémas autour de Paris 11e Arrondissement'), findsOneWidget);
-    expect(_pressable('Lieu : Paris 11e Arrondissement. Changer de lieu'), findsOneWidget);
+    expect(find.text('Cinémas autour de Paris 11e Arrondissement'), findsNothing);
+    expect(_pressable('Filtres'), findsOneWidget);
     expect((setup.asked.last.lat, setup.asked.last.lng), (48.8592, 2.38));
     expect(find.text('UGC Ciné Cité Les Halles'), findsOneWidget);
     final saved = jsonDecode(setup.store.values[CinemaPlaceSetting.key]!) as Map<String, dynamic>;
