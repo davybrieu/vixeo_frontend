@@ -485,7 +485,7 @@ class _FilmShowtimes extends StatelessWidget {
                     summary: TitleSummary(
                       runtime: film.durationMin,
                       genres: film.genres,
-                      ageRating: film.minAge ?? 0,
+                      ageRating: film.minAge,
                     ),
                     fontSize: layout.size(11, tv: 16),
                     spacing: layout.size(8, tv: 12),
