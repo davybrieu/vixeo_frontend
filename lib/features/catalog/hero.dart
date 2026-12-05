@@ -382,6 +382,7 @@ class TitleFacts extends StatelessWidget {
     required this.genreFontSize,
     required this.badgeFontSize,
     this.maxGenres,
+    this.onRatingTap,
   });
 
   /// IMDb's rating, else TMDb's ([MediaItem.shownRating]); null: none.
