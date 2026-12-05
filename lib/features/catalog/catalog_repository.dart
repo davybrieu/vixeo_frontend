@@ -37,7 +37,7 @@ class CatalogRepository {
       final json = await _api.get('/catalog/ratings', query: {'ids': ids});
       for (final item in json['data'] is List ? json['data'] as List : const []) {
         if (item is! Map<String, dynamic> || item['id'] is! int) continue;
-        final key = (MediaType.parse(item['type']), item['id'] as int);
+        final key = (type: MediaType.parse(item['type']), id: item['id'] as int);
         final ratings = externalRatingsFromJson(item);
         if (ratings.isNotEmpty) result[key] = ratings;
       }
