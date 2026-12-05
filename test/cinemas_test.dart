@@ -250,10 +250,12 @@ void main() {
     expect(_pressable('Lieu : Ma position. Changer de lieu'), findsOneWidget);
     expect(find.text('UGC Ciné Cité Les Halles'), findsOneWidget);
     expect(find.text('1,1 km'), findsNothing);
-    expect(find.text('82'), findsOneWidget);
+    expect(find.text('82'), findsNothing);
     expect(find.text('8,5'), findsOneWidget);
+    expect(find.text('2024'), findsOneWidget);
     expect(find.text('2 h 46'), findsOneWidget);
     expect(find.text('Science-fiction · Aventure'), findsOneWidget);
+    expect(find.text('Tous publics'), findsOneWidget);
     expect(find.text('2 h 46 · Science-fiction · Aventure'), findsNothing);
     // No logo: the initials.
     expect(find.text('UC'), findsOneWidget);
