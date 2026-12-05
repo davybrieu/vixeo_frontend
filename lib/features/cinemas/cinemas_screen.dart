@@ -170,7 +170,7 @@ class _NoPosition extends ConsumerWidget {
   }
 }
 
-/// The cinemas near [origin] on [day], 20 at a time.
+/// The cinemas near [origin] on the selected date and within the selected radius, 20 at a time.
 class _CinemaList extends ConsumerWidget {
   const _CinemaList({required this.origin, required this.filters});
 
