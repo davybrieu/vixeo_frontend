@@ -81,7 +81,7 @@ Map<String, dynamic> _cinema({String id = 'ugc', String name = 'UGC Ciné Cité 
       'poster_url': null,
       'tmdb_id': 693134,
       'genres': ['Science-fiction', 'Aventure', 'Drame'],
-      'min_age': null,
+      'min_age': 0,
       'showtimes': [
         {
           'id': 's1',
