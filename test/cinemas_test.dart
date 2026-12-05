@@ -338,7 +338,9 @@ void main() {
     expect(saved['label'], 'Paris 11e Arrondissement');
 
     // Back to « Ma position »: the device again.
-    await tester.tap(_pressable('Lieu : Paris 11e Arrondissement. Changer de lieu'));
+    await tester.tap(_pressable('Filtres'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Modifier le lieu'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ma position'));
     await tester.pumpAndSettle();
