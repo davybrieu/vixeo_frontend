@@ -11,7 +11,7 @@ import '../../core/widgets/focus_navigation.dart' show vxTraversalPolicy;
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
 import '../catalog/catalog_repository.dart';
-import '../catalog/models.dart' show MediaItem, MediaType, Paged, RatingSite, SiteRating, TitleRatings;
+import '../catalog/models.dart' show MediaItem, MediaType, Paged, RatingSite, SiteRating, TitleRatings, TitleRef;
 import '../ratings/ratings_sheet.dart' show CompactTitleRatings;
 import '../catalog/paging.dart';
 import '../search/filter_bar.dart' show FilterBar, FilterChipButton;
