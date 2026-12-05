@@ -15,7 +15,7 @@ import '../catalog/models.dart' show MediaItem, MediaType, Paged, RatingSite, Si
 import '../ratings/ratings_sheet.dart' show showAllRatings;
 import '../catalog/hero.dart' show TitleFacts;
 import '../catalog/paging.dart';
-import '../search/filter_bar.dart' show FilterBar, FilterChipButton;
+import 'cinema_filters_sheet.dart';
 import 'cinema_place_screen.dart';
 import 'cinemas.dart';
 import 'location.dart';
@@ -38,15 +38,28 @@ class CinemasScreen extends ConsumerStatefulWidget {
 }
 
 class _CinemasScreenState extends ConsumerState<CinemasScreen> {
-  DateTime? _day;
+  CinemaFilters _filters = CinemaFilters(radiusKm: 20, date: DateTime.now());
+
+  Future<void> _openFilters(BuildContext context, CinemaOrigin origin) async {
+    final query = (lat: origin.lat, lng: origin.lng, date: cinemaDateKey(_filters.date), page: 1, radiusKm: _filters.radiusKm);
+    List<NearbyCinema> cinemas = const [];
+    try {
+      cinemas = (await ref.read(nearbyCinemasProvider(query).future)).items;
+    } catch (_) {}
+    final genres = <String>{for (final cinema in cinemas) for (final film in cinema.films) ...film.genres}.toList()..sort();
+    final selected = await showCinemaFilters(context, initial: _filters, cinemas: cinemas, genres: genres);
+    if (!mounted || selected == null) return;
+    if (selected.changePlace) {
+      context.push(CinemaPlaceScreen.location);
+      return;
+    }
+    setState(() => _filters = selected);
+  }
 
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     final now = DateTime.now();
-    final days = cinemaDays(now);
-    // A day kept from yesterday (the page stayed open past midnight): today.
-    final day = days.contains(_day) ? _day! : days.first;
     final origin = ref.watch(cinemaOriginProvider);
     final place = ref.watch(cinemaPlaceSettingProvider).value;
     final placeLabel = place?.label ?? 'Ma position';
@@ -60,45 +73,19 @@ class _CinemasScreenState extends ConsumerState<CinemasScreen> {
             title: 'Sorties',
             actions: [
               VxHeaderAction(
-                icon: place == null ? Icons.my_location_rounded : Icons.location_on_outlined,
-                label: 'Lieu : $placeLabel. Changer de lieu',
-                onPressed: () => context.push(CinemaPlaceScreen.location),
+                icon: Icons.tune_rounded,
+                label: 'Filtres',
+                active: !_filters.isDefault || _filters.date.day != now.day || _filters.date.month != now.month || _filters.date.year != now.year,
+                onPressed: origin.value == null ? null : () => _openFilters(context, origin.value!),
               ),
             ],
-            filters: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: layout.gutter),
-                  child: Text(
-                    place == null ? 'Cinémas autour de votre position' : 'Cinémas autour de ${place.label}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: VxText.body(layout.bodySize, color: VxColors.textSecondary),
-                  ),
-                ),
-                SizedBox(height: layout.space(VxSpace.xs)),
-                FilterBar(
-                  child: FilterBar.chips(layout, [
-                    for (final option in days)
-                      FilterChipButton(
-                        label: cinemaDayLabel(option, now),
-                        semanticLabel: 'Séances ${cinemaDayName(option, now)}',
-                        selected: option == day,
-                        onPressed: () => setState(() => _day = option),
-                      ),
-                  ]),
-                ),
-              ],
-            ),
           ),
           Expanded(
             // The error first: one keeps the place before it (Riverpod), which is not where to look.
             child: switch (origin) {
               AsyncValue(error: final LocationFailure failure) => _NoPosition(problem: failure.problem),
               AsyncValue(:final error?) => ErrorPanel(error: error, onRetry: () => ref.invalidate(cinemaOriginProvider)),
-              AsyncValue(value: final found?) => _CinemaList(origin: found, day: day),
+              AsyncValue(value: final found?) => _CinemaList(origin: found, filters: _filters),
               _ => const _Locating(),
             },
           ),
@@ -188,13 +175,14 @@ class _NoPosition extends ConsumerWidget {
 
 /// The cinemas near [origin] on [day], 20 at a time.
 class _CinemaList extends ConsumerWidget {
-  const _CinemaList({required this.origin, required this.day});
+  const _CinemaList({required this.origin, required this.filters});
 
   final CinemaOrigin origin;
-  final DateTime day;
+  final CinemaFilters filters;
 
-  FutureProvider<Paged<NearbyCinema>> _page(int page) =>
-      nearbyCinemasProvider((lat: origin.lat, lng: origin.lng, date: cinemaDateKey(day), page: page));
+  FutureProvider<Paged<NearbyCinema>> _page(int page) => nearbyCinemasProvider((
+    lat: origin.lat, lng: origin.lng, date: cinemaDateKey(filters.date), page: page, radiusKm: filters.radiusKm,
+  ));
 
   Future<void> _refresh(WidgetRef ref) async {
     try {
@@ -221,7 +209,7 @@ class _CinemaList extends ConsumerWidget {
       onRefresh: () => _refresh(ref),
       child: PagedBuilder<NearbyCinema>(
         // Another place or another day: from the first page again.
-        key: ValueKey('${origin.lat},${origin.lng},${cinemaDateKey(day)}'),
+        key: ValueKey('${origin.lat},${origin.lng},${cinemaDateKey(filters.date)},${filters.radiusKm}'),
         page: _page,
         builder: (context, pages, nearEnd) {
           if (pages.error != null) {
@@ -258,8 +246,8 @@ class _CinemaList extends ConsumerWidget {
                     icon: Icons.theaters_rounded,
                     title: 'Aucune séance à proximité',
                     message:
-                        'Aucun cinéma à moins de ${meta?.radiusKm ?? 20} km ne projette de film '
-                        '${cinemaDayName(day, now)}. Choisissez un autre jour ou un autre lieu.',
+                        'Aucun cinéma à moins de ${filters.radiusKm} km ne projette de film '
+                        '${cinemaDayName(filters.date, now)}. Modifiez les filtres ou le lieu.',
                     action: VxButton(
                       label: 'Choisir un lieu',
                       icon: Icons.search_rounded,
@@ -279,7 +267,23 @@ class _CinemaList extends ConsumerWidget {
           final titleItems = ref.watch(titlesByIdProvider(ratingsKey)).value ?? const <TitleRef, MediaItem>{};
           final externalRatings = ref.watch(externalRatingsByIdProvider(ratingsKey)).value ??
               const <TitleRef, Map<RatingSite, SiteRating>>{};
-          final count = pages.items.length;
+          final visibleCinemas = pages.items.map((cinema) {
+            if (filters.cinemaIds.isNotEmpty && !filters.cinemaIds.contains(cinema.id)) return null;
+            final films = cinema.films.where((film) {
+              if (filters.genre != null && !film.genres.contains(filters.genre)) return false;
+              if (filters.minRating != null) {
+                final title = film.tmdbId == null ? null : titleItems[(type: MediaType.movie, id: film.tmdbId!)];
+                final rating = title?.ratings.shown?.$2.value;
+                if (rating == null || rating < filters.minRating!) return false;
+              }
+              return true;
+            }).toList();
+            if (films.isEmpty) return null;
+            return NearbyCinema(id: cinema.id, name: cinema.name, distanceKm: cinema.distanceKm, address: cinema.address,
+              city: cinema.city, postalCode: cinema.postalCode, website: cinema.website, ticketingUrl: cinema.ticketingUrl,
+              logoUrl: cinema.logoUrl, films: films);
+          }).whereType<NearbyCinema>().toList();
+          final count = visibleCinemas.length;
           return ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: pageContentPadding(context),
@@ -289,22 +293,14 @@ class _CinemaList extends ConsumerWidget {
                 return Column(
                   children: [
                     PagedFooter(pages: pages, page: _page),
-                    if (pages.complete)
-                      Padding(
-                        padding: EdgeInsets.only(top: layout.sectionGap),
-                        child: Text(
-                          _source(meta?.syncedAt),
-                          textAlign: TextAlign.center,
-                          style: VxText.body(layout.captionSize, color: VxColors.textMuted),
-                        ),
-                      ),
+
                   ],
                 );
               }
               nearEnd(index, count);
               return Padding(
                 padding: EdgeInsets.only(bottom: layout.listGap),
-                child: CinemaCard(cinema: pages.items[index], titleItems: titleItems, externalRatings: externalRatings),
+                child: CinemaCard(cinema: visibleCinemas[index], titleItems: titleItems, externalRatings: externalRatings),
               );
             },
           );
@@ -313,15 +309,7 @@ class _CinemaList extends ConsumerWidget {
     );
   }
 
-  /// « Horaires fournis par les cinémas, via MesSéances · mis à jour à 14:05 ».
-  static String _source(DateTime? syncedAt) {
-    const source = 'Horaires fournis par les cinémas, via MesSéances';
-    if (syncedAt == null) return source;
-    final now = DateTime.now();
-    final time = '${syncedAt.hour.toString().padLeft(2, '0')}:${syncedAt.minute.toString().padLeft(2, '0')}';
-    final sameDay = syncedAt.year == now.year && syncedAt.month == now.month && syncedAt.day == now.day;
-    return sameDay ? '$source · mis à jour à $time' : '$source · mis à jour le ${syncedAt.day}/${syncedAt.month} à $time';
-  }
+
 }
 
 /// A cinema: its logo (the initials without one), its name and address; then its films, their
