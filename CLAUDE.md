@@ -871,8 +871,8 @@ lib/
   21/11/2026 ; API : `vixeo_backend/docs/notes.md`). **Plus de « Source des notes »** (supprimé le
   21/11/2026 : réglage `rating_source`, `RatingSource`, `RatingsLoader`). **Les autres sites
   reviennent dans « Notes » seulement** (le développeur, 22/11/2026) : à l'ouverture de la fenêtre
-  d'un film ou d'une série (`RatingButton(title:)`, jamais pour un épisode ni une carte),
-  `externalRatingsProvider` demande `GET /catalog/ratings` (MDBList côté API) : Trakt,
+  d'un film ou d'une série (`RatingButton(title:)` sur la fiche ; `CompactTitleRatings` sous le nom des films en séances cinéma),
+  `externalRatingsProvider` demande `GET /catalog/ratings` (MDBList côté API) à l'ouverture de la fiche ; les cartes cinéma utilisent `externalRatingsByIdProvider` et une requête groupée par lots de 100 titres : Trakt,
   Letterboxd, Rotten Tomatoes (critiques et public), Metacritic, MyAnimeList, sous IMDb et TMDb,
   chacun sur son échelle (`RatingSite.scale`, `RatingSite.format` : « 79 / 100 », « 4,3 / 5 »),
   chacun avec son logo (`RatingLogo`, `RatingSite.logoAsset` : `assets/images/ratings/<site>.png`,
@@ -886,7 +886,7 @@ lib/
   secours). Sans `ratings` (rangée légère de l'accueil pas encore complétée, titre que TMDb n'a pas
   pu donner) : **aucune note** (`MediaItem.shownRating` null), jamais `vote_average` seul, qui
   passerait pour la note choisie. Modèles `TitleRatings`, `SiteRating`, `RatingSite`
-  (`catalog/models.dart`) ; aucune requête de note par carte. Affichage (`TitleRatings.shown`,
+  (`catalog/models.dart`) ; les cartes cinéma affichent IMDb (sinon TMDb) et les notes MDBList disponibles sous le titre, puis ouvrent le même tableau `showAllRatings` que la fiche. Les notes IMDb et MDBList des cinémas sont chargées en lots via `/catalog/titles` et `/catalog/ratings`. Affichage (`TitleRatings.shown`,
   `MediaItem.shownRating`) : **la note d'IMDb, sinon celle de TMDb**, chacune avec son logo
   (`RatingLabel` : étoile verte, « 8,8 », `RatingLogo` : `assets/images/ratings/imdb.png`, tiré de
   `brand/ratings/imdb.svg` par `brand/tools/rating_logos.py`, Simple Icons CC0 ; taille et forme

@@ -28,6 +28,23 @@ class CatalogRepository {
     return item == null ? const {} : externalRatingsFromJson(item);
   }
 
+  /// MDBList ratings for several titles in one request per 100 ids (used by cinema cards).
+  Future<Map<TitleRef, Map<RatingSite, SiteRating>>> externalRatingsForTitles(List<TitleRef> titles) async {
+    final result = <TitleRef, Map<RatingSite, SiteRating>>{};
+    for (var i = 0; i < titles.length; i += 100) {
+      final batch = titles.skip(i).take(100).toList();
+      final ids = batch.map((title) => '${title.type.name}:${title.id}').join(',');
+      final json = await _api.get('/catalog/ratings', query: {'ids': ids});
+      for (final item in json['data'] is List ? json['data'] as List : const []) {
+        if (item is! Map<String, dynamic> || item['id'] is! int) continue;
+        final key = (type: MediaType.parse(item['type']), id: item['id'] as int);
+        final ratings = externalRatingsFromJson(item);
+        if (ratings.isNotEmpty) result[key] = ratings;
+      }
+    }
+    return result;
+  }
+
   Future<TitleDetails> movie(int id) async =>
       TitleDetails.fromJson((await _api.get('/catalog/movie/$id'))['data'] as Map<String, dynamic>);
 
@@ -180,6 +197,18 @@ final titlesByIdProvider = FutureProvider.autoDispose.family<Map<TitleRef, Media
   final items = await ref.read(catalogRepositoryProvider).titlesById(refs);
   return {for (final item in items) (type: item.type, id: item.id): item};
 });
+
+/// MDBList ratings for the currently loaded cinema films, fetched in batches rather than once per card.
+final externalRatingsByIdProvider =
+    FutureProvider.autoDispose.family<Map<TitleRef, Map<RatingSite, SiteRating>>, String>((ref, ids) async {
+      ref.watch(_catalogKeyProvider);
+      final titles = [
+        for (final key in ids.split(',').where((key) => key.contains(':')))
+          (type: MediaType.parse(key.split(':').first), id: int.parse(key.split(':').last)),
+      ];
+      if (titles.isEmpty) return const {};
+      return ref.read(catalogRepositoryProvider).externalRatingsForTitles(titles);
+    });
 
 /// Key of [titlesByIdProvider] for these titles (sorted: the same set, the same request).
 String titlesKey(Iterable<TitleRef> titles) =>

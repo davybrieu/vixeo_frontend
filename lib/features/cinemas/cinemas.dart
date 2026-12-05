@@ -143,6 +143,15 @@ class CinemaFilm {
   final int? minAge;
   final List<CinemaShowtime> showtimes;
 
+  /// Runtime displayed on its own line, never alongside genres.
+  String? get durationLabel => durationMin != null && durationMin! > 0 ? formatRuntime(durationMin) : null;
+
+  /// Genres displayed on their own line.
+  String? get genresLabel {
+    final value = genres.take(2).join(' · ');
+    return value.isEmpty ? null : value;
+  }
+
   /// « 2 h 46 · Science-fiction · 12+ ».
   String get facts => [
     if (durationMin != null && durationMin! > 0) formatRuntime(durationMin),
