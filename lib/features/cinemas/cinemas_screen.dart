@@ -289,8 +289,8 @@ class _CinemaList extends ConsumerWidget {
                 icon: Icons.filter_alt_off_rounded,
                 title: 'Aucun résultat',
                 message: 'Aucune séance ne correspond à ces filtres.',
-                action: VxButton(label: 'Modifier les filtres', icon: Icons.tune_rounded,
-                  kind: VxButtonKind.secondary, onPressed: () => ref.invalidate(nearbyCinemasProvider)),
+                action: VxButton(label: 'Actualiser', icon: Icons.refresh_rounded,
+                  kind: VxButtonKind.secondary, onPressed: () => ref.invalidate(_page(1))),
               )],
             );
           }
