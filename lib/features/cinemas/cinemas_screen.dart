@@ -460,60 +460,55 @@ class _FilmShowtimes extends StatelessWidget {
             ),
             SizedBox(width: layout.space(VxSpace.s)),
             Expanded(
-              child: VxFocusable(
-                borderRadius: layout.size(8, tv: 12),
-                focusScale: 1.02,
-                semanticLabel: facts.isEmpty ? film.title : '${film.title}, $facts',
-                onPressed: tmdbId == null ? null : openTitle,
-                child: SizedBox(
-                  width: double.infinity,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  VxFocusable(
+                    borderRadius: layout.size(8, tv: 12),
+                    focusScale: 1.02,
+                    semanticLabel: film.title,
+                    onPressed: tmdbId == null ? null : openTitle,
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Text(
                         film.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: VxText.title(layout.size(15, tv: 24)),
                       ),
-                      if (titleRatings.shown != null || externalRatings.isNotEmpty) ...[
-                        SizedBox(height: layout.space(VxSpace.xxs)),
-                        CompactTitleRatings(
-                          ratings: titleRatings,
-                          externalRatings: externalRatings,
-                          name: film.title,
-                          title: (type: MediaType.movie, id: tmdbId!),
-                          fontSize: layout.size(11, tv: 16),
-                        ),
-                      ],
-                      if (film.durationLabel case final duration?) ...[
-                        SizedBox(height: layout.space(VxSpace.xxs) / 2),
-                        Text(
-                          duration,
-                          style: VxText.body(layout.captionSize, color: VxColors.textSecondary),
-                        ),
-                      ],
-                      if (film.genresLabel case final genres?) ...[
-                        SizedBox(height: layout.size(2, tv: 4)),
-                        Text(
-                          genres,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: VxText.body(layout.captionSize, color: VxColors.textSecondary),
-                        ),
-                      ],
-                      if (film.minAge case final age? when age > 0) ...[
-                        SizedBox(height: layout.size(2, tv: 4)),
-                        Text(
-                          'Dès $age ans',
-                          style: VxText.body(layout.captionSize, color: VxColors.textSecondary),
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
-                ),
+                  if (titleRatings.shown != null || externalRatings.isNotEmpty) ...[
+                    SizedBox(height: layout.space(VxSpace.xxs)),
+                    CompactTitleRatings(
+                      ratings: titleRatings,
+                      externalRatings: externalRatings,
+                      name: film.title,
+                      title: (type: MediaType.movie, id: tmdbId!),
+                      fontSize: layout.size(11, tv: 16),
+                    ),
+                  ],
+                  if (film.durationLabel case final duration?) ...[
+                    SizedBox(height: layout.space(VxSpace.xxs) / 2),
+                    Text(duration, style: VxText.body(layout.captionSize, color: VxColors.textSecondary)),
+                  ],
+                  if (film.genresLabel case final genres?) ...[
+                    SizedBox(height: layout.size(2, tv: 4)),
+                    Text(
+                      genres,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: VxText.body(layout.captionSize, color: VxColors.textSecondary),
+                    ),
+                  ],
+                  if (film.minAge case final age? when age > 0) ...[
+                    SizedBox(height: layout.size(2, tv: 4)),
+                    Text('Dès $age ans', style: VxText.body(layout.captionSize, color: VxColors.textSecondary)),
+                  ],
+                ],
               ),
             ),
+
           ],
         ),
         SizedBox(height: layout.space(VxSpace.s)),
