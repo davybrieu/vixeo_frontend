@@ -15,7 +15,7 @@ class BackNavigationGuard extends StatelessWidget {
   final Widget child;
 
   /// Pages Back leaves the app from (after confirmation).
-  static const _entryPages = {'/home', '/sign-in', '/profiles', '/splash'};
+  static const _entryPages = {'/home', '/sign-in', '/profiles'};
 
   /// Sign-in pages, and where Back goes from them: the e-mail form, then the welcome page.
   static const _signInPages = {

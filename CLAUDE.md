@@ -286,7 +286,9 @@ lib/
   (demande du développeur, 30/11/2026 : plus de cercle ; il passe de 30 % à 100 % et revient,
   toutes les 1,6 s, sur une seule horloge pour tout le lancement ; immobile et entier quand le
   système demande moins d'animations), affiché par
-  l'écran de démarrage (`/splash`), pendant que la session et le profil unique se chargent et par
+  `AppShell` sur `/home` pendant que la session et le profil unique se chargent (plus de page
+  `/splash` depuis le 02/12/2026 : le routeur garde `/home`, sans transition, et rouvre ensuite le
+  lien demandé ; « Impossible de joindre le serveur » et « Réessayer » s'y affichent aussi), et par
   `AppShell` au premier chargement de l'accueil (sans la navigation, une seule fois par lancement).
   La carte TV de la connexion montre une forme vide, pas de cercle, en attendant son code. Ne pas
   ajouter d'autre indicateur au démarrage. Test : `test/app_loading_test.dart`.
@@ -871,8 +873,9 @@ lib/
   21/11/2026 ; API : `vixeo_backend/docs/notes.md`). **Plus de « Source des notes »** (supprimé le
   21/11/2026 : réglage `rating_source`, `RatingSource`, `RatingsLoader`). **Les autres sites
   reviennent dans « Notes » seulement** (le développeur, 22/11/2026) : à l'ouverture de la fenêtre
-  d'un film ou d'une série (`RatingButton(title:)` sur la fiche ; `CompactTitleRatings` sous le nom des films en séances cinéma),
-  `externalRatingsProvider` demande `GET /catalog/ratings` (MDBList côté API) à l'ouverture de la fiche ; les cartes cinéma utilisent `externalRatingsByIdProvider` et une requête groupée par lots de 100 titres : Trakt,
+  d'un film ou d'une série (`RatingButton(title:)` sur la fiche, la note d'un film de « Sorties au
+  cinéma » ; jamais pour un épisode ni par carte), `externalRatingsProvider` demande
+  `GET /catalog/ratings` (MDBList côté API) : Trakt,
   Letterboxd, Rotten Tomatoes (critiques et public), Metacritic, MyAnimeList, sous IMDb et TMDb,
   chacun sur son échelle (`RatingSite.scale`, `RatingSite.format` : « 79 / 100 », « 4,3 / 5 »),
   chacun avec son logo (`RatingLogo`, `RatingSite.logoAsset` : `assets/images/ratings/<site>.png`,
@@ -886,7 +889,8 @@ lib/
   secours). Sans `ratings` (rangée légère de l'accueil pas encore complétée, titre que TMDb n'a pas
   pu donner) : **aucune note** (`MediaItem.shownRating` null), jamais `vote_average` seul, qui
   passerait pour la note choisie. Modèles `TitleRatings`, `SiteRating`, `RatingSite`
-  (`catalog/models.dart`) ; les cartes cinéma affichent IMDb (sinon TMDb) et les notes MDBList disponibles sous le titre, puis ouvrent le même tableau `showAllRatings` que la fiche. Les notes IMDb et MDBList des cinémas sont chargées en lots via `/catalog/titles` et `/catalog/ratings`. Affichage (`TitleRatings.shown`,
+  (`catalog/models.dart`) ; aucune requête de note par carte (les films de « Sorties au cinéma » :
+  `/catalog/titles` par 20 cinémas). Affichage (`TitleRatings.shown`,
   `MediaItem.shownRating`) : **la note d'IMDb, sinon celle de TMDb**, chacune avec son logo
   (`RatingLabel` : étoile verte, « 8,8 », `RatingLogo` : `assets/images/ratings/imdb.png`, tiré de
   `brand/ratings/imdb.svg` par `brand/tools/rating_logos.py`, Simple Icons CC0 ; taille et forme
@@ -1032,37 +1036,42 @@ lib/
   (`watchCountryProvider`). Noms français (CLDR) et drapeaux (flag-icons, MIT, licence dans `assets/licenses`) :
   `lib/core/countries.dart` et `assets/images/flags/`, générés par `brand/tools/country_flags.py`.
   Test : `test/where_to_watch_test.dart`.
-- **« Sorties » : les séances des cinémas proches** (`CinemasScreen`, `/releases`, onglet et entrée
-  du rail après « Accueil », icône de salle de cinéma ; demande du développeur, 30/11/2026 : elle
-  remplace les sorties de la semaine de TMDb, `WeeklyReleasesScreen` supprimé ; API :
-  `vixeo_backend/docs/cinemas.md`, copie d'API Cinéma faite par l'API toutes les 30 min **autour
-  des lieux regardés dans l'appli** (offre gratuite : 100 requêtes par semaine), l'appli ne parle
-  jamais à API Cinéma) : `VxPageHeader` avec, **en haut à droite, le lieu**
-  (`VxHeaderAction`, « Lieu : Ma position. Changer de lieu ») ; dessous « Cinémas autour de … »
-  et les jours (aujourd'hui et les 6 suivants, « Aujourd’hui », « Demain », « Mer. 2 », dates du
-  calendrier) ; puis les cinémas, **le plus proche d'abord, 20 par 20 en défilant**
-  (`nearbyCinemasProvider`, `GET /cinemas/nearby?lat=&lng=&date=&page=`, `CinemasPage` : `available`,
-  `synced_at`) : `CinemaCard` = logo (`logo_url` : l'icône du site du cinéma servie par l'API, sur
-  fond blanc ; sinon ses initiales), nom et adresse, un appui ouvre son site (pas sur TV) ; puis chaque
-  film (affiche, titre, durée, genres et notes externes MDBList avec leurs logos ; un appui ouvre sa fiche
-  `/title/movie/{tmdb_id}`), puis les séances du jour sous l'affiche (`ShowtimeChip` : l'heure, la version « VF »,
-  « VO », « VOST », « VFST », « Doublé » et la salle « IMAX », « 3D », « Dolby »… en vert ; un appui
-  ouvre la réservation, pas sur TV ; lue « 20 h 30, version originale sous-titrée, IMAX,
-  réserver »). En bas : « Horaires fournis par les cinémas, via API Cinéma · mis à jour à 14:05 ».
-  **Le lieu** (`cinemaOriginProvider`) : par défaut **la position exacte de l'appareil**
-  (`DeviceLocator` / `GeolocatorLocator`, `location.dart`, paquet `geolocator` : la permission est
-  demandée à l'ouverture de la page ; Android `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`,
-  matériel de localisation facultatif ; iOS `NSLocationWhenInUseUsageDescription`), relue en
-  tirant la page vers le bas ; sans position (refusée, désactivée, introuvable, TV) : l'`EmptyState`
-  « Où êtes-vous ? » avec « Choisir un lieu » et « Autoriser » / « Ouvrir les réglages » /
-  « Activer la localisation » / « Réessayer ». **« Lieu »** (`CinemaPlaceScreen`, `/releases/place`) :
-  « Ma position », puis une ville, une adresse ou un code postal cherchés par l'API
-  (`cinemaPlacesProvider`, `GET /cinemas/places?q=`, 3 lettres au moins, après une pause de la
-  saisie) ; un appui choisit et revient ; choix gardé sur l'appareil (`cinemaPlaceSettingProvider`,
-  `vixeo.cinemas.place`). Aucune séance : `EmptyState` « Aucune séance à proximité » (« Choisir un
-  lieu ») ; lieu copié pour la première fois (`meta.syncing`, `CinemasPage.syncing`) : « Recherche
-  des séances » et « Actualiser » ; serveur sans séances : « Séances bientôt disponibles ». Distance
-  par défaut : celle de l'API (le rayon copié, 10 km). Test : `test/cinemas_test.dart`.
+- **« Sorties au cinéma » : les séances des cinémas proches** (`CinemasScreen`, `/releases`, onglet
+  et entrée du rail « Sorties » après « Accueil », icône de salle de cinéma ; **titre de la page
+  « Sorties au cinéma »**, demande du développeur, 07/12/2026 ; API : `vixeo_backend/docs/cinemas.md`,
+  copie de **MesSéances** faite par l'API toutes les 30 min, l'appli ne parle jamais à MesSéances) :
+  `VxPageHeader` avec, **en haut à droite, « Filtres »** (`VxHeaderAction`, vert quand un filtre ou
+  un autre jour que aujourd'hui est choisi ; demande du développeur, 05/12/2026 : plus de puces des
+  jours ni de bouton du lieu dans l'en-tête) : `showCinemaFilters` (`cinema_filters_sheet.dart`,
+  feuille du bas) : rayon (1 à 100 km, 20 par défaut), date (aujourd'hui et les 6 jours suivants),
+  cinémas (les 20 plus proches ce jour-là), genre (`meta.genres` de l'API), note minimale et
+  « Modifier le lieu » ; puis les cinémas, **le plus proche d'abord, 20 par 20 en défilant**
+  (`nearbyCinemasProvider`, `GET /cinemas/nearby?lat=&lng=&date=&page=&radius_km=&genre=&cinemas=` :
+  **rayon, jour, cinémas et genre appliqués par l'API avant la pagination** ; seule la note
+  minimale (IMDb, sinon TMDb) est appliquée par l'appli, qui lit les pages suivantes quand tout ce
+  qu'elle a lu est écarté ; `CinemasPage` : `available`, `synced_at`, `genres`) : `CinemaCard` =
+  logo (`logo_url` : l'icône du site du cinéma, sur fond blanc ; sinon ses initiales), nom et
+  adresse (sans distance), un appui ouvre son site (pas sur TV) ; puis chaque film (affiche, titre,
+  année, note IMDb sinon TMDb, durée, genres et âge : `TitleFacts` ; un appui sur le titre ouvre sa
+  fiche `/title/movie/{tmdb_id}`, un appui sur la note ouvre « Notes », `showAllRatings`, qui
+  demande alors seulement les autres sites à MDBList, **jamais par carte**), puis les séances du
+  jour sous l'affiche (`ShowtimeChip` : l'heure, la version « VF », « VO », « VOSTFR », « VF SME »,
+  « VFSTF » et la salle « IMAX », « 3D », « Dolby »… en vert ; un appui ouvre la réservation, pas sur
+  TV). Les notes des films : `titlesByIdProvider` **une requête par 20 cinémas** (celles des pages
+  déjà lues restent quand la suivante arrive). En bas : « Horaires fournis par les cinémas, via
+  MesSéances · mis à jour à 14:05 ». **Le lieu** (`cinemaOriginProvider`) : par défaut **la position
+  exacte de l'appareil** (`DeviceLocator` / `GeolocatorLocator`, `location.dart`, paquet
+  `geolocator` : la permission est demandée à l'ouverture de la page ; Android
+  `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`, matériel de localisation facultatif ; iOS
+  `NSLocationWhenInUseUsageDescription`), relue en tirant la page vers le bas ; sans position
+  (refusée, désactivée, introuvable, TV) : l'`EmptyState` « Où êtes-vous ? » avec « Choisir un
+  lieu » et « Autoriser » / « Ouvrir les réglages » / « Activer la localisation » / « Réessayer ».
+  **« Lieu »** (`CinemaPlaceScreen`, `/releases/place`) : « Ma position », puis une ville, une
+  adresse ou un code postal cherchés par l'API (`cinemaPlacesProvider`, `GET /cinemas/places?q=`,
+  3 lettres au moins, après une pause de la saisie) ; un appui choisit et revient ; choix gardé sur
+  l'appareil (`cinemaPlaceSettingProvider`, `vixeo.cinemas.place`). Aucune séance : `EmptyState`
+  « Aucune séance à proximité » (« Choisir un lieu ») ; aucun film pour la note minimale : « Aucun
+  résultat » ; serveur sans séances : « Séances bientôt disponibles ». Test : `test/cinemas_test.dart`.
 - **« Bandes-annonces »** (demande du développeur, 25/11/2026 : une rangée comme la filmographie,
   **plus de bouton « Bande-annonce »**) : sur la fiche, après les épisodes, une rangée de toutes
   les bandes-annonces et teasers (`TitleDetails.trailers`, `trailers` de l'API, le meilleur
@@ -1289,7 +1298,7 @@ lib/
   (tapé dans l'appli du téléphone), profil unique résolu automatiquement après la connexion, accueil (carrousel / grande image, « Continuer à regarder », rangées),
   fiche film et série (saisons, épisodes avec date de diffusion, distribution, recommandations,
   bande-annonce, « À voir » et listes, Vu, avis sur le film et la série, raccourcis « Où regarder »,
-  « Commentaires », « Avis », « Vu par »), « Sorties » (séances des cinémas proches), page personne (`/person/:id` :
+  « Commentaires », « Avis », « Vu par »), « Sorties au cinéma » (séances des cinémas proches, filtres), page personne (`/person/:id` :
   biographie, « Connu pour », films et séries à part ; ouverte depuis
   la distribution et la recherche), recherche (filtres type / genre / années, tri, grande image
   sur grand écran, résultats groupés, recherches récentes synchronisées), notes IMDb (jeux de

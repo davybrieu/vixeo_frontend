@@ -11,23 +11,26 @@ import '../../core/widgets/focus_navigation.dart' show vxTraversalPolicy;
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
 import '../catalog/catalog_repository.dart';
-import '../catalog/models.dart' show MediaItem, MediaType, Paged, RatingSite, SiteRating, TitleRatings, TitleSummary;
-import '../ratings/ratings_sheet.dart' show showAllRatings;
 import '../catalog/hero.dart' show TitleFacts;
+import '../catalog/models.dart' show MediaItem, MediaType, Paged, TitleRatings, TitleSummary;
 import '../catalog/paging.dart';
+import '../ratings/ratings_sheet.dart' show showAllRatings;
 import 'cinema_filters_sheet.dart';
 import 'cinema_place_screen.dart';
 import 'cinemas.dart';
 import 'location.dart';
 
-/// « Sorties » (tab, `/releases`; developer's request, 30/11/2026): the cinemas near a place, the
-/// nearest first, each with its logo, its films and their showtimes of the day (« 20:30 · VOST »).
-/// At the top right, the place (`/releases/place`): the device's exact position by default, or a
-/// town or an address. Under the title, the day (today and the 6 days after it). A press on a
-/// showtime opens its booking page (not on a TV), on a film its page in Vixeo.
+/// « Sorties au cinéma » (tab, `/releases`; developer's request, 30/11/2026): the cinemas near a
+/// place, the nearest first, each with its logo, its films and their showtimes of the day
+/// (« 20:30 · VOSTFR »). At the top right, « Filtres » (`showCinemaFilters`): the radius, the day,
+/// some cinemas, a genre, a minimum rating, and the place (`/releases/place`: the device's exact
+/// position by default, or a town or an address). A press on a showtime opens its booking page
+/// (not on a TV), on a film its page in Vixeo.
 ///
 /// The showtimes come from the API (its copy of MesSéances, vixeo_backend/docs/cinemas.md),
-/// 20 cinemas at a time, the next ones while scrolling.
+/// 20 cinemas at a time, the next ones while scrolling. The API applies the radius, the day, the
+/// cinemas and the genre before paging; only the minimum rating (IMDb, else TMDb, that the API
+/// doesn't keep for cinemas) is applied here.
 class CinemasScreen extends ConsumerStatefulWidget {
   const CinemasScreen({super.key});
 
@@ -40,34 +43,41 @@ class CinemasScreen extends ConsumerStatefulWidget {
 class _CinemasScreenState extends ConsumerState<CinemasScreen> {
   CinemaFilters _filters = CinemaFilters(radiusKm: 20, date: DateTime.now());
 
+  /// The filter panel. Its cinemas: the 20 nearest ones within the radius that day, and its genres
+  /// those the API gives for that day (the first page, in the cache when no filter is set).
   Future<void> _openFilters(BuildContext context, CinemaOrigin origin) async {
-    final query = (lat: origin.lat, lng: origin.lng, date: cinemaDateKey(_filters.date), page: 1, radiusKm: 100);
-    List<NearbyCinema> cinemas = const [];
+    var cinemas = const <NearbyCinema>[];
+    var genres = const <String>[];
     try {
-      final firstPage = await ref.read(nearbyCinemasProvider(query).future);
-      final all = [...firstPage.items];
-      for (var page = 2; page <= firstPage.totalPages; page++) {
-        final next = await ref.read(nearbyCinemasProvider((
+      final first = await ref.read(
+        nearbyCinemasProvider((
           lat: origin.lat,
           lng: origin.lng,
           date: cinemaDateKey(_filters.date),
-          page: page,
-          radiusKm: 100,
-        )).future);
-        all.addAll(next.items);
-      }
-      cinemas = all;
-    } catch (_) {}
-    final genres = <String>{for (final cinema in cinemas) for (final film in cinema.films) ...film.genres}.toList()..sort();
+          page: 1,
+          radiusKm: _filters.radiusKm,
+          genre: null,
+          cinemas: '',
+        )).future,
+      );
+      cinemas = first.items;
+      genres =
+          (first is CinemasPage ? first.genres : null) ??
+          ({for (final cinema in cinemas) for (final film in cinema.films) ...film.genres}.toList()..sort());
+    } catch (_) {
+      // The panel opens anyway, without the lists.
+    }
     if (!mounted || !context.mounted) return;
     final selected = await showCinemaFilters(context, initial: _filters, cinemas: cinemas, genres: genres);
     if (!mounted || !context.mounted || selected == null) return;
     if (selected.changePlace) {
-      context.push(CinemaPlaceScreen.location);
+      _choosePlace(context);
       return;
     }
     setState(() => _filters = selected);
   }
+
+  bool _isToday(DateTime day, DateTime now) => day.year == now.year && day.month == now.month && day.day == now.day;
 
   @override
   Widget build(BuildContext context) {
@@ -80,12 +90,12 @@ class _CinemasScreenState extends ConsumerState<CinemasScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           VxPageHeader(
-            title: 'Sorties',
+            title: 'Sorties au cinéma',
             actions: [
               VxHeaderAction(
                 icon: Icons.tune_rounded,
                 label: 'Filtres',
-                active: !_filters.isDefault || _filters.date.day != now.day || _filters.date.month != now.month || _filters.date.year != now.year,
+                active: !_filters.isDefault || !_isToday(_filters.date, now),
                 onPressed: origin.value == null ? null : () => _openFilters(context, origin.value!),
               ),
             ],
@@ -190,8 +200,18 @@ class _CinemaList extends ConsumerWidget {
   final CinemaOrigin origin;
   final CinemaFilters filters;
 
+  /// How many cinemas a key of [titlesByIdProvider] covers: the films of a page are asked once,
+  /// those of the pages before keep their answer while the next ones load.
+  static const _titlesChunk = 20;
+
   FutureProvider<Paged<NearbyCinema>> _page(int page) => nearbyCinemasProvider((
-    lat: origin.lat, lng: origin.lng, date: cinemaDateKey(filters.date), page: page, radiusKm: filters.radiusKm,
+    lat: origin.lat,
+    lng: origin.lng,
+    date: cinemaDateKey(filters.date),
+    page: page,
+    radiusKm: filters.radiusKm,
+    genre: filters.genre,
+    cinemas: (filters.cinemaIds.toList()..sort()).join(','),
   ));
 
   Future<void> _refresh(WidgetRef ref) async {
@@ -219,7 +239,10 @@ class _CinemaList extends ConsumerWidget {
       onRefresh: () => _refresh(ref),
       child: PagedBuilder<NearbyCinema>(
         // Another place or another day: from the first page again.
-        key: ValueKey('${origin.lat},${origin.lng},${cinemaDateKey(filters.date)},${filters.radiusKm}'),
+        key: ValueKey(
+          '${origin.lat},${origin.lng},${cinemaDateKey(filters.date)},${filters.radiusKm},'
+          '${filters.genre},${(filters.cinemaIds.toList()..sort()).join(',')}',
+        ),
         page: _page,
         builder: (context, pages, nearEnd) {
           if (pages.error != null) {
@@ -268,44 +291,47 @@ class _CinemaList extends ConsumerWidget {
               ],
             );
           }
-          final filmRefs = [
-            for (final cinema in pages.items)
-              for (final film in cinema.films)
-                if (film.tmdbId != null) (type: MediaType.movie, id: film.tmdbId!),
-          ];
-          final ratingsKey = titlesKey(filmRefs);
-          final titleItems = ref.watch(titlesByIdProvider(ratingsKey)).value ?? const <TitleRef, MediaItem>{};
-          final externalRatings = ref.watch(externalRatingsByIdProvider(ratingsKey)).value ??
-              const <TitleRef, Map<RatingSite, SiteRating>>{};
-          final visibleCinemas = pages.items.map((cinema) {
-            if (filters.cinemaIds.isNotEmpty && !filters.cinemaIds.contains(cinema.id)) return null;
-            final films = cinema.films.where((film) {
-              if (filters.genre != null && !film.genres.contains(filters.genre)) return false;
-              if (filters.minRating != null) {
-                final title = film.tmdbId == null ? null : titleItems[(type: MediaType.movie, id: film.tmdbId!)];
-                final shownRating = (title?.ratings)?.shown;
-                final rating = shownRating == null ? null : shownRating.$2.value;
-                if (rating == null || rating < filters.minRating!) return false;
-              }
-              return true;
-            }).toList();
-            if (films.isEmpty) return null;
-            return NearbyCinema(id: cinema.id, name: cinema.name, distanceKm: cinema.distanceKm, address: cinema.address,
-              city: cinema.city, postalCode: cinema.postalCode, website: cinema.website, ticketingUrl: cinema.ticketingUrl,
-              logoUrl: cinema.logoUrl, films: films);
-          }).whereType<NearbyCinema>().toList();
-          final count = visibleCinemas.length;
+          // The IMDb (else TMDb) ratings of the films: one request per 20 cinemas.
+          final titleItems = <TitleRef, MediaItem>{};
+          var titlesLoading = false;
+          for (var start = 0; start < pages.items.length; start += _titlesChunk) {
+            final refs = [
+              for (final cinema in pages.items.skip(start).take(_titlesChunk))
+                for (final film in cinema.films)
+                  if (film.tmdbId != null) (type: MediaType.movie, id: film.tmdbId!),
+            ];
+            if (refs.isEmpty) continue;
+            final titles = ref.watch(titlesByIdProvider(titlesKey(refs)));
+            titleItems.addAll(titles.value ?? const {});
+            titlesLoading = titlesLoading || titles.isLoading;
+          }
+          final minRating = filters.minRating;
+          final cinemas = minRating == null
+              ? pages.items
+              : [
+                  for (final cinema in pages.items)
+                    if (cinema.withFilms(cinema.films.where((film) => _rated(film, titleItems, minRating)).toList())
+                        case final kept?)
+                      kept,
+                ];
+          final count = cinemas.length;
           if (count == 0) {
+            // Every cinema read so far filtered out: the next page, or the ratings still to come.
+            if (!pages.complete || titlesLoading) {
+              if (pages.failedPage != null) return Center(child: PagedFooter(pages: pages, page: _page));
+              if (!pages.complete) nearEnd(0, 0);
+              return const Center(child: CircularProgressIndicator());
+            }
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: pageContentPadding(context),
-              children: [EmptyState(
-                icon: Icons.filter_alt_off_rounded,
-                title: 'Aucun résultat',
-                message: 'Aucune séance ne correspond à ces filtres.',
-                action: VxButton(label: 'Actualiser', icon: Icons.refresh_rounded,
-                  kind: VxButtonKind.secondary, onPressed: () => ref.invalidate(_page(1))),
-              )],
+              children: const [
+                EmptyState(
+                  icon: Icons.filter_alt_off_rounded,
+                  title: 'Aucun résultat',
+                  message: 'Aucun film ne correspond à ces filtres. Modifiez-les avec le bouton en haut à droite.',
+                ),
+              ],
             );
           }
           return ListView.builder(
@@ -317,14 +343,23 @@ class _CinemaList extends ConsumerWidget {
                 return Column(
                   children: [
                     PagedFooter(pages: pages, page: _page),
-
+                    if (pages.complete)
+                      Padding(
+                        padding: EdgeInsets.only(top: layout.sectionGap),
+                        child: Text(
+                          _source(meta?.syncedAt),
+                          textAlign: TextAlign.center,
+                          style: VxText.body(layout.captionSize, color: VxColors.textMuted),
+                        ),
+                      ),
                   ],
                 );
               }
               nearEnd(index, count);
+              final cinema = cinemas[index];
               return Padding(
                 padding: EdgeInsets.only(bottom: layout.listGap),
-                child: CinemaCard(cinema: visibleCinemas[index], titleItems: titleItems, externalRatings: externalRatings),
+                child: CinemaCard(cinema: cinema, titleItems: titleItems),
               );
             },
           );
@@ -333,17 +368,31 @@ class _CinemaList extends ConsumerWidget {
     );
   }
 
+  /// The film's rating (IMDb, else TMDb) reaches [minRating]; a film without one is left out.
+  static bool _rated(CinemaFilm film, Map<TitleRef, MediaItem> titles, double minRating) {
+    final title = film.tmdbId == null ? null : titles[(type: MediaType.movie, id: film.tmdbId!)];
+    final shown = title?.shownRating;
+    return shown != null && shown.$2.value >= minRating;
+  }
 
+  /// « Horaires fournis par les cinémas, via MesSéances · mis à jour à 14:05 ».
+  static String _source(DateTime? syncedAt) {
+    const source = 'Horaires fournis par les cinémas, via MesSéances';
+    if (syncedAt == null) return source;
+    final now = DateTime.now();
+    final time = '${syncedAt.hour.toString().padLeft(2, '0')}:${syncedAt.minute.toString().padLeft(2, '0')}';
+    final sameDay = syncedAt.year == now.year && syncedAt.month == now.month && syncedAt.day == now.day;
+    return sameDay ? '$source · mis à jour à $time' : '$source · mis à jour le ${syncedAt.day}/${syncedAt.month} à $time';
+  }
 }
 
 /// A cinema: its logo (the initials without one), its name and address; then its films, their
-/// MDBList ratings and their showtimes of the day.
+/// rating (IMDb, else TMDb: [titleItems]) and their showtimes of the day.
 class CinemaCard extends ConsumerWidget {
-  const CinemaCard({super.key, required this.cinema, this.titleItems = const {}, this.externalRatings = const {}});
+  const CinemaCard({super.key, required this.cinema, this.titleItems = const {}});
 
   final NearbyCinema cinema;
   final Map<TitleRef, MediaItem> titleItems;
-  final Map<TitleRef, Map<RatingSite, SiteRating>> externalRatings;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -426,9 +475,6 @@ class CinemaCard extends ConsumerWidget {
             _FilmShowtimes(
               film: film,
               title: film.tmdbId == null ? null : titleItems[(type: MediaType.movie, id: film.tmdbId!)],
-              externalRatings: film.tmdbId == null
-                  ? const {}
-                  : externalRatings[(type: MediaType.movie, id: film.tmdbId!)] ?? const {},
             ),
           ],
         ],
@@ -437,13 +483,13 @@ class CinemaCard extends ConsumerWidget {
   }
 }
 
-/// A film of a cinema: its poster, title and MDBList ratings, then showtimes below the poster.
+/// A film of a cinema: its poster, title, year, rating (a press opens « Notes », which asks the
+/// other sites' ratings then, never per card), duration and genres; its showtimes below.
 class _FilmShowtimes extends StatelessWidget {
-  const _FilmShowtimes({required this.film, required this.title, required this.externalRatings});
+  const _FilmShowtimes({required this.film, required this.title});
 
   final CinemaFilm film;
   final MediaItem? title;
-  final Map<RatingSite, SiteRating> externalRatings;
 
   @override
   Widget build(BuildContext context) {
@@ -511,7 +557,6 @@ class _FilmShowtimes extends StatelessWidget {
                             ratings: titleRatings,
                             name: film.title,
                             title: tmdbId == null ? null : (type: MediaType.movie, id: tmdbId),
-                            externalRatings: externalRatings,
                           ),
                   ),
                 ],

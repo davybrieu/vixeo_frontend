@@ -9,7 +9,7 @@ import '../catalog/models.dart';
 import 'location.dart';
 
 // « Sorties »: the cinemas near a place, their films and their showtimes (developer's request,
-// 30/11/2026). The API keeps a copy of MesSéances's showtimes (vixeo_backend/docs/cinemas.md):
+// 30/11/2026). The API keeps a copy of MesSéances' showtimes (vixeo_backend/docs/cinemas.md):
 // the app never talks to MesSéances.
 
 /// A showtime: « 20:30 », its version (VF, VOST…), its format (IMAX, 3D…).
@@ -143,15 +143,6 @@ class CinemaFilm {
   final int? minAge;
   final List<CinemaShowtime> showtimes;
 
-  /// Runtime displayed on its own line, never alongside genres.
-  String? get durationLabel => durationMin != null && durationMin! > 0 ? formatRuntime(durationMin) : null;
-
-  /// Genres displayed on their own line.
-  String? get genresLabel {
-    final value = genres.take(2).join(' · ');
-    return value.isEmpty ? null : value;
-  }
-
   /// « 2 h 46 · Science-fiction · 12+ ».
   String get facts => [
     if (durationMin != null && durationMin! > 0) formatRuntime(durationMin),
@@ -191,6 +182,22 @@ class NearbyCinema {
     ],
   );
 
+  /// The same cinema with only [kept] of its films; null when none is kept.
+  NearbyCinema? withFilms(List<CinemaFilm> kept) => kept.isEmpty
+      ? null
+      : NearbyCinema(
+          id: id,
+          name: name,
+          distanceKm: distanceKm,
+          address: address,
+          city: city,
+          postalCode: postalCode,
+          website: website,
+          ticketingUrl: ticketingUrl,
+          logoUrl: logoUrl,
+          films: kept,
+        );
+
   final String id;
   final String name;
   final double distanceKm;
@@ -228,6 +235,7 @@ class CinemasPage extends Paged<NearbyCinema> {
     this.radiusKm = 20,
     this.syncedAt,
     this.syncing = false,
+    this.genres,
   });
 
   factory CinemasPage.fromJson(Map<String, dynamic> json) {
@@ -244,6 +252,7 @@ class CinemasPage extends Paged<NearbyCinema> {
       radiusKm: meta['radius_km'] as int? ?? 20,
       syncedAt: DateTime.tryParse(meta['synced_at'] as String? ?? '')?.toLocal(),
       syncing: meta['syncing'] == true,
+      genres: meta['genres'] is List ? [for (final genre in meta['genres'] as List) if (genre is String) genre] : null,
     );
   }
 
@@ -256,6 +265,10 @@ class CinemasPage extends Paged<NearbyCinema> {
 
   /// A first import is still running on the server.
   final bool syncing;
+
+  /// The genres of the films shown within the radius that day, whatever the filters (first page
+  /// only; null from an API of before).
+  final List<String>? genres;
 }
 
 /// A place chosen on « Lieu » (a town, an address), kept on the device.
@@ -296,7 +309,9 @@ class CinemaPlace {
   int get hashCode => Object.hash(label, lat, lng);
 }
 
-typedef NearbyQuery = ({double lat, double lng, String date, int page, int radiusKm});
+/// [genre]: only its films; [cinemas]: only these cinemas, their ids separated by commas (sorted:
+/// the same choice, the same request), empty for all. Both are applied by the API, before paging.
+typedef NearbyQuery = ({double lat, double lng, String date, int page, int radiusKm, String? genre, String cinemas});
 
 class CinemasRepository {
   CinemasRepository(this._api);
@@ -307,7 +322,15 @@ class CinemasRepository {
   Future<CinemasPage> nearby(NearbyQuery query) async => CinemasPage.fromJson(
     await _api.get(
       '/cinemas/nearby',
-      query: {'lat': query.lat, 'lng': query.lng, 'date': query.date, 'page': query.page, 'radius_km': query.radiusKm},
+      query: {
+        'lat': query.lat,
+        'lng': query.lng,
+        'date': query.date,
+        'page': query.page,
+        'radius_km': query.radiusKm,
+        if (query.genre != null) 'genre': query.genre,
+        if (query.cinemas.isNotEmpty) 'cinemas': query.cinemas,
+      },
     ),
   );
 

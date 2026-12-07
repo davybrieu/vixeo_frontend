@@ -9,6 +9,7 @@ import '../../core/device/layout.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focus_navigation.dart';
+import '../../core/widgets/focusable.dart';
 import '../library/actions.dart';
 import '../ratings/rating_view.dart';
 import 'catalog_repository.dart';
@@ -424,11 +425,19 @@ class TitleFacts extends StatelessWidget {
                   runSpacing: fontSize * 0.4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (rating != null)
-                      GestureDetector(
-                        onTap: onRatingTap,
-                        child: RatingLabel(site: rating.$1, value: rating.$2.value, fontSize: fontSize),
-                      ),
+                    if (rating != null && onRatingTap != null)
+                      // Pressable with the remote too (« Sorties au cinéma »).
+                      VxFocusable(
+                        borderRadius: fontSize * 0.5,
+                        focusScale: 1.04,
+                        semanticLabel: 'Note ${rating.$1.label} : ${formatRating(rating.$2.value)} sur 10. Voir les notes',
+                        onPressed: onRatingTap,
+                        child: ExcludeSemantics(
+                          child: RatingLabel(site: rating.$1, value: rating.$2.value, fontSize: fontSize),
+                        ),
+                      )
+                    else if (rating != null)
+                      RatingLabel(site: rating.$1, value: rating.$2.value, fontSize: fontSize),
                     if (year != null) Text('$year', style: meta),
                     if (summary.length != null) Text(summary.length!, style: meta),
                     if (summary.ageLabel != null) VxBadge(summary.ageLabel!, outlined: true, fontSize: badgeFontSize),

@@ -175,9 +175,8 @@ Future<_Setup> _pump(
             ratings: TitleRatings(imdb: SiteRating(8.5, 120000), imdbId: 'tt15239678'),
           ),
         }),
-        externalRatingsByIdProvider.overrideWith((ref, ids) async => {
-          (type: MediaType.movie, id: 693134): const {RatingSite.trakt: SiteRating(82, 1200)},
-        }),
+        // The other sites: asked when « Notes » opens, never per card.
+        externalRatingsProvider.overrideWith((ref, title) async => const {RatingSite.trakt: SiteRating(82, 1200)}),
         nearbyCinemasProvider.overrideWith((ref, query) async {
           asked.add(query);
           return CinemasPage.fromJson(_page(cinemas ?? [_cinema()], available: available, syncing: syncing));
@@ -209,6 +208,8 @@ void main() {
     final page = CinemasPage.fromJson(_page([_cinema()], available: false));
     expect(page.available, isFalse);
     expect(page.radiusKm, 20);
+    expect(page.genres, isNull);
+    expect(CinemasPage.fromJson({'data': const [], 'meta': {'genres': ['Comédie', 'Drame']}}).genres, ['Comédie', 'Drame']);
     final cinema = page.items.single;
     expect(cinema.name, 'UGC Ciné Cité Les Halles');
     expect(cinema.where, '7 place de la Rotonde · Paris');
@@ -246,6 +247,8 @@ void main() {
     expect(setup.locator.asked, 1);
     expect(setup.asked.single.lat, 48.853);
     expect(setup.asked.single.date, cinemaDateKey(DateTime.now()));
+    expect((setup.asked.single.genre, setup.asked.single.cinemas), (null, ''));
+    expect(find.text('Sorties au cinéma'), findsOneWidget);
     expect(find.text('Cinémas autour de votre position'), findsNothing);
     expect(_pressable('Filtres'), findsOneWidget);
     expect(find.text('Aujourd’hui'), findsNothing);
