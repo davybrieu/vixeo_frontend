@@ -688,7 +688,7 @@ class SocialCollectionScreen extends ConsumerWidget {
                   ),
               ],
             ),
-            // Mine: « Retrouver mes amis » and « Inviter des amis » over my following, « Mes demandes
+            // Mine: « Retrouver mes amis » over my following, « Mes demandes
             // d’abonnement » over my followers (developer's request, 07/12/2026).
             if (mine && handle != null && handle.isNotEmpty) _MyConnectionsActions(username: handle, followers: followers),
             Expanded(
@@ -727,8 +727,8 @@ class SocialCollectionScreen extends ConsumerWidget {
 
 enum _Kind { toWatch, liked, watched, reviews, followers, following }
 
-/// Over my « Abonnements »: « Retrouver mes amis » (my phone's contacts) and « Inviter des amis »
-/// (my profile's link, to share); over my « Abonnés »: « Mes demandes d’abonnement » and how many
+/// Over my « Abonnements »: « Retrouver mes amis » (my phone's contacts; no « Inviter des amis »,
+/// developer's request, 07/12/2026); over my « Abonnés »: « Mes demandes d’abonnement » and how many
 /// wait.
 class _MyConnectionsActions extends ConsumerWidget {
   const _MyConnectionsActions({required this.username, required this.followers});
@@ -755,8 +755,6 @@ class _MyConnectionsActions extends ConsumerWidget {
         ),
       ];
     } else {
-      final url = ref.watch(socialProfileProvider(username)).value?.shareUrl ??
-          'https://vixeo.app/member/${Uri.encodeComponent(username)}';
       tiles = [
         SettingsTile(
           icon: Icons.contacts_rounded,
@@ -765,20 +763,6 @@ class _MyConnectionsActions extends ConsumerWidget {
           subtitle: 'Parmi les contacts de votre téléphone',
           onPressed: () => context.push(FindFriendsScreen.location),
         ),
-        if (canShareLinks)
-          SettingsTile(
-            icon: Icons.ios_share_rounded,
-            color: SettingsColors.purple,
-            title: 'Inviter des amis',
-            subtitle: 'Envoyez-leur le lien de votre profil',
-            onPressed: () => shareLink(
-              ref,
-              context,
-              url: url,
-              message: 'Rejoins-moi sur Vixeo pour partager nos films et nos séries : @$username',
-              subject: 'Vixeo',
-            ),
-          ),
       ];
     }
     return Padding(

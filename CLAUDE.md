@@ -594,7 +594,7 @@ lib/
   d'abonnement** : une ligne en haut de mes « Abonnés » (`_MyConnectionsActions`, avec leur nombre)
   ouvre `FollowRequestsScreen` (`/profile/follow-requests`, ✓ / ✕ : `FollowRequestRow`, la même ligne
   que « Notifications ») ; en haut de mes « Abonnements » : « Retrouver mes amis »
-  (`FindFriendsScreen`) et « Inviter des amis » (le lien de mon profil, `shareLink`). **J'aime** : cœur à droite de l'avis d'un autre membre
+  (`FindFriendsScreen`) ; **pas de « Inviter des amis »** (retiré, demande du développeur, 07/12/2026). **J'aime** : cœur à droite de l'avis d'un autre membre
   (`ReviewLikeButton`, `reviewLikesProvider` : affiché tout de suite, gardé par id d'avis, remis
   en cas d'échec), avec le nombre ; mes avis montrent leur nombre
   de J'aime (pas de cœur). Push : réglage « Activité » (`SocialAlertsSetting`, activé par défaut,
@@ -795,8 +795,9 @@ lib/
     « Powered by GIPHY » en bas, exigé par GIPHY) et « Spoilers » ; partir avec un brouillon
     demande **« Abandonner le commentaire ? »** (« Votre brouillon et vos pièces jointes seront
     perdus. », « Abandonner » / « Continuer à écrire », `showVxConfirm(cancel:)`). Un appui sur un
-    commentaire ouvre son fil (`CommentThreadScreen`, `/comments/:id`) : le titre ou « Sur l’avis
-    de @lea · Dune », les commentaires auxquels il répond, le commentaire, ses réponses et, en bas,
+    commentaire ouvre son fil (`CommentThreadScreen`, `/comments/:id`) : **ni le nom du titre ni
+    « 1 réponse »** (demande du développeur, 07/12/2026) : les commentaires auxquels il répond, le
+    commentaire, un trait, ses réponses et, en bas,
     « Répondre à … » qui ouvre la même page pour écrire (« En réponse à @max »). Notifications
     `title_comment_reply`, `title_comment_like` et `review_comment` (ouvrent le fil ; « Photo » /
     « GIF » pour un commentaire sans texte). Test : `test/title_comments_test.dart`.

@@ -409,15 +409,6 @@ class _ThreadState extends ConsumerState<_Thread> {
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    final thread = widget.thread;
-    final name = thread.titleName;
-    final reviewAuthor = thread.reviewAuthor;
-    final onReview = _comment.reviewId != null;
-    final about = onReview
-        ? 'Sur l’avis de ${reviewAuthor == null ? 'un membre' : '@${reviewAuthor.username}'}${name == null ? '' : ' · $name'}'
-        : name == null
-        ? 'Voir la fiche'
-        : 'Sur $name';
     return NetworkPage(
       title: 'Commentaire',
       controller: _scroll,
@@ -427,40 +418,7 @@ class _ThreadState extends ConsumerState<_Thread> {
       },
       bottom: canWriteComments(ref) ? _ReplyBar(name: _comment.authorName, onPressed: _reply) : null,
       children: [
-        // The movie or show it is about, or the review.
-        VxFocusable(
-          borderRadius: layout.size(VxRadius.button, tv: VxRadius.buttonTv),
-          semanticLabel: onReview ? '$about. Voir l’avis' : '$about. Voir la fiche',
-          onPressed: () => context.push(
-            onReview ? reviewLocation(_comment.reviewId!) : titlePath(_comment.title.type, _comment.title.id),
-          ),
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xxs)),
-            child: Row(
-              children: [
-                Icon(
-                  onReview
-                      ? Icons.rate_review_outlined
-                      : _comment.title.type == MediaType.tv
-                      ? Icons.tv_rounded
-                      : Icons.movie_outlined,
-                  size: layout.size(18, tv: 28),
-                  color: VxColors.textSecondary,
-                ),
-                SizedBox(width: layout.space(VxSpace.xs)),
-                Flexible(
-                  child: Text(
-                    about,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: VxText.body(layout.captionSize, weight: FontWeight.w600, color: VxColors.textSecondary),
-                  ),
-                ),
-                Icon(Icons.chevron_right_rounded, size: layout.size(18, tv: 28), color: VxColors.textSecondary),
-              ],
-            ),
-          ),
-        ),
+        // No title's name nor « Sur … » line at the top (developer's request, 07/12/2026).
         // What it answers, the first one first, joined by a line.
         for (final ancestor in _ancestors) ...[
           CommentPost(
@@ -479,16 +437,8 @@ class _ThreadState extends ConsumerState<_Thread> {
           onChanged: (comment) => setState(() => _comment = comment),
           onRemoved: (_) => _left(),
         ),
+        // The replies right under it, no « 1 réponse » heading (developer's request, 07/12/2026).
         const Divider(height: 1, thickness: 1, color: VxColors.line),
-        SizedBox(height: layout.space(VxSpace.m)),
-        Text(
-          switch (_comment.repliesCount) {
-            0 => 'Aucune réponse',
-            1 => '1 réponse',
-            final n => '${formatCount(n)} réponses',
-          },
-          style: VxText.title(layout.sectionTitleSize),
-        ),
         if (_replies.isEmpty && !_loading && _error != null)
           ErrorPanel(error: _error!, onRetry: () => _load(reset: true)),
         for (final (i, reply) in _replies.indexed) ...[

@@ -442,8 +442,9 @@ void main() {
     await tester.tap(find.text('Le twist final, quel choc.'));
     await tester.pumpAndSettle();
     expect(comments.calls, containsAllInOrder(['thread 1', 'replies 1']));
-    expect(find.text('Sur Fight Club'), findsOneWidget);
-    expect(find.text('1 réponse'), findsOneWidget);
+    // No title's name nor « 1 réponse » on the page (developer's request, 07/12/2026).
+    expect(find.text('Sur Fight Club'), findsNothing);
+    expect(find.text('1 réponse'), findsNothing);
     expect(find.text('Je ne l’avais pas vu venir.'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel(RegExp('^Répondre à Max')));
@@ -454,7 +455,6 @@ void main() {
     await tester.tap(find.text('Publier'));
     await tester.pumpAndSettle();
     expect(comments.calls.last, 'add 1 Moi non plus.');
-    expect(find.text('2 réponses'), findsOneWidget);
     expect(find.text('Moi non plus.'), findsOneWidget);
   });
 
@@ -467,6 +467,6 @@ void main() {
     final reply = find.text('Je ne l’avais pas vu venir.');
     expect(answered, findsOneWidget);
     expect(tester.getTopLeft(answered).dy, lessThan(tester.getTopLeft(reply).dy));
-    expect(find.text('Aucune réponse'), findsOneWidget);
+    expect(find.text('Aucune réponse'), findsNothing);
   });
 }

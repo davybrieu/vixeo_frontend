@@ -116,7 +116,7 @@ void main() {
     expect(find.text('Fichier illisible.'), findsOneWidget);
   });
 
-  testWidgets('my « Abonnements »: « Retrouver mes amis » and « Inviter des amis »', (tester) async {
+  testWidgets('my « Abonnements »: « Retrouver mes amis », no « Inviter des amis »', (tester) async {
     tester.view.physicalSize = const Size(430, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -130,7 +130,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Inviter des amis'), findsOneWidget);
+    expect(find.text('Inviter des amis'), findsNothing);
     await tester.tap(find.text('Retrouver mes amis'));
     await tester.pumpAndSettle();
     expect(find.text('Page Retrouver'), findsOneWidget);
