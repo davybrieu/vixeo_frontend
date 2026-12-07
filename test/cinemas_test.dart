@@ -208,8 +208,6 @@ void main() {
     final page = CinemasPage.fromJson(_page([_cinema()], available: false));
     expect(page.available, isFalse);
     expect(page.radiusKm, 20);
-    expect(page.genres, isNull);
-    expect(CinemasPage.fromJson({'data': const [], 'meta': {'genres': ['Comédie', 'Drame']}}).genres, ['Comédie', 'Drame']);
     final cinema = page.items.single;
     expect(cinema.name, 'UGC Ciné Cité Les Halles');
     expect(cinema.where, '7 place de la Rotonde · Paris');
@@ -247,7 +245,7 @@ void main() {
     expect(setup.locator.asked, 1);
     expect(setup.asked.single.lat, 48.853);
     expect(setup.asked.single.date, cinemaDateKey(DateTime.now()));
-    expect((setup.asked.single.genre, setup.asked.single.cinemas), (null, ''));
+    expect(setup.asked.single.radiusKm, 20);
     expect(find.text('Sorties au cinéma'), findsOneWidget);
     expect(find.text('Cinémas autour de votre position'), findsNothing);
     expect(_pressable('Filtres'), findsOneWidget);
@@ -289,13 +287,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(setup.links.opened, hasLength(1));
 
-    // Date and other criteria are grouped in the filter panel.
+    // The filter panel: the place, the radius and the day, nothing else.
     await tester.tap(_pressable('Filtres'));
     await tester.pumpAndSettle();
+    expect(find.text('Lieu'), findsOneWidget);
+    expect(find.text('Ma position'), findsOneWidget);
     expect(find.text('Rayon de recherche'), findsOneWidget);
-    expect(find.text('Cinémas'), findsOneWidget);
-    expect(find.text('Genre'), findsOneWidget);
-    expect(find.text('Note minimale'), findsOneWidget);
+    expect(find.text('Date'), findsOneWidget);
+    expect(find.text('Genre'), findsNothing);
+    expect(find.text('Note minimale'), findsNothing);
     await tester.tap(find.text('Appliquer'));
     await tester.pumpAndSettle();
 

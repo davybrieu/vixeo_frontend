@@ -182,22 +182,6 @@ class NearbyCinema {
     ],
   );
 
-  /// The same cinema with only [kept] of its films; null when none is kept.
-  NearbyCinema? withFilms(List<CinemaFilm> kept) => kept.isEmpty
-      ? null
-      : NearbyCinema(
-          id: id,
-          name: name,
-          distanceKm: distanceKm,
-          address: address,
-          city: city,
-          postalCode: postalCode,
-          website: website,
-          ticketingUrl: ticketingUrl,
-          logoUrl: logoUrl,
-          films: kept,
-        );
-
   final String id;
   final String name;
   final double distanceKm;
@@ -235,7 +219,6 @@ class CinemasPage extends Paged<NearbyCinema> {
     this.radiusKm = 20,
     this.syncedAt,
     this.syncing = false,
-    this.genres,
   });
 
   factory CinemasPage.fromJson(Map<String, dynamic> json) {
@@ -252,7 +235,6 @@ class CinemasPage extends Paged<NearbyCinema> {
       radiusKm: meta['radius_km'] as int? ?? 20,
       syncedAt: DateTime.tryParse(meta['synced_at'] as String? ?? '')?.toLocal(),
       syncing: meta['syncing'] == true,
-      genres: meta['genres'] is List ? [for (final genre in meta['genres'] as List) if (genre is String) genre] : null,
     );
   }
 
@@ -265,10 +247,6 @@ class CinemasPage extends Paged<NearbyCinema> {
 
   /// A first import is still running on the server.
   final bool syncing;
-
-  /// The genres of the films shown within the radius that day, whatever the filters (first page
-  /// only; null from an API of before).
-  final List<String>? genres;
 }
 
 /// A place chosen on « Lieu » (a town, an address), kept on the device.
@@ -309,9 +287,7 @@ class CinemaPlace {
   int get hashCode => Object.hash(label, lat, lng);
 }
 
-/// [genre]: only its films; [cinemas]: only these cinemas, their ids separated by commas (sorted:
-/// the same choice, the same request), empty for all. Both are applied by the API, before paging.
-typedef NearbyQuery = ({double lat, double lng, String date, int page, int radiusKm, String? genre, String cinemas});
+typedef NearbyQuery = ({double lat, double lng, String date, int page, int radiusKm});
 
 class CinemasRepository {
   CinemasRepository(this._api);
@@ -328,8 +304,6 @@ class CinemasRepository {
         'date': query.date,
         'page': query.page,
         'radius_km': query.radiusKm,
-        if (query.genre != null) 'genre': query.genre,
-        if (query.cinemas.isNotEmpty) 'cinemas': query.cinemas,
       },
     ),
   );

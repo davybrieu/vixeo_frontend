@@ -22,15 +22,13 @@ import 'location.dart';
 
 /// « Sorties au cinéma » (tab, `/releases`; developer's request, 30/11/2026): the cinemas near a
 /// place, the nearest first, each with its logo, its films and their showtimes of the day
-/// (« 20:30 · VOSTFR »). At the top right, « Filtres » (`showCinemaFilters`): the radius, the day,
-/// some cinemas, a genre, a minimum rating, and the place (`/releases/place`: the device's exact
-/// position by default, or a town or an address). A press on a showtime opens its booking page
+/// (« 20:30 · VOSTFR »). At the top right, « Filtres » (`showCinemaFilters`): the place
+/// (`/releases/place`: the device's exact position by default, or a town or an address), the
+/// radius and the day. A press on a showtime opens its booking page
 /// (not on a TV), on a film its page in Vixeo.
 ///
 /// The showtimes come from the API (its copy of MesSéances, vixeo_backend/docs/cinemas.md),
-/// 20 cinemas at a time, the next ones while scrolling. The API applies the radius, the day, the
-/// cinemas and the genre before paging; only the minimum rating (IMDb, else TMDb, that the API
-/// doesn't keep for cinemas) is applied here.
+/// 20 cinemas at a time, the next ones while scrolling.
 class CinemasScreen extends ConsumerStatefulWidget {
   const CinemasScreen({super.key});
 
@@ -43,32 +41,10 @@ class CinemasScreen extends ConsumerStatefulWidget {
 class _CinemasScreenState extends ConsumerState<CinemasScreen> {
   CinemaFilters _filters = CinemaFilters(radiusKm: 20, date: DateTime.now());
 
-  /// The filter panel. Its cinemas: the 20 nearest ones within the radius that day, and its genres
-  /// those the API gives for that day (the first page, in the cache when no filter is set).
-  Future<void> _openFilters(BuildContext context, CinemaOrigin origin) async {
-    var cinemas = const <NearbyCinema>[];
-    var genres = const <String>[];
-    try {
-      final first = await ref.read(
-        nearbyCinemasProvider((
-          lat: origin.lat,
-          lng: origin.lng,
-          date: cinemaDateKey(_filters.date),
-          page: 1,
-          radiusKm: _filters.radiusKm,
-          genre: null,
-          cinemas: '',
-        )).future,
-      );
-      cinemas = first.items;
-      genres =
-          (first is CinemasPage ? first.genres : null) ??
-          ({for (final cinema in cinemas) for (final film in cinema.films) ...film.genres}.toList()..sort());
-    } catch (_) {
-      // The panel opens anyway, without the lists.
-    }
-    if (!mounted || !context.mounted) return;
-    final selected = await showCinemaFilters(context, initial: _filters, cinemas: cinemas, genres: genres);
+  /// The filter panel: the place, the radius and the day.
+  Future<void> _openFilters(BuildContext context) async {
+    final place = ref.read(cinemaPlaceSettingProvider).value;
+    final selected = await showCinemaFilters(context, initial: _filters, placeLabel: place?.label ?? 'Ma position');
     if (!mounted || !context.mounted || selected == null) return;
     if (selected.changePlace) {
       _choosePlace(context);
@@ -96,7 +72,7 @@ class _CinemasScreenState extends ConsumerState<CinemasScreen> {
                 icon: Icons.tune_rounded,
                 label: 'Filtres',
                 active: !_filters.isDefault || !_isToday(_filters.date, now),
-                onPressed: origin.value == null ? null : () => _openFilters(context, origin.value!),
+                onPressed: () => _openFilters(context),
               ),
             ],
           ),
@@ -210,8 +186,6 @@ class _CinemaList extends ConsumerWidget {
     date: cinemaDateKey(filters.date),
     page: page,
     radiusKm: filters.radiusKm,
-    genre: filters.genre,
-    cinemas: (filters.cinemaIds.toList()..sort()).join(','),
   ));
 
   Future<void> _refresh(WidgetRef ref) async {
@@ -240,8 +214,7 @@ class _CinemaList extends ConsumerWidget {
       child: PagedBuilder<NearbyCinema>(
         // Another place or another day: from the first page again.
         key: ValueKey(
-          '${origin.lat},${origin.lng},${cinemaDateKey(filters.date)},${filters.radiusKm},'
-          '${filters.genre},${(filters.cinemaIds.toList()..sort()).join(',')}',
+          '${origin.lat},${origin.lng},${cinemaDateKey(filters.date)},${filters.radiusKm}',
         ),
         page: _page,
         builder: (context, pages, nearEnd) {
@@ -293,7 +266,6 @@ class _CinemaList extends ConsumerWidget {
           }
           // The IMDb (else TMDb) ratings of the films: one request per 20 cinemas.
           final titleItems = <TitleRef, MediaItem>{};
-          var titlesLoading = false;
           for (var start = 0; start < pages.items.length; start += _titlesChunk) {
             final refs = [
               for (final cinema in pages.items.skip(start).take(_titlesChunk))
@@ -301,39 +273,10 @@ class _CinemaList extends ConsumerWidget {
                   if (film.tmdbId != null) (type: MediaType.movie, id: film.tmdbId!),
             ];
             if (refs.isEmpty) continue;
-            final titles = ref.watch(titlesByIdProvider(titlesKey(refs)));
-            titleItems.addAll(titles.value ?? const {});
-            titlesLoading = titlesLoading || titles.isLoading;
+            titleItems.addAll(ref.watch(titlesByIdProvider(titlesKey(refs))).value ?? const {});
           }
-          final minRating = filters.minRating;
-          final cinemas = minRating == null
-              ? pages.items
-              : [
-                  for (final cinema in pages.items)
-                    if (cinema.withFilms(cinema.films.where((film) => _rated(film, titleItems, minRating)).toList())
-                        case final kept?)
-                      kept,
-                ];
+          final cinemas = pages.items;
           final count = cinemas.length;
-          if (count == 0) {
-            // Every cinema read so far filtered out: the next page, or the ratings still to come.
-            if (!pages.complete || titlesLoading) {
-              if (pages.failedPage != null) return Center(child: PagedFooter(pages: pages, page: _page));
-              if (!pages.complete) nearEnd(0, 0);
-              return const Center(child: CircularProgressIndicator());
-            }
-            return ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: pageContentPadding(context),
-              children: const [
-                EmptyState(
-                  icon: Icons.filter_alt_off_rounded,
-                  title: 'Aucun résultat',
-                  message: 'Aucun film ne correspond à ces filtres. Modifiez-les avec le bouton en haut à droite.',
-                ),
-              ],
-            );
-          }
           return ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: pageContentPadding(context),
@@ -366,13 +309,6 @@ class _CinemaList extends ConsumerWidget {
         },
       ),
     );
-  }
-
-  /// The film's rating (IMDb, else TMDb) reaches [minRating]; a film without one is left out.
-  static bool _rated(CinemaFilm film, Map<TitleRef, MediaItem> titles, double minRating) {
-    final title = film.tmdbId == null ? null : titles[(type: MediaType.movie, id: film.tmdbId!)];
-    final shown = title?.shownRating;
-    return shown != null && shown.$2.value >= minRating;
   }
 
   /// « Horaires fournis par les cinémas, via MesSéances · mis à jour à 14:05 ».

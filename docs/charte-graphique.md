@@ -348,6 +348,7 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 07/12/2026 | « Filtres » de « Sorties au cinéma » : **seulement le lieu, le rayon et la date** ; pas de choix des cinémas, du genre ni de note minimale. |
 | 07/12/2026 | Le titre de la page des séances est **« Sorties au cinéma »** (l'onglet et le rail gardent « Sorties ») ; ses filtres sont dans la feuille « Filtres » en haut à droite (plus de puces des jours ni de bouton du lieu dans l'en-tête, 05/12/2026). |
 | 02/12/2026 | **Une page ou une liste vide montre toujours `EmptyState`** (icône, titre, phrase), **centré comme « Page introuvable »**, jamais une ligne de texte en haut de la page (« Vu par », recherche de comptes ou de membres, commentaires d'une liste…). Seule exception : la ligne « Aucune … » d'une section de « Tout » dans la recherche. |
 | 02/12/2026 | **Les GIF bougent tout seuls** (`NetImage(animated: true)` : jamais une image fixe), dans les commentaires et le choix des GIF. |

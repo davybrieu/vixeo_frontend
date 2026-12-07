@@ -1043,13 +1043,12 @@ lib/
   `VxPageHeader` avec, **en haut à droite, « Filtres »** (`VxHeaderAction`, vert quand un filtre ou
   un autre jour que aujourd'hui est choisi ; demande du développeur, 05/12/2026 : plus de puces des
   jours ni de bouton du lieu dans l'en-tête) : `showCinemaFilters` (`cinema_filters_sheet.dart`,
-  feuille du bas) : rayon (1 à 100 km, 20 par défaut), date (aujourd'hui et les 6 jours suivants),
-  cinémas (les 20 plus proches ce jour-là), genre (`meta.genres` de l'API), note minimale et
-  « Modifier le lieu » ; puis les cinémas, **le plus proche d'abord, 20 par 20 en défilant**
-  (`nearbyCinemasProvider`, `GET /cinemas/nearby?lat=&lng=&date=&page=&radius_km=&genre=&cinemas=` :
-  **rayon, jour, cinémas et genre appliqués par l'API avant la pagination** ; seule la note
-  minimale (IMDb, sinon TMDb) est appliquée par l'appli, qui lit les pages suivantes quand tout ce
-  qu'elle a lu est écarté ; `CinemasPage` : `available`, `synced_at`, `genres`) : `CinemaCard` =
+  feuille du bas) : **seulement le lieu, le rayon et la date** (demande du développeur, 07/12/2026 :
+  plus de choix des cinémas, du genre ni de note minimale) : « Lieu » (le lieu choisi, « Modifier le
+  lieu » ouvre `/releases/place`), rayon (1 à 100 km, 20 par défaut), date (aujourd'hui et les 6
+  jours suivants) ; puis les cinémas, **le plus proche d'abord, 20 par 20 en défilant**
+  (`nearbyCinemasProvider`, `GET /cinemas/nearby?lat=&lng=&date=&page=&radius_km=` ; `CinemasPage` :
+  `available`, `synced_at`) : `CinemaCard` =
   logo (`logo_url` : l'icône du site du cinéma, sur fond blanc ; sinon ses initiales), nom et
   adresse (sans distance), un appui ouvre son site (pas sur TV) ; puis chaque film (affiche, titre,
   année, note IMDb sinon TMDb, durée, genres et âge : `TitleFacts` ; un appui sur le titre ouvre sa
@@ -1070,8 +1069,7 @@ lib/
   adresse ou un code postal cherchés par l'API (`cinemaPlacesProvider`, `GET /cinemas/places?q=`,
   3 lettres au moins, après une pause de la saisie) ; un appui choisit et revient ; choix gardé sur
   l'appareil (`cinemaPlaceSettingProvider`, `vixeo.cinemas.place`). Aucune séance : `EmptyState`
-  « Aucune séance à proximité » (« Choisir un lieu ») ; aucun film pour la note minimale : « Aucun
-  résultat » ; serveur sans séances : « Séances bientôt disponibles ». Test : `test/cinemas_test.dart`.
+  « Aucune séance à proximité » (« Choisir un lieu ») ; serveur sans séances : « Séances bientôt disponibles ». Test : `test/cinemas_test.dart`.
 - **« Bandes-annonces »** (demande du développeur, 25/11/2026 : une rangée comme la filmographie,
   **plus de bouton « Bande-annonce »**) : sur la fiche, après les épisodes, une rangée de toutes
   les bandes-annonces et teasers (`TitleDetails.trailers`, `trailers` de l'API, le meilleur
@@ -1298,7 +1296,7 @@ lib/
   (tapé dans l'appli du téléphone), profil unique résolu automatiquement après la connexion, accueil (carrousel / grande image, « Continuer à regarder », rangées),
   fiche film et série (saisons, épisodes avec date de diffusion, distribution, recommandations,
   bande-annonce, « À voir » et listes, Vu, avis sur le film et la série, raccourcis « Où regarder »,
-  « Commentaires », « Avis », « Vu par »), « Sorties au cinéma » (séances des cinémas proches, filtres), page personne (`/person/:id` :
+  « Commentaires », « Avis », « Vu par »), « Sorties au cinéma » (séances des cinémas proches, filtres lieu, rayon et date), page personne (`/person/:id` :
   biographie, « Connu pour », films et séries à part ; ouverte depuis
   la distribution et la recherche), recherche (filtres type / genre / années, tri, grande image
   sur grand écran, résultats groupés, recherches récentes synchronisées), notes IMDb (jeux de
