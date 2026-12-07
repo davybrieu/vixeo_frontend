@@ -1090,7 +1090,7 @@ lib/
   (`nearbyCinemasProvider`, `GET /cinemas/nearby?lat=&lng=&date=&page=&radius_km=` ; `CinemasPage` :
   `available`, `synced_at`) : `CinemaCard` =
   logo (`logo_url` : l'icône du site du cinéma, **seule, sans fond ni coins arrondis**, 07/12/2026 ; sinon ses initiales), nom et
-  adresse (sans distance), un appui ouvre son site (pas sur TV) ; puis chaque film (affiche, titre,
+  adresse (sans distance) ; **un appui sur la carte replie ou déplie ses films et séances** (flèche à droite, `collapsedCinemasProvider`, gardé tant que l'appli tourne), **un appui sur le logo ouvre son site** (pas sur TV ; demande du développeur, 07/12/2026) ; puis chaque film (affiche, titre,
   année, note IMDb sinon TMDb, durée, genres et âge : `TitleFacts` ; un appui sur le titre ouvre sa
   fiche `/title/movie/{tmdb_id}`, un appui sur la note ouvre « Notes », `showAllRatings`, qui
   demande alors seulement les autres sites à MDBList, **jamais par carte**), puis les séances du

@@ -287,6 +287,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(setup.links.opened, hasLength(1));
 
+    // The logo opens the cinema's website; a press on the card folds and unfolds its showtimes
+    // (developer's request, 07/12/2026).
+    await tester.tap(find.text('UC'));
+    await tester.pumpAndSettle();
+    expect(setup.links.opened, hasLength(2));
+    expect(setup.links.opened.last.host, 'www.ugc.fr');
+    await tester.tap(find.text('UGC Ciné Cité Les Halles'));
+    await tester.pumpAndSettle();
+    expect(find.text('16:30'), findsNothing);
+    expect(find.text('Dune : Deuxième partie'), findsNothing);
+    await tester.tap(find.text('UGC Ciné Cité Les Halles'));
+    await tester.pumpAndSettle();
+    expect(find.text('16:30'), findsOneWidget);
+
     // The filter panel: the place, the radius and the day, nothing else.
     await tester.tap(_pressable('Filtres'));
     await tester.pumpAndSettle();

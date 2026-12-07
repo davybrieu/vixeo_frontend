@@ -126,7 +126,6 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       icon: Icons.download_rounded,
                       color: SettingsColors.orange,
                       title: 'Importer mes données',
-                      subtitle: 'Letterboxd, Trakt, TV Time, Simkl…',
                       onPressed: () => context.push(ImportScreen.location),
                     ),
                     SettingsTile(

@@ -313,8 +313,21 @@ class _CinemaList extends ConsumerWidget {
   }
 }
 
+/// The cinemas whose films and showtimes are folded (« Sorties au cinéma »), kept while the app runs
+/// (a card scrolled away and back stays folded).
+final collapsedCinemasProvider = NotifierProvider<CollapsedCinemas, Set<String>>(CollapsedCinemas.new);
+
+class CollapsedCinemas extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void toggle(String id) => state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
+}
+
 /// A cinema: its logo (the initials without one), its name and address; then its films, their
-/// rating (IMDb, else TMDb: [titleItems]) and their showtimes of the day.
+/// rating (IMDb, else TMDb: [titleItems]) and their showtimes of the day. A press on the card folds or
+/// unfolds its films; a press on the logo opens the cinema's website (developer's request,
+/// 07/12/2026).
 class CinemaCard extends ConsumerWidget {
   const CinemaCard({super.key, required this.cinema, this.titleItems = const {}});
 
@@ -329,6 +342,19 @@ class CinemaCard extends ConsumerWidget {
     final site = cinema.ticketingUrl ?? cinema.website;
     final siteUri = site == null ? null : Uri.tryParse(site);
     final logoSize = layout.size(44, tv: 68);
+    final collapsed = ref.watch(collapsedCinemasProvider).contains(cinema.id);
+    final logo = SizedBox.square(
+      dimension: logoSize,
+      child: NetImage(
+        url: cinema.logoUrl,
+        seed: cinema.name.hashCode,
+        fit: BoxFit.contain,
+        plain: true,
+        fallback: Center(
+          child: Text(cinema.initials, style: VxText.title(logoSize * 0.36, color: VxColors.text)),
+        ),
+      ),
+    );
 
     return Container(
       padding: EdgeInsets.all(padding),
@@ -343,28 +369,25 @@ class CinemaCard extends ConsumerWidget {
           VxFocusable(
             borderRadius: layout.size(12, tv: 18),
             focusScale: 1.02,
-            semanticLabel: '${cinema.name}${cinema.where.isEmpty ? '' : ', ${cinema.where}'}',
-            // The cinema's website (not on a TV: no browser).
-            onPressed: siteUri == null || DeviceInfo.isTv ? null : () => ref.read(externalLinksProvider).open(siteUri),
+            semanticLabel:
+                '${cinema.name}${cinema.where.isEmpty ? '' : ', ${cinema.where}'}, '
+                '${collapsed ? 'afficher les séances' : 'masquer les séances'}',
+            // The card folds or unfolds its films and showtimes.
+            onPressed: () => ref.read(collapsedCinemasProvider.notifier).toggle(cinema.id),
             child: Row(
               children: [
                 // The logo alone: no white background nor rounded corners (developer's request,
-                // 07/12/2026); without one, the initials.
-                SizedBox.square(
-                  dimension: logoSize,
-                  child: NetImage(
-                    url: cinema.logoUrl,
-                    seed: cinema.name.hashCode,
-                    fit: BoxFit.contain,
-                    plain: true,
-                    fallback: Center(
-                      child: Text(
-                        cinema.initials,
-                        style: VxText.title(logoSize * 0.36, color: VxColors.text),
-                      ),
-                    ),
+                // 07/12/2026); without one, the initials. A press opens the cinema's website (not
+                // on a TV: no browser).
+                if (siteUri == null || DeviceInfo.isTv)
+                  logo
+                else
+                  VxFocusable(
+                    borderRadius: layout.size(8, tv: 12),
+                    semanticLabel: 'Site de ${cinema.name}',
+                    onPressed: () => ref.read(externalLinksProvider).open(siteUri),
+                    child: logo,
                   ),
-                ),
                 SizedBox(width: layout.space(VxSpace.s)),
                 Expanded(
                   child: Column(
@@ -388,9 +411,20 @@ class CinemaCard extends ConsumerWidget {
                     ],
                   ),
                 ),
+                if (cinema.films.isNotEmpty)
+                  AnimatedRotation(
+                    turns: collapsed ? 0 : 0.5,
+                    duration: const Duration(milliseconds: 200),
+                    child: Icon(
+                      Icons.expand_more_rounded,
+                      size: layout.size(24, tv: 36),
+                      color: VxColors.textSecondary,
+                    ),
+                  ),
               ],
             ),
           ),
+          if (!collapsed)
           for (final film in cinema.films) ...[
             Padding(
               padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.s)),
