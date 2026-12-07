@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/device/layout.dart';
+import '../../core/widgets/choice.dart';
 
 /// Intercepts system Back (Android, TV remote) inside a route: from a sub-page, back to the
 /// entry page (Home, or sign-in before signing in); from an entry page, the exit confirmation.
@@ -55,18 +56,11 @@ class BackNavigationGuard extends StatelessWidget {
           return;
         }
 
-        final shouldQuit = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text("Êtes-vous sûr de vouloir quitter l'application ?"),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Rester sur l’application'),
-              ),
-              TextButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Quitter')),
-            ],
-          ),
+        final shouldQuit = await showVxConfirm(
+          context,
+          title: "Êtes-vous sûr de vouloir quitter l'application ?",
+          confirm: 'Quitter',
+          cancel: 'Rester sur l’application',
         );
 
         if (shouldQuit == true) await SystemNavigator.pop();

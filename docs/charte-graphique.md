@@ -248,7 +248,7 @@ Plus serrés depuis le 01/12/2026 (demande du développeur : textes et marges tr
 
 | Composant | Taille | Forme | Notes |
 | --- | --- | --- | --- |
-| Bouton `VxButton` | haut. 52 (TV 76) ; dense 40 (TV 56) | rayon 12 (TV 18) | principal (dégradé jade), secondaire (blanc 14 %), contour, danger |
+| Bouton `VxButton` | haut. 52 (TV 76) ; dense 40 (TV 56) | rayon 12 (TV 18) | principal (dégradé jade), secondaire (blanc 14 %), contour, danger ; **le seul bouton** : pas d'`OutlinedButton` ni de `FilledButton` (un bouton à côté d'un autre a la même forme, 07/12/2026) |
 | Bouton rond `VxIconAction` | 52 (TV 76) ; dense 40 (TV 56) | cercle | icône seule, libellé pour les lecteurs d'écran ; vert quand actif (Ma liste, Vu, Noter) |
 | Retour `VxBackButton` et action d'en-tête `VxHeaderAction` | bouton 44 (TV 76), icône 24 (TV 40) | — (anneau rond au focus) | à gauche et à droite du titre de `VxPageHeader` ; sur une image : rond sombre `scrim` |
 | Puce `FilterChipButton` | haut. 36 (TV 60) | pilule | contour `lineStrong` ; choisie : fond vert 14 %, texte vert ; flèche si elle ouvre une liste |
@@ -348,6 +348,7 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 07/12/2026 | **Deux boutons côte à côte ont la même forme** : toujours `VxButton` (« Réinitialiser » en `outline`, « Appliquer » en principal, coins arrondis 12, même hauteur), jamais un `OutlinedButton` en pilule à côté d'un `VxButton` ; les confirmations passent par `showVxConfirm` (« Annuler » et l'action, deux `VxButton`). Vu dans les filtres de « Sorties au cinéma ». |
 | 07/12/2026 | Page d'un profil : **plus de cartes de chiffres en haut** (temps de visionnage…) ; **trois onglets « Profil », « Activité », « Statistiques »**, l'onglet « Profil » fait de **sections l'une sous l'autre** (listes, avis, J'aime, titres vus ; une section vide : son titre et une phrase, pas d'`EmptyState`). Les chiffres et la personnalité sont dans « Statistiques ». |
 | 07/12/2026 | Bouton d'abonnement **comme Twitter** : « Suivre », « Suivre en retour » (le membre me suit), « Abonné » (un appui propose de ne plus suivre), « Demande envoyée » ; **« Envoyer un message » juste à gauche** de ce bouton, plus en haut de la page. |
 | 07/12/2026 | « Partager le profil » est **la même liste que « Partager » de la fiche** (« Partager via… », « Envoyer à un ami », « Copier le lien »). |

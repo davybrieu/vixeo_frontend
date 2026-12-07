@@ -9,6 +9,7 @@ import '../../core/device/layout.dart';
 import '../../core/share.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/card.dart';
+import '../../core/widgets/choice.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/menu.dart';
 import '../../core/widgets/page_header.dart';
@@ -527,22 +528,15 @@ class _FollowButtonState extends ConsumerState<_FollowButton> {
   /// Unfollowing is asked first (like Twitter); a private account hides its lists again.
   Future<bool> _confirmUnfollow() async {
     final profile = widget.profile;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Ne plus suivre @${profile.username} ?'),
-        content: Text(
-          profile.isPrivate
-              ? 'Ce compte est privé : pour revoir son activité, ses listes et ses avis, il faudra de nouveau '
-                    'demander à le suivre.'
-              : 'Ses avis, ses listes et ses titres vus n’apparaîtront plus dans votre fil d’actualité.',
-          style: VxText.body(15, color: VxColors.textSoft),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
-          VxButton(label: 'Ne plus suivre', autofocus: true, onPressed: () => Navigator.pop(context, true)),
-        ],
-      ),
+    final ok = await showVxConfirm(
+      context,
+      title: 'Ne plus suivre @${profile.username} ?',
+      message: profile.isPrivate
+          ? 'Ce compte est privé : pour revoir son activité, ses listes et ses avis, il faudra de nouveau '
+                'demander à le suivre.'
+          : 'Ses avis, ses listes et ses titres vus n’apparaîtront plus dans votre fil d’actualité.',
+      confirm: 'Ne plus suivre',
+      danger: true,
     );
     return ok == true;
   }

@@ -5,6 +5,7 @@ import '../../core/api/api_exception.dart';
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/choice.dart';
 import '../../core/widgets/common.dart';
 import '../auth/models.dart';
 import '../auth/session.dart';
@@ -21,23 +22,12 @@ class DevicesScreen extends ConsumerWidget {
 
   /// Asks first, then signs [device] out (this device: the session ends here).
   Future<void> _signOut(BuildContext context, WidgetRef ref, Device device) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(device.current ? 'Se déconnecter de cet appareil ?' : 'Déconnecter « ${device.name} » ?'),
-        content: Text(
-          'Il faudra se reconnecter sur cet appareil pour l’utiliser à nouveau.',
-          style: VxText.body(15, color: VxColors.textSoft),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
-          VxButton(
-            label: device.current ? 'Se déconnecter' : 'Déconnecter',
-            autofocus: true,
-            onPressed: () => Navigator.pop(context, true),
-          ),
-        ],
-      ),
+    final ok = await showVxConfirm(
+      context,
+      title: device.current ? 'Se déconnecter de cet appareil ?' : 'Déconnecter « ${device.name} » ?',
+      message: 'Il faudra se reconnecter sur cet appareil pour l’utiliser à nouveau.',
+      confirm: device.current ? 'Se déconnecter' : 'Déconnecter',
+      danger: true,
     );
     if (ok != true || !context.mounted) return;
     if (device.current) {

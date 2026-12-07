@@ -332,10 +332,11 @@ ThemeData buildVixeoTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: VxColors.text,
-        side: const BorderSide(color: VxColors.lineStrong),
-        minimumSize: const Size(64, 48),
-        shape: const StadiumBorder(),
-        textStyle: VxText.body(15, weight: FontWeight.w500),
+        // Like `VxButton(kind: outline)`: never a pill next to a rounded button (07/12/2026).
+        side: const BorderSide(color: VxColors.lineStrong, width: 1.5),
+        minimumSize: const Size(64, 52),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: VxText.body(16, weight: FontWeight.w600),
       ),
     ),
     snackBarTheme: SnackBarThemeData(

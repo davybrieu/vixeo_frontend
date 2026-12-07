@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
+import '../../core/widgets/common.dart';
 
 /// The filters of « Sorties au cinéma » (developer's request, 07/12/2026: the place, the radius
 /// and the day, nothing else).
@@ -112,19 +113,23 @@ class _CinemaFiltersSheetState extends State<_CinemaFiltersSheet> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  // The same buttons as every other sheet (developer's request, 07/12/2026).
+                  child: VxButton(
+                    label: 'Réinitialiser',
+                    kind: VxButtonKind.outline,
+                    expand: true,
                     onPressed: () => setState(() {
                       _radius = CinemaFilters.defaultRadiusKm;
                       _date = today;
                     }),
-                    child: const Text('Réinitialiser'),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: FilledButton(
+                  child: VxButton(
+                    label: 'Appliquer',
+                    expand: true,
                     onPressed: () => Navigator.of(context).pop(CinemaFilters(radiusKm: _radius, date: _date)),
-                    child: const Text('Appliquer'),
                   ),
                 ),
               ],
