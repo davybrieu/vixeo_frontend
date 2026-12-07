@@ -348,22 +348,19 @@ class CinemaCard extends ConsumerWidget {
             onPressed: siteUri == null || DeviceInfo.isTv ? null : () => ref.read(externalLinksProvider).open(siteUri),
             child: Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(layout.size(10, tv: 16)),
-                  child: SizedBox.square(
-                    dimension: logoSize,
-                    child: ColoredBox(
-                      color: Colors.white,
-                      child: NetImage(
-                        url: cinema.logoUrl,
-                        seed: cinema.name.hashCode,
-                        fit: BoxFit.contain,
-                        fallback: Center(
-                          child: Text(
-                            cinema.initials,
-                            style: VxText.title(logoSize * 0.36, color: VxColors.text),
-                          ),
-                        ),
+                // The logo alone: no white background nor rounded corners (developer's request,
+                // 07/12/2026); without one, the initials.
+                SizedBox.square(
+                  dimension: logoSize,
+                  child: NetImage(
+                    url: cinema.logoUrl,
+                    seed: cinema.name.hashCode,
+                    fit: BoxFit.contain,
+                    plain: true,
+                    fallback: Center(
+                      child: Text(
+                        cinema.initials,
+                        style: VxText.title(logoSize * 0.36, color: VxColors.text),
                       ),
                     ),
                   ),

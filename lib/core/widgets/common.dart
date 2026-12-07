@@ -77,6 +77,7 @@ class NetImage extends StatelessWidget {
     this.fallback,
     this.fit = BoxFit.cover,
     this.animated = false,
+    this.plain = false,
   });
 
   final String? url;
@@ -88,9 +89,14 @@ class NetImage extends StatelessWidget {
   /// at its own size, every frame kept (no [decodeWidth]).
   final bool animated;
 
+  /// The image alone (a logo): nothing behind it while it loads, and only [fallback] without it.
+  final bool plain;
+
   @override
   Widget build(BuildContext context) {
-    final placeholder = ColoredBox(color: VxColors.tone(seed), child: fallback ?? const SizedBox.expand());
+    final placeholder = plain
+        ? (fallback ?? const SizedBox.expand())
+        : ColoredBox(color: VxColors.tone(seed), child: fallback ?? const SizedBox.expand());
     if (url == null || url!.isEmpty) return placeholder;
     return LayoutBuilder(
       builder: (context, constraints) => CachedNetworkImage(
@@ -98,7 +104,7 @@ class NetImage extends StatelessWidget {
         fit: fit,
         memCacheWidth: animated ? null : decodeWidth(constraints, MediaQuery.devicePixelRatioOf(context), fit),
         fadeInDuration: const Duration(milliseconds: 200),
-        placeholder: (_, _) => ColoredBox(color: VxColors.tone(seed)),
+        placeholder: (_, _) => plain ? const SizedBox.expand() : ColoredBox(color: VxColors.tone(seed)),
         errorWidget: (_, _, _) => placeholder,
       ),
     );

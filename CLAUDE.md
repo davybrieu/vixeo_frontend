@@ -1088,7 +1088,7 @@ lib/
   jours suivants) ; puis les cinémas, **le plus proche d'abord, 20 par 20 en défilant**
   (`nearbyCinemasProvider`, `GET /cinemas/nearby?lat=&lng=&date=&page=&radius_km=` ; `CinemasPage` :
   `available`, `synced_at`) : `CinemaCard` =
-  logo (`logo_url` : l'icône du site du cinéma, sur fond blanc ; sinon ses initiales), nom et
+  logo (`logo_url` : l'icône du site du cinéma, **seule, sans fond ni coins arrondis**, 07/12/2026 ; sinon ses initiales), nom et
   adresse (sans distance), un appui ouvre son site (pas sur TV) ; puis chaque film (affiche, titre,
   année, note IMDb sinon TMDb, durée, genres et âge : `TitleFacts` ; un appui sur le titre ouvre sa
   fiche `/title/movie/{tmdb_id}`, un appui sur la note ouvre « Notes », `showAllRatings`, qui
