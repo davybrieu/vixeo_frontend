@@ -252,6 +252,11 @@ void main() {
     expect(find.text('Aujourd’hui'), findsNothing);
     expect(find.text('Demain'), findsNothing);
     expect(find.text('UGC Ciné Cité Les Halles'), findsOneWidget);
+    // Folded at first (developer's request, 07/12/2026): a press on the card unfolds it.
+    expect(find.text('16:30'), findsNothing);
+    expect(find.text('Dune : Deuxième partie'), findsNothing);
+    await tester.tap(find.text('UGC Ciné Cité Les Halles'));
+    await tester.pumpAndSettle();
     expect(find.text('1,1 km'), findsNothing);
     expect(find.text('82'), findsNothing);
     expect(find.text('8,5'), findsOneWidget);
@@ -287,8 +292,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(setup.links.opened, hasLength(1));
 
-    // The logo opens the cinema's website; a press on the card folds and unfolds its showtimes
-    // (developer's request, 07/12/2026).
+    // The logo opens the cinema's website; a press on the card folds and unfolds it again.
     await tester.tap(find.text('UC'));
     await tester.pumpAndSettle();
     expect(setup.links.opened, hasLength(2));
