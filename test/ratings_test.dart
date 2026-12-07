@@ -347,7 +347,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Notes'), findsOneWidget);
-      expect(find.text('Fight Club'), findsOneWidget);
+      // No title's name under « Notes ».
+      expect(find.text('Fight Club'), findsNothing);
       expect(find.text('2 400 000'), findsOneWidget);
       expect(find.text('30 000'), findsOneWidget);
       expect(find.bySemanticsLabel('IMDb : 8,8 sur 10, 2 400 000 votants'), findsOneWidget);

@@ -25,6 +25,7 @@ import 'package:vixeo/features/profiles/message_settings_screen.dart';
 import 'package:vixeo/features/profiles/privacy_settings_screen.dart';
 import 'package:vixeo/features/profiles/profile_settings_screen.dart';
 import 'package:vixeo/features/social/profile_screen.dart';
+import 'package:vixeo/features/social/profile_statistics.dart';
 import 'package:vixeo/features/social/profile_view.dart';
 import 'package:vixeo/features/social/review_likes.dart';
 import 'package:vixeo/features/social/social_links.dart';
@@ -202,7 +203,7 @@ Finder _pressable(String label) =>
     find.byWidgetPredicate((widget) => widget is VxFocusable && widget.semanticLabel == label);
 
 Future<void> _pump(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(430, 2000);
+  tester.view.physicalSize = const Size(430, 3200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   Widget page(String text) => Scaffold(body: Text(text));
@@ -231,6 +232,7 @@ Future<void> _pump(WidgetTester tester) async {
         socialProfileProvider.overrideWith((ref, username) async => _social),
         titlesByIdProvider.overrideWith((ref, key) async => const <TitleRef, MediaItem>{}),
         unreadNotificationsProvider.overrideWith(_ThreeUnread.new),
+        profileStatisticsProvider.overrideWith((ref, key) async => _statistics),
       ],
       child: MaterialApp.router(theme: buildVixeoTheme(), routerConfig: router),
     ),
@@ -247,7 +249,7 @@ void main() {
     expect(find.text('Page Notifications'), findsOneWidget);
   });
 
-  testWidgets('shows the profile, its counters and its five tabs', (tester) async {
+  testWidgets('shows the profile, its counters and its three tabs', (tester) async {
     await _pump(tester);
 
     expect(find.text('Léa'), findsOneWidget);
@@ -278,49 +280,46 @@ void main() {
     // No invitation to choose « Mes 4 favoris ».
     expect(find.textContaining('Choisissez vos 4'), findsNothing);
 
-    // The figures: time watched (from the API), the titles watched and « À voir » as shown on the
-    // page, the episodes watched and the reviews.
-    expect(find.text('TEMPS DE VISIONNAGE'), findsOneWidget);
-    expect(find.text('5 j 9 h'), findsOneWidget);
-    expect(find.bySemanticsLabel('Temps de visionnage : 5 jours et 9 heures'), findsOneWidget);
-    expect(find.bySemanticsLabel('Films et séries vus : 1'), findsOneWidget);
-    expect(find.bySemanticsLabel('Épisodes vus : 42'), findsOneWidget);
-    expect(find.bySemanticsLabel('Avis : 5'), findsOneWidget);
-    expect(find.bySemanticsLabel('À voir : 2'), findsOneWidget);
+    // No figure cards at the top any more (developer's request, 07/12/2026).
+    expect(find.text('TEMPS DE VISIONNAGE'), findsNothing);
 
-    // « Activité » first: each action with its date; no « Journal ».
-    for (final (i, tab) in ['Activité', 'Listes', 'Avis', 'Aimés', 'Vus'].indexed) {
-      expect(_pressable('$tab, onglet ${i + 1} sur 5'), findsOneWidget);
+    // Three tabs: « Profil » (sections one under the other), « Activité », « Statistiques ».
+    for (final (i, tab) in ['Profil', 'Activité', 'Statistiques'].indexed) {
+      expect(_pressable('$tab, onglet ${i + 1} sur 3'), findsOneWidget);
     }
     expect(find.textContaining('Journal'), findsNothing);
+    // « Profil »: « À voir » and my lists, my latest reviews (3), my J'aime and my titles watched.
+    expect(_pressable('À voir, 2 titres'), findsOneWidget);
+    expect(find.text('Top 10 de 2026'), findsOneWidget);
+    expect(find.text('Nouvelle liste'), findsOneWidget);
+    expect(find.text('Film noté 1'), findsOneWidget);
+    expect(find.text('Film noté 3'), findsOneWidget);
+    expect(find.text('Film noté 4'), findsNothing);
+    expect(find.text('Mes J’aime'), findsOneWidget);
+    expect(find.text('Forrest Gump'), findsWidgets);
+    expect(find.text('Mes titres vus'), findsOneWidget);
+    expect(find.text('Fight Club'), findsWidgets);
+    double top(String text) => tester.getTopLeft(find.text(text).first).dy;
+    expect(top('Mes listes'), lessThan(top('Mes avis')));
+    expect(top('Mes avis'), lessThan(top('Mes J’aime')));
+    expect(top('Mes J’aime'), lessThan(top('Mes titres vus')));
+
+    // « Activité »: each action with its date.
+    await _tab(tester, 'Activité');
     expect(find.text('Mon activité'), findsOneWidget);
     expect(find.text('Aujourd’hui'), findsOneWidget);
     expect(find.text('Aimé'), findsOneWidget);
     expect(find.text('Matrix'), findsOneWidget);
 
-    // « Listes »: « À voir » first, then my lists.
-    await _tab(tester, 'Listes');
-    expect(_pressable('À voir, 2 titres'), findsOneWidget);
-    expect(find.text('Top 10 de 2026'), findsOneWidget);
-    expect(find.text('Nouvelle liste'), findsOneWidget);
-    expect(find.text('Nouveau top 10'), findsNothing);
-
-    // « Avis »: the 10 latest.
-    await _tab(tester, 'Avis');
-    expect(find.text('Film noté 1'), findsOneWidget);
-    expect(find.text('Film noté 5'), findsOneWidget);
-
-    // « Aimés »: the titles liked (not favorites).
-    await _tab(tester, 'Aimés');
-    expect(find.text('Mes J’aime'), findsOneWidget);
-    expect(find.text('Forrest Gump'), findsWidgets);
-    expect(find.text('Dune'), findsNothing);
-
-    // « Vus »: the titles watched, « Mon année ».
-    await _tab(tester, 'Vus');
-    expect(find.text('Mes titres vus'), findsOneWidget);
-    expect(find.text('Fight Club'), findsWidgets);
-    expect(find.textContaining('Mon année'), findsOneWidget);
+    // « Statistiques »: the personality, the figures, the genres.
+    await _tab(tester, 'Statistiques');
+    expect(find.text('Oiseau de nuit'), findsOneWidget);
+    expect(find.text('Critique'), findsOneWidget);
+    expect(find.bySemanticsLabel('Temps de visionnage : 5 jours et 9 heures'), findsOneWidget);
+    expect(find.bySemanticsLabel('Épisodes : 42'), findsOneWidget);
+    expect(find.bySemanticsLabel('Note moyenne : 3,8 sur 5'), findsOneWidget);
+    expect(find.text('Genres préférés'), findsOneWidget);
+    expect(find.bySemanticsLabel('Science-Fiction : 12'), findsOneWidget);
   });
 
   testWidgets('« ⋮ » of my page: a drop-down with the profile\'s actions', (tester) async {
@@ -387,25 +386,22 @@ void main() {
 
   testWidgets('the arrows open « À voir », every review, like and title watched', (tester) async {
     await _pump(tester);
-    await _tab(tester, 'Listes');
     await tester.tap(_pressable('À voir, 2 titres'));
     await tester.pumpAndSettle();
     expect(find.text('Page À voir'), findsOneWidget);
 
     await _pump(tester);
-    await _tab(tester, 'Avis');
     await tester.tap(_pressable('Voir tout : Mes avis'));
     await tester.pumpAndSettle();
     expect(find.text('Page Mes avis'), findsOneWidget);
 
     await _pump(tester);
-    await _tab(tester, 'Aimés');
     await tester.tap(_pressable('Voir tout : Mes J’aime'));
     await tester.pumpAndSettle();
     expect(find.text('Page liked'), findsOneWidget);
 
     await _pump(tester);
-    await _tab(tester, 'Vus');
+    await tester.ensureVisible(_pressable('Voir tout : Mes titres vus'));
     await tester.tap(_pressable('Voir tout : Mes titres vus'));
     await tester.pumpAndSettle();
     expect(find.text('Page watched'), findsOneWidget);
@@ -418,74 +414,76 @@ void main() {
     expect(find.text('Page followers'), findsOneWidget);
   });
 
-  testWidgets('a member\'s page: the same page and tabs, and « Suivre »', (tester) async {
+  testWidgets('a member\'s page: the same page and tabs, « Envoyer un message » left of « Suivre »', (tester) async {
     final social = await _pumpMember(tester);
 
     expect(find.text('Max'), findsOneWidget);
     expect(find.text('@max'), findsOneWidget);
     expect(find.text('Cinéphile.'), findsOneWidget);
     expect(_pressable('3 abonnés'), findsOneWidget);
-    expect(find.bySemanticsLabel('À voir : 1'), findsOneWidget);
-    expect(find.text('Son activité'), findsOneWidget);
-    expect(find.text('Matrix'), findsOneWidget);
-
-    await _tab(tester, 'Listes');
+    for (final (i, tab) in ['Profil', 'Activité', 'Statistiques'].indexed) {
+      expect(_pressable('$tab, onglet ${i + 1} sur 3'), findsOneWidget);
+    }
+    // « Profil »: their lists, reviews, J'aime and titles watched, one under the other.
     expect(_pressable('À voir, 1 titre'), findsOneWidget);
     expect(find.text('Top 10 de 2026'), findsOneWidget);
     expect(find.text('Nouvelle liste'), findsNothing);
-
-    await _tab(tester, 'Aimés');
     expect(find.text('Ses J’aime'), findsOneWidget);
     expect(find.text('Forrest Gump'), findsWidgets);
-
-    await _tab(tester, 'Vus');
     expect(find.text('Ses titres vus'), findsOneWidget);
     expect(find.text('Le Parrain'), findsWidgets);
 
-    await tester.tap(find.text('Suivre'));
+    // The message button just left of « Suivre » (not at the top any more).
+    final message = _pressable('Envoyer un message à @max');
+    expect(message, findsOneWidget);
+    final follow = find.text('Suivre');
+    expect(tester.getCenter(message).dx, lessThan(tester.getCenter(follow).dx));
+    expect((tester.getCenter(message).dy - tester.getCenter(follow).dy).abs(), lessThan(20));
+
+    await tester.tap(follow);
     await tester.pumpAndSettle();
     expect(social.calls, ['follow max']);
 
     // Their review opens the title, not « Mon avis ».
-    await _tab(tester, 'Avis');
-    await tester.tap(find.text('Fight Club'));
+    await tester.tap(find.text('Fight Club').first);
     await tester.pumpAndSettle();
     expect(find.text('Fiche 550'), findsOneWidget);
   });
 
+  testWidgets('a member\'s activity and statistics', (tester) async {
+    await _pumpMember(tester);
+    await _tab(tester, 'Activité');
+    expect(find.text('Son activité'), findsOneWidget);
+    expect(find.text('Matrix'), findsOneWidget);
+
+    await _tab(tester, 'Statistiques');
+    expect(find.text('SA PERSONNALITÉ'), findsOneWidget);
+    expect(find.text('Oiseau de nuit'), findsOneWidget);
+  });
+
+  testWidgets('« Suivre en retour » for a member who follows me, « Abonné » once followed', (tester) async {
+    const follower = SocialProfile(id: 7, username: 'max', name: 'Max', followsYou: true);
+    await _pumpMember(tester, member: follower);
+    expect(find.text('Suivre en retour'), findsOneWidget);
+    expect(find.text('Suivre'), findsNothing);
+
+    const followed = SocialProfile(id: 7, username: 'max', name: 'Max', followStatus: FollowStatus.following);
+    await _pumpMember(tester, member: followed);
+    expect(find.text('Abonné'), findsOneWidget);
+    expect(find.text('Ne plus suivre'), findsNothing);
+  });
+
   testWidgets('a member\'s « À voir » and titles watched open whole', (tester) async {
     await _pumpMember(tester);
-    await _tab(tester, 'Listes');
     await tester.tap(_pressable('À voir, 1 titre'));
     await tester.pumpAndSettle();
     expect(find.text('Page watchlist'), findsOneWidget);
 
     await _pumpMember(tester);
-    await _tab(tester, 'Vus');
+    await tester.ensureVisible(_pressable('Voir tout : Ses titres vus'));
     await tester.tap(_pressable('Voir tout : Ses titres vus'));
     await tester.pumpAndSettle();
     expect(find.text('Page watched'), findsOneWidget);
-  });
-
-  testWidgets('account search: avatar, name and @username, no follower count', (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: <Override>[
-          sessionProvider.overrideWith(_Signed.new),
-          socialSearchProvider.overrideWith((ref, query) async => const [_member]),
-        ],
-        child: MaterialApp(
-          theme: buildVixeoTheme(),
-          home: const Scaffold(body: SocialSearchResults(query: 'ma')),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Max'), findsOneWidget);
-    expect(find.text('@max'), findsOneWidget);
-    expect(find.text('M'), findsOneWidget, reason: 'without an avatar of the catalog, the initial');
-    expect(find.textContaining('abonné'), findsNothing);
   });
 
   testWidgets('« Ses avis »: a member\'s reviews, searched, filtered and sorted like « Mes avis »', (tester) async {
@@ -668,10 +666,8 @@ void main() {
 
   testWidgets('my reviews, with no TMDb account to link', (tester) async {
     await _pump(tester);
-    await _tab(tester, 'Avis');
     expect(find.text('Lier mon compte TMDb'), findsNothing);
     expect(find.text('Film noté 1'), findsOneWidget);
-    expect(find.bySemanticsLabel('Avis : 5'), findsOneWidget);
   });
 
   testWidgets('« Paramètres »: no « Profil », « Avancé », « Comptes bloqués » nor « Se déconnecter »', (
@@ -731,6 +727,11 @@ void main() {
     expect(find.text('1.0.0 (401)'), findsOneWidget);
     // No « Licences » (01/12/2026).
     expect(find.text('Licences'), findsNothing);
+    // « Vos données »: import from another app and export (07/12/2026), between « Compte » and
+    // « Général ».
+    expect(top('Connecter une TV'), lessThan(top('VOS DONNÉES')));
+    expect(top('Importer mes données'), lessThan(top('Exporter mes données')));
+    expect(top('Exporter mes données'), lessThan(top('GÉNÉRAL')));
   });
 
   testWidgets('« Messages »: « Qui peut m’écrire », everyone by default, a tap chooses at once', (tester) async {
@@ -784,7 +785,7 @@ void main() {
     expect(top('PROFIL'), lessThan(top('AMIS')));
   });
 
-  testWidgets('« Partager » sends the profile\'s page, or copies it', (tester) async {
+  testWidgets('« Partager le profil »: share it, send it to a friend or copy its link', (tester) async {
     final sharer = _FakeSharer();
     const shared = SocialProfile(
       id: 7,
@@ -810,19 +811,25 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // The same drop-down as « Partager » of a title page (developer's request, 07/12/2026).
     await tester.tap(find.bySemanticsLabel('Partager le profil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Partager via…'), findsOneWidget);
+    expect(find.text('Envoyer à un ami'), findsOneWidget);
+    expect(find.text('Copier le lien'), findsOneWidget);
+    await tester.tap(find.text('Partager via…'));
     await tester.pumpAndSettle();
     expect(sharer.texts.single, 'Le profil de Max (@max) sur Vixeo\nhttps://www.vixeo.app/max');
 
-    // No share sheet (Windows): the link is copied.
     final copied = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String);
       return null;
     });
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
-    sharer.opens = false;
     await tester.tap(find.bySemanticsLabel('Partager le profil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copier le lien'));
     await tester.pumpAndSettle();
     expect(copied, ['https://www.vixeo.app/max']);
     expect(find.text('Lien copié'), findsOneWidget);
@@ -947,10 +954,9 @@ void main() {
     );
     final social = await _pumpMember(tester, member: followed);
 
-    // Followed: its reviews are shown.
-    await _tab(tester, 'Avis');
+    // Followed: its reviews are shown; the button says « Abonné ».
     expect(find.text('Ses avis'), findsOneWidget);
-    await tester.tap(find.text('Ne plus suivre'));
+    await tester.tap(find.text('Abonné'));
     await tester.pumpAndSettle();
     expect(find.text('Ne plus suivre @max ?'), findsOneWidget);
     expect(social.calls, isEmpty);
@@ -1017,7 +1023,6 @@ void main() {
 
   testWidgets('« J’aime » on a member\'s review', (tester) async {
     final social = await _pumpMember(tester);
-    await _tab(tester, 'Avis');
 
     expect(find.text('2'), findsOneWidget);
     await tester.tap(_pressable('J’aime cet avis'));
@@ -1034,7 +1039,6 @@ void main() {
 
   testWidgets('my reviews: their number of likes, no heart to press', (tester) async {
     await _pump(tester);
-    await _tab(tester, 'Avis');
     expect(
       find.byWidgetPredicate(
         (widget) => widget is VxFocusable && (widget.semanticLabel ?? '').startsWith('Film noté 1,') &&
@@ -1087,7 +1091,7 @@ Future<_FakeSocial> _pumpMember(
   SocialProfile member = _member,
   FollowStatus followAnswer = FollowStatus.following,
 }) async {
-  tester.view.physicalSize = const Size(430, 2000);
+  tester.view.physicalSize = const Size(430, 3200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final social = _FakeSocial(followAnswer: followAnswer);
@@ -1123,6 +1127,7 @@ Future<_FakeSocial> _pumpMember(
           (ref, key) async => const Paged(items: [MediaItem(id: 13, type: MediaType.movie, title: 'Forrest Gump', year: 1994)]),
         ),
         titlesByIdProvider.overrideWith((ref, key) async => const <TitleRef, MediaItem>{}),
+        profileStatisticsProvider.overrideWith((ref, key) async => _statistics),
       ],
       child: MaterialApp.router(theme: buildVixeoTheme(), routerConfig: router),
     ),
@@ -1134,6 +1139,9 @@ Future<_FakeSocial> _pumpMember(
 class _FakeSharer extends LinkSharer {
   bool opens = true;
   final texts = <String>[];
+
+  @override
+  bool get hasShareSheet => true;
 
   @override
   Future<bool> share({required String text, String? subject}) async {
@@ -1153,3 +1161,51 @@ class _SearchSocial extends SocialRepository {
   @override
   Future<SocialProfile> profile(String username) async => found.firstWhere((p) => p.username == username);
 }
+
+final _statistics = ProfileStatistics.fromJson({
+  'year': DateTime.now().year,
+  'figures': {
+    'titles': 34,
+    'movies': 20,
+    'shows': 14,
+    'episodes': 42,
+    'minutes': (5 * 24 + 9) * 60,
+    'rewatches': 2,
+    'reviews': 5,
+    'comments': 1,
+    'average_rating': 7.6,
+    'liked': 3,
+    'to_watch': 2,
+    'active_days': 30,
+    'longest_streak': 4,
+  },
+  'genres': [
+    {'name': 'Science-Fiction', 'count': 12, 'share': 0.4},
+    {'name': 'Drame', 'count': 8, 'share': 0.27},
+  ],
+  'months': [
+    {'month': '${DateTime.now().year}-01', 'count': 3},
+    {'month': '${DateTime.now().year}-02', 'count': 5},
+  ],
+  'weekdays': [1, 2, 3, 4, 5, 6, 7],
+  'hours': List.filled(24, 1),
+  'decades': [
+    {'decade': 1990, 'count': 4},
+  ],
+  'ratings': [0, 0, 0, 0, 1, 1, 2, 1, 0, 0],
+  'top_shows': [
+    {'id': 1399, 'title': 'Les Hautes Terres', 'poster_url': null, 'episodes': 20},
+  ],
+  'best_rated': [
+    {'type': 'movie', 'id': 550, 'title': 'Fight Club', 'poster_url': null, 'value': 9.0},
+  ],
+  'personality': {
+    'key': 'night_owl',
+    'name': 'Oiseau de nuit',
+    'emoji': '🦉',
+    'description': 'Vos meilleurs visionnages commencent quand tout le monde dort.',
+    'traits': [
+      {'key': 'critic', 'name': 'Critique', 'emoji': '✍️', 'description': 'Vous notez presque tout.'},
+    ],
+  },
+});

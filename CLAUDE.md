@@ -92,8 +92,8 @@ lib/
                  code e-mail (`EmailLoginScreen`), Google et Apple (social_sign_in.dart), changement
                  d'adresse (email_sign_in.dart), session,
                  connexion TV par code (device_login.dart : carte TV + page /tv)
-    account/     Mon compte (export, suppression), appareils connectés, numéro vérifié par SMS
-                 (`phone.dart`)
+    account/     Mon compte (adresse, suppression), appareils connectés, numéro vérifié par SMS
+                 (`phone.dart`), importer / exporter ses données (`import_screen.dart`, `imports.dart`)
     updates/     vérification et installation des mises à jour Android / Windows (UpdateGate,
                  écrans, ApkInstaller : APK ou installateur Windows)
     profiles/    profil unique par compte, édition du profil social, avatars, photo et couverture
@@ -123,7 +123,9 @@ lib/
                  affichage et appui (`NotificationsGate`)
     social/      pages de profil (`ProfileView`), réseaux sociaux (`social_links.dart`), compte
                  privé et demandes d'abonnement, J'aime sur les avis (`review_likes.dart`),
-                 « Retrouver mes amis » (`find_friends.dart` : contacts du téléphone hachés)
+                 « Retrouver mes amis » (`find_friends.dart` : contacts du téléphone hachés),
+                 statistiques et personnalité (`profile_statistics.dart`), demandes d'abonnement
+                 (`follow_requests_screen.dart`)
     messages/    messagerie : modèles, dépôt et providers (`messages.dart`, canal temps réel
                  `conversationChannel`), « Messages » (`conversations_screen.dart`), une conversation
                  (`conversation_screen.dart`), créer / gérer un groupe (`group_screen.dart`)
@@ -297,11 +299,22 @@ lib/
   e-mail, suppression du compte, pays de « Où regarder »… Restent en fenêtre ou feuille du bas :
   les choix courts (`showVxChoice`), les confirmations d'une phrase (`showVxConfirm`), les menus et
   les fenêtres d'information (« Notes », « Infos » d'un message).
+- **« Importer mes données » et « Exporter mes données »** (demande du développeur, 07/12/2026,
+  comme Bingers ; groupe « Vos données » de « Paramètres » ; API : `vixeo_backend/docs/import.md`) :
+  `ImportScreen` (`/settings/import`, `account/import_screen.dart`) liste les applis (`ImportSource` :
+  Letterboxd, Trakt, TV Time, Simkl, BetaSeries, Refract, IMDb, « Autre appli ») et les derniers
+  imports (`importsProvider`) ; chaque appli ouvre `ImportSourceScreen` (`/settings/import/:source`) :
+  **le tutoriel pour exporter ses données depuis l'appli** (`ImportSource.steps`, étapes numérotées
+  `ImportStep`), puis « Choisir le fichier » (`file_picker`, ZIP / CSV / TSV / JSON, 100 Mo au plus,
+  `POST /me/imports` avec `source`), puis où en est l'import (`ImportStatusCard`, relu toutes les
+  3 s, `GET /me/imports/{id}` ; fini : la bibliothèque est relue). Pas sur TV (une phrase).
+  `ExportScreen` (`/settings/export`) : ce que contient le fichier et « Recevoir mes données »
+  (`POST /me/export`, par e-mail ; plus dans « Mon compte »). Tests : `test/import_friends_test.dart`,
+  `test/account_test.dart`.
 - **Mon compte** (`/profile/account`, `AccountScreen`, « Paramètres » → « Compte » ; API :
   `vixeo_backend/docs/compte.md`) : « Modifier l’adresse e-mail » sans mot de passe (page
   `ChangeEmailScreen`, `/profile/account/email` ; l'adresse elle-même n'est plus affichée sur la page,
-  demande du développeur, 01/12/2026), « Vos données » (export par e-mail),
-  « Supprimer mon compte » (page `DeleteAccountScreen`, `/profile/account/delete` : ce qui sera
+  demande du développeur, 01/12/2026), « Supprimer mon compte » (page `DeleteAccountScreen`, `/profile/account/delete` : ce qui sera
   effacé puis « Supprimer définitivement » ; à l'arrivée le focus est sur la flèche de retour, jamais
   sur le bouton). Aucun écran de mot de passe, mot de passe oublié ou changement de mot de passe.
   Test : `test/account_test.dart`.
@@ -445,6 +458,11 @@ lib/
     le focus et occupe la grande image : pas de « titre à la une » (`featured`) sur grand écran,
     ni de bouton « Plus d'infos » ; OK ou un clic sur la carte ouvre la fiche. Le carrousel du
     téléphone garde les titres à la une.
+- **« Séries vues par tes amis » et « Films vus par tes amis »** (demande du développeur,
+  07/12/2026) : deux rangées de l'accueil faites par l'appli (`friendsWatchedProvider`,
+  `GET /social/friends/watched?type=`, clés `friends_tv` / `friends_movie`), après la première rangée,
+  seulement quand un compte suivi a vu quelque chose ; « Voir tout » : `TitleListScreen` avec la liste
+  `friends` (`friendsWatchedList`) ; rangées à trier et masquer comme les autres.
 - **Rangées « légères » de l'accueil** (tendances du jour, plateformes, chaînes, studios,
   langues : l'API les donne sans logo ni `summary`) : `_HomeRow` (`home_screen.dart`) demande les
   titres qui n'en ont pas **en une requête par rangée** (`titlesByIdProvider`, API
@@ -570,8 +588,13 @@ lib/
   privé qu'on ne suit pas (`can_view` faux) : en-tête et compteurs seulement, carte « Ce compte est
   privé », abonnés / abonnements non cliquables, aucune liste demandée. Bouton (`_FollowButton`,
   `FollowStatus`) : « Suivre » → abonné tout de suite (compte public) ou **demande** (« Demande
-  d'abonnement envoyée à @max ») ; « Demande envoyée » (un appui la retire) ; « Ne plus suivre »
-  (confirmation pour un compte privé). **J'aime** : cœur à droite de l'avis d'un autre membre
+  d'abonnement envoyée à @max ») ; **comme Twitter** (demande du développeur, 07/12/2026) :
+  « Suivre en retour » quand le membre me suit (`followsYou`), « Abonné » une fois abonné (un appui
+  demande « Ne plus suivre @max ? »), « Demande envoyée » (un appui la retire). **Mes demandes
+  d'abonnement** : une ligne en haut de mes « Abonnés » (`_MyConnectionsActions`, avec leur nombre)
+  ouvre `FollowRequestsScreen` (`/profile/follow-requests`, ✓ / ✕ : `FollowRequestRow`, la même ligne
+  que « Notifications ») ; en haut de mes « Abonnements » : « Retrouver mes amis »
+  (`FindFriendsScreen`) et « Inviter des amis » (le lien de mon profil, `shareLink`). **J'aime** : cœur à droite de l'avis d'un autre membre
   (`ReviewLikeButton`, `reviewLikesProvider` : affiché tout de suite, gardé par id d'avis, remis
   en cas d'échec), avec le nombre ; mes avis montrent leur nombre
   de J'aime (pas de cœur). Push : réglage « Activité » (`SocialAlertsSetting`, activé par défaut,
@@ -709,8 +732,18 @@ lib/
     `listsAvailable`), le bouton ajoute à « À voir » ou en retire directement. Fiche : aussi
     « Envoyer à un ami » (`recommendToFriend` : une conversation ou un membre, `share` de
     `POST /messages/{id}` ; la bulle montre la carte, `SharedCard`, un appui l'ouvre).
-  - **Page de profil** (`ProfileView`) : **cinq onglets** (demande du développeur, 23/11/2026)
-    **Activité · Listes · Avis · Aimés · Vus** (`ProfileTab`, `VxTabs`) ; **plus de « Journal »**
+  - **Page de profil** (`ProfileView`) : **trois onglets « Profil · Activité · Statistiques »**
+    (demande du développeur, 07/12/2026 : « des sections plutôt que des onglets » ; avant : cinq
+    onglets Activité · Listes · Avis · Aimés · Vus). **Profil** : les sections l'une sous l'autre :
+    listes (« À voir » puis les listes), les 3 derniers avis, la rangée des J'aime et celle des titres
+    vus (`ProfileTitlesSection` / `ProfileReviewsSection(compact: true)` : une section vide montre son
+    titre et une phrase). **Statistiques** (`ProfileStatisticsSection`, `profile_statistics.dart`,
+    `GET /social/profiles/{pseudo}/statistics?year=`) : cette année, l'an dernier ou « Depuis
+    toujours » (`VxTabs`) ; la **personnalité** (trait principal et autres traits, emoji), les chiffres
+    (temps de visionnage, films, séries, épisodes, avis, note moyenne sur 5, jours actifs, jours de
+    suite, revus, J'aime), mois par mois, genres, jours de la semaine, heures, décennies, notes données,
+    séries les plus regardées, mieux notés, et « Mon bilan 2026 » ; rien : `EmptyState`. Plus bas,
+    l'ancienne description des onglets : **plus de « Journal »**
     (supprimé le 23/11/2026, ni page ni adresse). **Activité** (`ProfileActivitySection`,
     `activityProvider`, `GET /social/profiles/{pseudo}/activity`) : « la liste de tes actions avec
     la date » : avis, listes, titres vus et aimés sous leur jour (« Aujourd’hui », « Mercredi
@@ -907,7 +940,8 @@ lib/
   ouvre « Notes » ; rien en No spoil. Logo TMDb :
   `assets/images/tmdb_short.png` (« Primary short » de themoviedb.org converti en PNG sans
   modification). Pas de page de confidentialité ni de mention TMDb dans l'appli (décision du
-  développeur). **Dans « Notes », seul le logo nomme le site** (demande du développeur, 30/11/2026 :
+  développeur). **Pas de nom du titre sous « Notes »** (demande du développeur, 07/12/2026).
+  **Dans « Notes », seul le logo nomme le site** (demande du développeur, 30/11/2026 :
   ni nom ni « Note MDBList ») ; nombre de votants (aussi des autres sites, `votes` de l'API) ; lu
   « IMDb : 8,8 sur 10, 2 400 000 votants » ; **un appui sur une ligne ouvre la page du titre sur le site** (`links` de l'API, sinon
   IMDb / TMDb par leurs identifiants, sinon une recherche du titre sur le site ; pas sur TV ;
@@ -1200,14 +1234,16 @@ lib/
   (`/profile/muted-accounts`), **« Se déconnecter »** (rouge).
   **En-tête aligné à gauche** : l'avatar à gauche, à moitié sur la couverture (anneau de la
   couleur de la page) et, à sa droite sous la couverture, les boutons d'un membre (« Envoyer un
-  message » rond, puis « Suivre » / « Ne plus suivre », focus à l'arrivée) ; dessous le nom, @pseudo et, **sur
+  message » rond **juste à gauche** de « Suivre » / « Suivre en retour » / « Abonné », focus à
+  l'arrivée ; plus de bouton « message » en haut, 07/12/2026) ; dessous le nom, @pseudo et, **sur
   la même ligne, « Te suit »** (`FollowsYouBadge`, petite pastille), **la biographie juste dessous**
   (**160 caractères au plus**, demande du développeur, 21/11/2026 : `bioMaxLength`, même limite dans
   l'API ; rien quand il n'y en a pas ; avant les abonnés, demande du développeur, 01/12/2026), « 82 %
   de goûts en commun », **« 3 Abonnements », « 12 Abonnés »** (nombre en gras ; chacun ouvre sa
   liste ; lus « 12 abonnés ») et les réseaux (icônes seules, une ligne). **Pas de bouton sur ma page**
   (biographie, réseaux et compte privé dans « Modifier mon profil » ; l'onglet affiché prend le
-  focus à l'arrivée, `ProfileView(focusTabs:)`). Puis **les chiffres** (`ProfileStats`, une carte
+  focus à l'arrivée, `ProfileView(focusTabs:)`). **Plus de cartes de chiffres en haut** (demande du
+  développeur, 07/12/2026 : dans l'onglet « Statistiques »). Avant : **les chiffres** (`ProfileStats`, une carte
   chacun, libellé en capitales au-dessus de la valeur) : **« Temps de visionnage »**
   (`watch_minutes` de l'API, `watchTimeLabel` : « 3 mois 21 j 9 h », « 5 h 12 min », un mois =
   30 jours ; lu « 3 mois, 21 jours et 9 heures »), « Films et séries vus », « Épisodes vus »
@@ -1233,6 +1269,9 @@ lib/
   nombre d'abonnés** (demande du développeur). **La recherche ne montre jamais le profil actif
   lui-même** (demande du développeur, 20/11/2026 : on ouvre son profil par la navigation,
   « Profil ») : l'API le retire et `socialSearchProvider` aussi. **« Partager le profil »**
+  (`ProfileShareButton`, depuis le 07/12/2026 **la même liste que « Partager » de la fiche** :
+  « Partager via… », « Envoyer à un ami » (carte `profile` dans les messages, `SharedCard`, « Voir le
+  profil »), « Copier le lien »)
   (demande du développeur, 21/11/2026 ; **en haut à droite, à côté de « Paramètres »** depuis le
   23/11/2026) : bouton rond des `actions` de `ProfileView` (mon profil et celui d'un membre ; **pas
   sur TV**, `canShareLinks`),
@@ -1320,7 +1359,8 @@ lib/
   réseaux sociaux du profil, J'aime sur les avis des autres membres, push « Activité ».
 - Fait aussi (23/11/2026) : réseau social des films et séries (fil d'actualité avec avis, vus,
   J'aime et listes, avis et commentaires avec spoilers, listes ordonnées avec « À voir » en tête,
-  choix de la liste au marque-page, page de profil en cinq onglets dont l'activité datée,
+  choix de la liste au marque-page, page de profil (aujourd'hui trois onglets : Profil, Activité,
+  Statistiques) dont l'activité datée,
   bilan de l'année, partage en image, fiche sociale, goûts en commun, premier lancement, signaler /
   bloquer / masquer, note proposée en fin de lecture avec son réglage). **Pas encore vérifié sur un
   appareil** (la CI compile et teste).

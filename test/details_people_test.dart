@@ -346,7 +346,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Notes'), findsOneWidget);
-      expect(find.text('Épisode 1 · Le départ'), findsOneWidget);
+      // No title's name under « Notes ».
+      expect(find.text('Épisode 1 · Le départ'), findsNothing);
       expect(find.bySemanticsLabel('IMDb : pas de note'), findsOneWidget);
       expect(find.bySemanticsLabel('TMDb : 7,4 sur 10, 25 votants'), findsOneWidget);
     });

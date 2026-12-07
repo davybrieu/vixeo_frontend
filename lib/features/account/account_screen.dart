@@ -19,20 +19,6 @@ class AccountScreen extends ConsumerStatefulWidget {
 }
 
 class _AccountScreenState extends ConsumerState<AccountScreen> {
-  bool _exporting = false;
-
-  Future<void> _export() async {
-    setState(() => _exporting = true);
-    try {
-      final message = await ref.read(authRepositoryProvider).exportData();
-      if (mounted) showVxSnack(context, message, icon: Icons.mark_email_read_outlined);
-    } on ApiException catch (e) {
-      if (mounted) showVxSnack(context, e.message, icon: Icons.error_outline_rounded);
-    } finally {
-      if (mounted) setState(() => _exporting = false);
-    }
-  }
-
   void _changeEmail() => context.push(ChangeEmailScreen.location);
 
   void _delete() => context.push(DeleteAccountScreen.location);
@@ -53,20 +39,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               title: 'Modifier l’adresse e-mail',
               autofocus: true,
               onPressed: _changeEmail,
-            ),
-          ],
-        ),
-        SettingsGroup(
-          title: 'Vos données',
-          footer: 'Un fichier envoyé par e-mail, avec tout ce que Vixeo garde sur votre compte : profil, listes, '
-              'avis, progression et appareils connectés.',
-          children: [
-            SettingsTile(
-              icon: Icons.download_rounded,
-              color: SettingsColors.green,
-              title: 'Recevoir mes données',
-              busy: _exporting,
-              onPressed: _export,
             ),
           ],
         ),

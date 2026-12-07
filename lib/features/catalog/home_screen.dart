@@ -31,6 +31,8 @@ class HomeScreen extends ConsumerWidget {
 
     Future<void> refresh() async {
       ref.invalidate(homeProvider);
+      ref.invalidate(titleListProvider((MediaType.tv, friendsWatchedList, 1)));
+      ref.invalidate(titleListProvider((MediaType.movie, friendsWatchedList, 1)));
       await Future.wait([ref.read(homeProvider.future), ref.read(libraryProvider.notifier).refresh()]);
     }
 
@@ -47,9 +49,15 @@ class HomeScreen extends ConsumerWidget {
             message: 'Le catalogue est vide pour ce profil.',
           );
         }
+        // « Séries vues par tes amis » and « Films vus par tes amis » after the first row, once
+        // known (the home never waits for them).
+        final friends = [
+          for (final type in const [MediaType.tv, MediaType.movie]) ?ref.watch(friendsWatchedProvider(type)).value,
+        ];
+        final sections = [...data.sections.take(1), ...friends, ...data.sections.skip(1)];
         final shown = Home(
           featured: data.featured,
-          sections: rowPreferences.visible(data.sections, (section) => section.key),
+          sections: rowPreferences.visible(sections, (section) => section.key),
         );
         return layout.isPhone
             ? RefreshIndicator(

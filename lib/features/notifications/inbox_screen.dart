@@ -138,7 +138,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
 
     final rows = <Widget>[
       for (final profile in requests)
-        _RequestRow(
+        FollowRequestRow(
           profile: profile,
           autofocus: takeFocus(),
           busy: _answering.contains(profile.username),
@@ -213,8 +213,8 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
 }
 
 /// A member asking to follow the profile: their page, « Accepter » and « Refuser ».
-class _RequestRow extends StatelessWidget {
-  const _RequestRow({required this.profile, required this.onAnswer, this.busy = false, this.autofocus = false});
+class FollowRequestRow extends StatelessWidget {
+  const FollowRequestRow({required this.profile, required this.onAnswer, this.busy = false, this.autofocus = false});
 
   final SocialProfile profile;
   final void Function(bool accept) onAnswer;

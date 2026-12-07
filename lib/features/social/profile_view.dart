@@ -29,7 +29,7 @@ import 'social_repository.dart';
 // providers) and its button; the layout, the sizes and the sections are here only.
 //
 // Flutter: these are widgets with parameters, like Vue components with props. A screen builds
-// `ProfileView(header: ProfileHeader(...), stats: ProfileStats(...), tabs: [...])`.
+// `ProfileView(header: ProfileHeader(...), tabs: [...])`.
 
 /// Titles shown in a row of a profile page (the most recently added).
 const profileTitlesShown = 20;
@@ -40,14 +40,14 @@ const profileReviewsShown = 10;
 /// Titles shown in a grid of a tab (« Aimés », « Vus »), before « Voir tout ».
 const profileGridShown = 18;
 
-/// A tab of a profile page (« Activité », « Listes », « Avis », « Aimés », « Vus »): its sections.
+/// A tab of a profile page (« Profil », « Activité », « Statistiques »): its sections.
 typedef ProfileTab = ({String label, List<Widget> sections});
 
 /// A profile's page (like Bingers, developer's request, 25/11/2026): its cover (the banner at the
 /// top, [cover]: `ProfileCover`), its header (its avatar on the left, over the bottom of the cover),
-/// its figures ([stats]: `ProfileStats`, cards side by side), then its sections (a list, reviews…),
-/// in a page that scrolls and refreshes when pulled down. With several [tabs], a row of tabs under
-/// the figures chooses the sections shown. [back]: a round back button on the cover (a member's
+/// then its sections (lists, reviews…), in a page that scrolls and refreshes when pulled down.
+/// With several [tabs] (« Profil », « Activité », « Statistiques »: developer's request,
+/// 07/12/2026), a row of tabs under the header chooses the sections shown. [back]: a round back button on the cover (a member's
 /// page, opened over another page); [actions]: round buttons at the top right of the cover
 /// (« Partager le profil », « Notifications » and « ⋮ » of my page, « ⋮ » of a member).
 /// [focusTabs]: the shown tab takes the focus on arrival (TV), when the header has no button to
@@ -57,7 +57,6 @@ class ProfileView extends StatefulWidget {
     super.key,
     required this.cover,
     required this.header,
-    required this.stats,
     required this.tabs,
     required this.onRefresh,
     this.back = false,
@@ -67,7 +66,6 @@ class ProfileView extends StatefulWidget {
 
   final Widget cover;
   final Widget header;
-  final Widget stats;
   final List<ProfileTab> tabs;
   final Future<void> Function() onRefresh;
   final bool back;
@@ -95,8 +93,8 @@ class _ProfileViewState extends State<ProfileView> {
           children: [
             _ProfileBanner(cover: widget.cover, shaded: buttons),
             ProfileColumn(child: widget.header),
-            SizedBox(height: layout.sectionGap),
-            widget.stats,
+            // No figure cards at the top any more (developer's request, 07/12/2026): they are in the
+            // « Statistiques » tab.
             if (tabs.length > 1) ...[
               SizedBox(height: layout.sectionGap),
               ProfileColumn(
@@ -488,11 +486,7 @@ class _FollowLink extends StatelessWidget {
 
 /// A figure of a profile page: its label, its value as shown (null: loading, a dash) and as read by
 /// screen readers ([spoken]; the value when null).
-typedef ProfileStat = ({String label, String? value, String? spoken});
-
-ProfileStat profileStat(String label, int? count) => (label: label, value: count?.toString(), spoken: null);
-
-/// The time watched as the profile page shows it: « 3 mois 21 j 9 h », « 2 j 4 h », « 5 h 12 min »,
+/// The time watched as the « Statistiques » tab shows it: « 3 mois 21 j 9 h », « 2 j 4 h », « 5 h 12 min »,
 /// « 40 min » (a month is 30 days), and as screen readers say it.
 ({String shown, String spoken}) watchTimeLabel(int minutes) {
   if (minutes <= 0) return (shown: '0 h', spoken: 'aucun');
@@ -516,106 +510,6 @@ ProfileStat profileStat(String label, int? count) => (label: label, value: count
         ? '${spoken.sublist(0, spoken.length - 1).join(', ')} et ${spoken.last}'
         : spoken.single,
   );
-}
-
-/// The figures of a profile page (like Bingers, developer's request, 25/11/2026): a card each, its
-/// label in capitals above its value (« TEMPS DE VISIONNAGE », « 3 mois 21 j 9 h »). On a phone they
-/// scroll from left to right (the next one shows at the edge); on larger screens they share the
-/// width of the reading column (nothing to scroll with a remote).
-class ProfileStats extends StatelessWidget {
-  const ProfileStats({super.key, required this.stats});
-
-  final List<ProfileStat> stats;
-
-  @override
-  Widget build(BuildContext context) {
-    final layout = Layout.of(context);
-    final gap = layout.space(VxSpace.xs);
-    if (!layout.isPhone) {
-      return ProfileColumn(
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (i, stat) in stats.indexed) ...[
-                if (i > 0) SizedBox(width: gap),
-                Expanded(child: _StatCard(stat: stat)),
-              ],
-            ],
-          ),
-        ),
-      );
-    }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Two cards and a bit of the third: there are more to see.
-        final width = (constraints.maxWidth - layout.gutter - gap * 2) / 2.3;
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.symmetric(horizontal: layout.gutter),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, stat) in stats.indexed) ...[
-                  if (i > 0) SizedBox(width: gap),
-                  SizedBox(width: width, child: _StatCard(stat: stat)),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({required this.stat});
-
-  final ProfileStat stat;
-
-  @override
-  Widget build(BuildContext context) {
-    final layout = Layout.of(context);
-    final radius = layout.size(VxRadius.card, tv: VxRadius.cardTv) * 0.8;
-    final value = stat.value;
-    return Semantics(
-      container: true,
-      label: '${stat.label} : ${value == null ? 'chargement' : stat.spoken ?? value}',
-      excludeSemantics: true,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: layout.space(VxSpace.s), vertical: layout.space(VxSpace.s)),
-        decoration: BoxDecoration(
-          color: VxColors.surfaceHigh,
-          borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: VxColors.text.withValues(alpha: 0.06)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              stat.label.toUpperCase(),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: VxText.body(
-                layout.size(11, tv: 18),
-                weight: FontWeight.w700,
-                color: VxColors.textSecondary,
-              ).copyWith(letterSpacing: 0.6),
-            ),
-            SizedBox(height: layout.space(VxSpace.xs)),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(value ?? '–', maxLines: 1, style: VxText.title(layout.size(22, tv: 40))),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// [titles] completed by the catalog (rating, logo, summary) in one request: never one per card.
@@ -642,6 +536,7 @@ class ProfileTitlesSection extends ConsumerWidget {
     this.onSeeAll,
     this.count,
     this.grid = false,
+    this.compact = false,
   });
 
   final String title;
@@ -654,6 +549,10 @@ class ProfileTitlesSection extends ConsumerWidget {
   /// Every title « Voir tout » opens, next to its button (null: unknown).
   final int? count;
   final bool grid;
+
+  /// One section among others (the « Profil » tab): none is its title and [emptyMessage], not an
+  /// [EmptyState].
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -670,7 +569,11 @@ class ProfileTitlesSection extends ConsumerWidget {
           ? ProfileSectionMessage(title: title, message: 'Impossible de charger cette liste.')
           : ProfileSectionLoading(title: title, height: rowHeight);
     }
-    if (items.isEmpty) return EmptyState(icon: emptyIcon, title: emptyTitle, message: emptyMessage);
+    if (items.isEmpty) {
+      return compact
+          ? ProfileSectionMessage(title: title, message: emptyMessage)
+          : EmptyState(icon: emptyIcon, title: emptyTitle, message: emptyMessage);
+    }
     if (!grid) return PosterRow(title: title, items: items, onSeeAll: onSeeAll, count: count);
     final shown = items.take(profileGridShown).toList();
     return Column(
@@ -709,6 +612,7 @@ class ProfileReviewsSection extends StatelessWidget {
     this.emptyTitle = 'Aucun avis',
     this.onSeeAll,
     this.count,
+    this.compact = false,
   });
 
   final String title;
@@ -721,6 +625,10 @@ class ProfileReviewsSection extends StatelessWidget {
   /// Every review « Voir tout » opens, next to its button (null: unknown).
   final int? count;
 
+  /// One section among others (the « Profil » tab): the 3 latest; none is its title and
+  /// [emptyMessage], not an [EmptyState].
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
@@ -730,9 +638,13 @@ class ProfileReviewsSection extends StatelessWidget {
           ? ProfileSectionMessage(title: title, message: 'Impossible de charger les avis.')
           : ProfileSectionLoading(title: title, height: layout.size(96, tv: 160));
     }
-    if (all.isEmpty) return EmptyState(icon: Icons.star_outline_rounded, title: emptyTitle, message: emptyMessage);
+    if (all.isEmpty) {
+      return compact
+          ? ProfileSectionMessage(title: title, message: emptyMessage)
+          : EmptyState(icon: Icons.star_outline_rounded, title: emptyTitle, message: emptyMessage);
+    }
 
-    final latest = all.take(profileReviewsShown).toList();
+    final latest = all.take(compact ? 3 : profileReviewsShown).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

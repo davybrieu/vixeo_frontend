@@ -6,6 +6,7 @@ import 'package:vixeo/core/api/api_client.dart';
 import 'package:vixeo/core/api/session_storage.dart';
 import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/features/account/account_screen.dart';
+import 'package:vixeo/features/account/import_screen.dart';
 import 'package:vixeo/features/auth/auth_repository.dart';
 import 'package:vixeo/features/auth/models.dart';
 import 'package:vixeo/features/auth/session.dart';
@@ -143,9 +144,14 @@ void main() {
     expect(container.read(sessionProvider).status, SessionStatus.signedOut);
   });
 
-  testWidgets('exports account data by email', (tester) async {
+  testWidgets('« Exporter mes données »: its own page of « Paramètres », the data sent by email', (tester) async {
     final (container, auth, _) = setUpContainer();
     await tester.pumpWidget(app(container, const AccountScreen()));
+    // No longer on « Mon compte ».
+    expect(find.text('Recevoir mes données'), findsNothing);
+
+    await tester.pumpWidget(app(container, const ExportScreen()));
+    await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Recevoir mes données'));
     await tester.tap(find.text('Recevoir mes données'));

@@ -6,6 +6,8 @@ import 'core/theme.dart';
 import 'core/widgets/app_loading.dart';
 import 'core/widgets/common.dart';
 import 'features/account/account_screen.dart';
+import 'features/account/import_screen.dart';
+import 'features/account/imports.dart';
 import 'features/account/devices_screen.dart';
 import 'features/account/phone.dart';
 import 'features/auth/device_login.dart';
@@ -48,6 +50,7 @@ import 'features/profiles/profile_settings_screen.dart';
 import 'features/profiles/rows_settings_screen.dart';
 import 'features/search/search_screen.dart';
 import 'features/social/find_friends.dart';
+import 'features/social/follow_requests_screen.dart';
 import 'features/social/profile_screen.dart';
 import 'features/shell/app_shell.dart';
 import 'features/shell/back_navigation_guard.dart';
@@ -328,6 +331,20 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(path: PhoneNumberScreen.location, builder: (_, _) => const PhoneNumberScreen()),
           GoRoute(path: '/profile/account', builder: (_, _) => const AccountScreen()),
+          GoRoute(path: ImportScreen.location, builder: (_, _) => const ImportScreen()),
+          GoRoute(
+            path: '${ImportScreen.location}/:source',
+            // An unknown app: the list of the apps.
+            redirect: (_, state) =>
+                ImportSource.parse(state.pathParameters['source']) == null ? ImportScreen.location : null,
+            builder: (_, state) => ImportSourceScreen(source: ImportSource.parse(state.pathParameters['source'])!),
+          ),
+          GoRoute(path: ExportScreen.location, builder: (_, _) => const ExportScreen()),
+          GoRoute(
+            path: FollowRequestsScreen.location,
+            redirect: socialOnly,
+            builder: (_, _) => const FollowRequestsScreen(),
+          ),
           GoRoute(path: ChangeEmailScreen.location, builder: (_, _) => const ChangeEmailScreen()),
           GoRoute(path: DeleteAccountScreen.location, builder: (_, _) => const DeleteAccountScreen()),
           GoRoute(path: '/profile/devices', builder: (_, _) => const DevicesScreen()),

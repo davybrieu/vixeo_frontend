@@ -6,6 +6,7 @@ import '../../core/api/api_exception.dart';
 import '../../core/device/layout.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
+import '../account/import_screen.dart';
 import '../account/info_page.dart';
 import '../auth/session.dart';
 import '../notifications/inbox.dart' show socialAvailable;
@@ -114,6 +115,26 @@ class ProfileSettingsScreen extends ConsumerWidget {
                         title: 'Connecter une TV',
                         onPressed: () => context.push('/tv'),
                       ),
+                  ],
+                ),
+                // Import from another app (with how to export from it) and export (developer's
+                // request, 07/12/2026, like Bingers).
+                SettingsGroup(
+                  title: 'Vos données',
+                  children: [
+                    SettingsTile(
+                      icon: Icons.download_rounded,
+                      color: SettingsColors.orange,
+                      title: 'Importer mes données',
+                      subtitle: 'Letterboxd, Trakt, TV Time, Simkl…',
+                      onPressed: () => context.push(ImportScreen.location),
+                    ),
+                    SettingsTile(
+                      icon: Icons.upload_rounded,
+                      color: SettingsColors.purple,
+                      title: 'Exporter mes données',
+                      onPressed: () => context.push(ExportScreen.location),
+                    ),
                   ],
                 ),
                 SettingsGroup(

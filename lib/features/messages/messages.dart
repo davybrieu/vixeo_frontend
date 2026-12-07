@@ -187,6 +187,16 @@ class SharedCard {
           ].join(' · '),
           images: [for (final url in json['cover'] as List? ?? const []) if (url is String) url],
         );
+      case 'profile':
+        // A member's profile (« Partager le profil » → « Envoyer à un ami », 07/12/2026).
+        return SharedCard(
+          kind: 'profile',
+          title: author?['name'] as String? ?? '@$by',
+          path: '/member/${Uri.encodeComponent(by ?? '')}',
+          subtitle: by == null || by.isEmpty ? 'Profil' : 'Profil · @$by',
+          excerpt: author?['bio'] as String?,
+          images: [if (author?['photo_url'] case final String url) url],
+        );
       default:
         final type = json['media_type'] == 'tv' ? 'tv' : 'movie';
         final year = json['year'] as int?;
@@ -200,7 +210,7 @@ class SharedCard {
     }
   }
 
-  /// `title`, `review`, `list` or `comment`.
+  /// `title`, `review`, `list`, `comment` or `profile`.
   final String kind;
   final String title;
 

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,28 +18,31 @@ import '../catalog/paging.dart';
 import '../library/library.dart';
 import '../library/my_list_screen.dart';
 import '../messages/messages.dart' show conversationLocation, startConversation;
-import '../network/actions.dart' show showMemberMenu;
+import '../network/actions.dart' show canRecommend, recommendToFriend, showMemberMenu;
 import '../network/hidden_accounts_screen.dart';
 import '../network/network.dart' show activityProvider, memberListsProvider, myListsProvider;
 import '../network/profile_sections.dart';
 import '../notifications/inbox.dart';
 import '../profiles/covers.dart';
 import '../profiles/profile_editor_screen.dart';
+import '../profiles/settings_rows.dart';
 import '../tmdb/reviews_screen.dart';
 import '../tmdb/tmdb.dart';
 import '../notifications/inbox_screen.dart';
 import '../shell/app_shell.dart' show NavigationBadge, unreadLabel;
+import 'find_friends.dart';
+import 'follow_requests_screen.dart';
+import 'profile_statistics.dart';
 import 'profile_view.dart';
 import 'social_repository.dart';
 
 /// « Profil » (tab): the signed-in account's single profile (`ProfileView`). At the top right
-/// « Partager le profil », « Notifications » and « ⋮ » (a drop-down: « Modifier mon profil »,
-/// « Paramètres », « Comptes bloqués », « Comptes masqués »,
-/// « Se déconnecter »); then its avatar, name, @username, following, followers, bio
-/// and networks (changed in « Modifier mon profil »); then its figures (time watched, titles and
-/// episodes watched, reviews, « À voir ») and five tabs: « Activité », « Listes », « Avis »,
-/// « Aimés » (titles liked) and « Vus » (titles watched, « Mon année »). An empty tab shows the [EmptyState] of the « Fil d'actualité ». The round arrow of a
-/// section opens it whole.
+/// « Partager le profil » (the drop-down of a title page), « Notifications » and « ⋮ » (« Modifier
+/// mon profil », « Paramètres », « Comptes bloqués », « Comptes masqués », « Se déconnecter »); then
+/// its avatar, name, @username, bio, following, followers and networks; then three tabs (developer's
+/// request, 07/12/2026): « Profil » (my lists, my latest reviews, my J'aime and my titles watched,
+/// one section under the other), « Activité » and « Statistiques » (figures and personality). The
+/// arrow of a section opens it whole.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -71,7 +75,6 @@ class ProfileScreen extends ConsumerWidget {
     final unread = ref.watch(unreadNotificationsProvider);
     final reviews = reviewsPage.whenData((page) => page.items);
     final layout = Layout.of(context);
-    final year = DateTime.now().year;
 
     return ProfileView(
       // Mine, as this device keeps it (a change shows at once).
@@ -93,17 +96,7 @@ class ProfileScreen extends ConsumerWidget {
       focusTabs: true,
       actions: [
         if (social?.shareUrl case final url? when canShareLinks)
-          VxHeaderAction(
-            icon: Icons.share_outlined,
-            label: 'Partager le profil',
-            onPressed: () => shareLink(
-              ref,
-              context,
-              url: url,
-              message: 'Retrouve-moi sur Vixeo : ${profile.name} (@$username)',
-              subject: 'Vixeo',
-            ),
-          ),
+          ProfileShareButton(url: url, username: username, name: profile.name, mine: true),
         NavigationBadge(
           count: unread,
           size: layout.isLarge ? layout.tv(26) : 17,
@@ -134,95 +127,53 @@ class ProfileScreen extends ConsumerWidget {
         onFollowers: () => context.push('/profile/social/followers'),
         onFollowing: () => context.push('/profile/social/following'),
       ),
-      stats: ProfileStats(
-        stats: _stats(
-          watchMinutes: social?.watchMinutes,
-          watched: library.value?.watched.length ?? social?.watchedCount,
-          episodes: social?.episodesCount,
-          reviews: reviewsPage.value?.totalResults ?? social?.reviewsCount,
-          toWatch: library.value?.toWatch.length ?? social?.listCount,
-        ),
-      ),
       tabs: [
+        // « Profil »: sections one under the other (developer's request, 07/12/2026: sections rather
+        // than tabs), then « Activité » and « Statistiques ».
         (
-          label: 'Activité',
-          sections: [
-            if (username.isEmpty)
-              const EmptyState(
-                icon: Icons.alternate_email_rounded,
-                title: 'Choisissez un pseudo',
-                message:
-                    'Dans « ⋮ » → « Modifier mon profil » : votre activité, vos listes et votre page '
-                    'apparaîtront ici.',
-              )
-            else
-              ProfileActivitySection(username: username, mine: true),
-          ],
-        ),
-        (
-          label: 'Listes',
+          label: 'Profil',
           sections: [
             if (username.isEmpty)
               const ProfileColumn(child: WatchlistCard())
             else
               ProfileListsSection(username: username, mine: true),
-          ],
-        ),
-        (
-          label: 'Avis',
-          sections: [
             ProfileReviewsSection(
               title: 'Mes avis',
               reviews: reviews,
               mine: true,
+              compact: true,
               emptyMessage: 'Notez un film, une série ou un épisode depuis sa fiche : votre avis apparaîtra ici.',
               onSeeAll: () => context.push('/reviews'),
               count: reviewsPage.value?.totalResults,
             ),
-          ],
-        ),
-        (
-          label: 'Aimés',
-          sections: [
             ProfileTitlesSection(
               title: 'Mes J’aime',
               titles: liked,
-              grid: true,
-              emptyIcon: Icons.favorite_border_rounded,
-              emptyTitle: 'Aucun J’aime',
-              emptyMessage:
-                  'Aimez des films et des séries avec le cœur de leur fiche : ils apparaîtront ici.',
+              compact: true,
+              emptyMessage: 'Aimez des films et des séries avec le cœur de leur fiche : ils apparaîtront ici.',
               onSeeAll: () => context.push('/profile/social/liked'),
               count: library.value?.liked.length,
             ),
-          ],
-        ),
-        (
-          label: 'Vus',
-          sections: [
-            if (username.isNotEmpty && (library.value?.watched.isNotEmpty ?? false))
-              ProfileColumn(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: VxButton(
-                    label: 'Mon année $year',
-                    icon: Icons.insights_rounded,
-                    kind: VxButtonKind.secondary,
-                    dense: true,
-                    onPressed: () => context.push(profileSectionLocation(null, 'year-review')),
-                  ),
-                ),
-              ),
             ProfileTitlesSection(
               title: 'Mes titres vus',
               titles: watched,
-              grid: true,
-              emptyIcon: Icons.visibility_outlined,
-              emptyTitle: 'Aucun titre vu',
+              compact: true,
               emptyMessage: 'Les films et les séries que vous marquez comme vus, ou que vous notez, apparaîtront ici.',
               onSeeAll: () => context.push('/profile/social/watched'),
               count: library.value?.watched.length,
             ),
+          ],
+        ),
+        (
+          label: 'Activité',
+          sections: [
+            if (username.isEmpty) _chooseUsername else ProfileActivitySection(username: username, mine: true),
+          ],
+        ),
+        (
+          label: 'Statistiques',
+          sections: [
+            if (username.isEmpty) _chooseUsername else ProfileStatisticsSection(username: username, mine: true),
           ],
         ),
       ],
@@ -230,16 +181,67 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-/// The figures of a profile page (null: still loading).
-List<ProfileStat> _stats({int? watchMinutes, int? watched, int? episodes, int? reviews, int? toWatch}) {
-  final time = watchMinutes == null ? null : watchTimeLabel(watchMinutes);
-  return [
-    (label: 'Temps de visionnage', value: time?.shown, spoken: time?.spoken),
-    profileStat('Films et séries vus', watched),
-    profileStat('Épisodes vus', episodes),
-    profileStat('Avis', reviews),
-    profileStat('À voir', toWatch),
-  ];
+/// My « Activité » and « Statistiques » without a username yet.
+const _chooseUsername = EmptyState(
+  icon: Icons.alternate_email_rounded,
+  title: 'Choisissez un pseudo',
+  message: 'Dans « ⋮ » → « Modifier mon profil » : votre activité, vos statistiques et votre page apparaîtront ici.',
+);
+
+/// « Partager le profil » (developer's request, 07/12/2026: the same as « Partager » of a title
+/// page): a drop-down with « Partager via… » (Android's share sheet), « Envoyer à un ami » (a
+/// message, the profile's card) and « Copier le lien ». Not on a TV.
+class ProfileShareButton extends ConsumerWidget {
+  const ProfileShareButton({
+    super.key,
+    required this.url,
+    required this.username,
+    required this.name,
+    this.mine = false,
+  });
+
+  final String url;
+  final String username;
+  final String name;
+
+  /// My own profile: « Retrouve-moi sur Vixeo ».
+  final bool mine;
+
+  Future<void> _copy(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: url));
+    if (context.mounted) showVxSnack(context, 'Lien copié', icon: Icons.link_rounded);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sharer = ref.watch(linkSharerProvider);
+    final message = mine ? 'Retrouve-moi sur Vixeo : $name (@$username)' : 'Le profil de $name (@$username) sur Vixeo';
+    return Builder(
+      builder: (anchor) => VxHeaderAction(
+        icon: Icons.share_outlined,
+        label: 'Partager le profil',
+        onPressed: () => showVxMenu(
+          anchor,
+          label: 'Partager le profil',
+          items: [
+            if (sharer.hasShareSheet)
+              vxMenuItem(
+                Icons.ios_share_rounded,
+                'Partager via…',
+                () => shareLink(ref, context, url: url, message: message, subject: 'Vixeo'),
+              ),
+            if (canRecommend(ref))
+              vxMenuItem(
+                Icons.send_outlined,
+                'Envoyer à un ami',
+                () => recommendToFriend(context, (type: 'profile', id: username, label: name)),
+              ),
+            vxMenuItem(Icons.link_rounded, 'Copier le lien', () => _copy(context)),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// « ⋮ » of my page: a drop-down under the button ([anchor]: the button's context).
@@ -276,9 +278,10 @@ Future<void> _showMyMenu(BuildContext anchor, WidgetRef ref, int profileId) {
   );
 }
 
-/// A member's page (`/member/:username`): the same page as mine (`ProfileView`), with the same
-/// tabs (« Activité », « Listes », « Avis », « Aimés », « Vus »), « Suivre » and, at the top right,
-/// « Partager le profil » and « ⋮ ». My own page opened from a list has no button in its header.
+/// A member's page (`/member/:username`): the same page as mine (`ProfileView`), with the same tabs
+/// (« Profil », « Activité », « Statistiques »), « Envoyer un message » just left of « Suivre » and, at
+/// the top right, « Partager le profil » and « ⋮ ». My own page opened from a list has no button in
+/// its header.
 class PublicProfileScreen extends ConsumerWidget {
   const PublicProfileScreen({super.key, required this.username});
 
@@ -345,24 +348,8 @@ class PublicProfileScreen extends ConsumerWidget {
         // « Partager le profil » (not on TV), then « ⋮ »: mute, block, report.
         focusTabs: social.isSelf,
         actions: [
-          if (!social.isSelf && socialAvailable(ref.watch(sessionProvider)))
-            VxHeaderAction(
-              icon: Icons.chat_bubble_outline_rounded,
-              label: 'Envoyer un message à @${social.username}',
-              onPressed: () => _write(context, ref, social.username),
-            ),
           if (social.shareUrl case final url? when canShareLinks)
-            VxHeaderAction(
-              icon: Icons.share_outlined,
-              label: 'Partager le profil',
-              onPressed: () => shareLink(
-                ref,
-                context,
-                url: url,
-                message: 'Le profil de ${social.name} (@${social.username}) sur Vixeo',
-                subject: 'Vixeo',
-              ),
-            ),
+            ProfileShareButton(url: url, username: social.username, name: social.name, mine: social.isSelf),
           if (!social.isSelf && socialAvailable(ref.watch(sessionProvider)))
             Builder(
               builder: (anchor) => VxHeaderAction(
@@ -386,16 +373,24 @@ class PublicProfileScreen extends ConsumerWidget {
           following: social.followingCount,
           onFollowers: canView ? () => context.push(_section('followers')) : null,
           onFollowing: canView ? () => context.push(_section('following')) : null,
-          action: social.isSelf ? null : _FollowButton(profile: social),
-        ),
-        stats: ProfileStats(
-          stats: _stats(
-            watchMinutes: social.watchMinutes,
-            watched: social.watchedCount,
-            episodes: social.episodesCount,
-            reviews: social.reviewsCount,
-            toWatch: social.listCount,
-          ),
+          // « Envoyer un message » just left of the follow button (developer's request, 07/12/2026).
+          action: social.isSelf
+              ? null
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (socialAvailable(ref.watch(sessionProvider))) ...[
+                      VxIconAction(
+                        icon: Icons.chat_bubble_outline_rounded,
+                        label: 'Envoyer un message à @${social.username}',
+                        dense: true,
+                        onPressed: () => _write(context, ref, social.username),
+                      ),
+                      SizedBox(width: Layout.of(context).space(VxSpace.xs)),
+                    ],
+                    Flexible(child: _FollowButton(profile: social)),
+                  ],
+                ),
         ),
         tabs: social.isBlocked
             ? [
@@ -421,7 +416,8 @@ class PublicProfileScreen extends ConsumerWidget {
     );
   }
 
-  /// Their activity, lists, reviews, likes and titles watched.
+  /// « Profil » (their lists, reviews, likes and titles watched, one section under the other),
+  /// « Activité » and « Statistiques ».
   List<ProfileTab> _tabs(BuildContext context, WidgetRef ref) {
     // The first page of each (20 items): the rest is behind « Voir tout ».
     final likedPage = ref.watch(socialLikedProvider((username, 1)));
@@ -431,69 +427,44 @@ class PublicProfileScreen extends ConsumerWidget {
     final watched = watchedPage.whenData((page) => page.items);
     final reviews = reviewsPage.whenData((page) => page.items);
     AsyncValue<List<MediaItem>> titles(AsyncValue<List<MediaItem>> value) => switch (value.value) {
-      final list? => withCatalogDetails(ref, list.take(profileGridShown).toList()),
+      final list? => withCatalogDetails(ref, list.take(profileTitlesShown).toList()),
       null when value.hasError => AsyncError<List<MediaItem>>(value.error!, StackTrace.empty),
       null => const AsyncLoading<List<MediaItem>>(),
     };
     return [
-      (label: 'Activité', sections: [ProfileActivitySection(username: username)]),
-      (label: 'Listes', sections: [ProfileListsSection(username: username)]),
       (
-        label: 'Avis',
+        label: 'Profil',
         sections: [
+          ProfileListsSection(username: username),
           ProfileReviewsSection(
             title: 'Ses avis',
             reviews: reviews,
             mine: false,
+            compact: true,
             emptyMessage: 'Ses notes et ses commentaires apparaîtront ici.',
             onSeeAll: () => context.push(_section('reviews')),
             count: reviewsPage.value?.totalResults,
           ),
-        ],
-      ),
-      (
-        label: 'Aimés',
-        sections: [
           ProfileTitlesSection(
             title: 'Ses J’aime',
             titles: titles(liked),
-            grid: true,
-            emptyIcon: Icons.favorite_border_rounded,
-            emptyTitle: 'Aucun J’aime',
+            compact: true,
             emptyMessage: 'Les films et les séries qu’il aime apparaîtront ici.',
             onSeeAll: () => context.push(_section('liked')),
             count: likedPage.value?.totalResults,
           ),
-        ],
-      ),
-      (
-        label: 'Vus',
-        sections: [
-          if (watched.value?.isNotEmpty ?? false)
-            ProfileColumn(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: VxButton(
-                  label: 'Son année ${DateTime.now().year}',
-                  icon: Icons.insights_rounded,
-                  kind: VxButtonKind.secondary,
-                  dense: true,
-                  onPressed: () => context.push(profileSectionLocation(username, 'year-review')),
-                ),
-              ),
-            ),
           ProfileTitlesSection(
             title: 'Ses titres vus',
             titles: titles(watched),
-            grid: true,
-            emptyIcon: Icons.visibility_outlined,
-            emptyTitle: 'Aucun titre vu',
+            compact: true,
             emptyMessage: 'Les films et les séries qu’il a vus apparaîtront ici.',
             onSeeAll: () => context.push(_section('watched')),
             count: watchedPage.value?.totalResults,
           ),
         ],
       ),
+      (label: 'Activité', sections: [ProfileActivitySection(username: username)]),
+      (label: 'Statistiques', sections: [ProfileStatisticsSection(username: username)]),
     ];
   }
 }
@@ -553,16 +524,18 @@ class _FollowButton extends ConsumerStatefulWidget {
 class _FollowButtonState extends ConsumerState<_FollowButton> {
   bool _busy = false;
 
-  /// Unfollowing a private account hides its lists again: asked first (like Twitter).
+  /// Unfollowing is asked first (like Twitter); a private account hides its lists again.
   Future<bool> _confirmUnfollow() async {
-    final username = widget.profile.username;
+    final profile = widget.profile;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Ne plus suivre @$username ?'),
+        title: Text('Ne plus suivre @${profile.username} ?'),
         content: Text(
-          'Ce compte est privé : pour revoir son activité, ses listes et ses avis, il faudra de nouveau demander à '
-          'le suivre.',
+          profile.isPrivate
+              ? 'Ce compte est privé : pour revoir son activité, ses listes et ses avis, il faudra de nouveau '
+                    'demander à le suivre.'
+              : 'Ses avis, ses listes et ses titres vus n’apparaîtront plus dans votre fil d’actualité.',
           style: VxText.body(15, color: VxColors.textSoft),
         ),
         actions: [
@@ -577,7 +550,7 @@ class _FollowButtonState extends ConsumerState<_FollowButton> {
   Future<void> _toggle() async {
     final profile = widget.profile;
     final status = profile.followStatus;
-    if (status == FollowStatus.following && profile.isPrivate && !await _confirmUnfollow()) return;
+    if (status == FollowStatus.following && !await _confirmUnfollow()) return;
     if (!mounted) return;
     final repository = ref.read(socialRepositoryProvider);
     final messenger = ScaffoldMessenger.of(context);
@@ -626,9 +599,17 @@ class _FollowButtonState extends ConsumerState<_FollowButton> {
         ),
       );
     }
-    final (label, icon, kind) = switch (widget.profile.followStatus) {
-      FollowStatus.following => ('Ne plus suivre', Icons.person_remove_outlined, VxButtonKind.secondary),
-      FollowStatus.requested => ('Demande envoyée', Icons.schedule_rounded, VxButtonKind.secondary),
+    // Like Twitter (developer's request, 07/12/2026): « Suivre », « Suivre en retour » (they follow
+    // me), « Abonné » (a press unfollows, after a confirmation), « Demande envoyée ».
+    final profile = widget.profile;
+    final (label, icon, kind) = switch (profile.followStatus) {
+      FollowStatus.following => ('Abonné', Icons.check_rounded, VxButtonKind.outline),
+      FollowStatus.requested => ('Demande envoyée', Icons.schedule_rounded, VxButtonKind.outline),
+      FollowStatus.none when profile.followsYou => (
+        'Suivre en retour',
+        Icons.person_add_alt_1_rounded,
+        VxButtonKind.primary,
+      ),
       FollowStatus.none => ('Suivre', Icons.person_add_alt_1_rounded, VxButtonKind.primary),
     };
     return VxButton(label: label, icon: icon, kind: kind, dense: true, autofocus: true, loading: _busy, onPressed: _toggle);
@@ -713,6 +694,9 @@ class SocialCollectionScreen extends ConsumerWidget {
                   ),
               ],
             ),
+            // Mine: « Retrouver mes amis » and « Inviter des amis » over my following, « Mes demandes
+            // d’abonnement » over my followers (developer's request, 07/12/2026).
+            if (mine && handle != null && handle.isNotEmpty) _MyConnectionsActions(username: handle, followers: followers),
             Expanded(
               child: handle == null || handle.isEmpty
                   ? const EmptyState(icon: Icons.person_outline_rounded, title: 'Pseudo indisponible')
@@ -748,6 +732,67 @@ class SocialCollectionScreen extends ConsumerWidget {
 }
 
 enum _Kind { toWatch, liked, watched, reviews, followers, following }
+
+/// Over my « Abonnements »: « Retrouver mes amis » (my phone's contacts) and « Inviter des amis »
+/// (my profile's link, to share); over my « Abonnés »: « Mes demandes d’abonnement » and how many
+/// wait.
+class _MyConnectionsActions extends ConsumerWidget {
+  const _MyConnectionsActions({required this.username, required this.followers});
+
+  final String username;
+  final bool followers;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final layout = Layout.of(context);
+    final List<Widget> tiles;
+    if (followers) {
+      final waiting = ref.watch(followRequestsProvider).value?.length;
+      tiles = [
+        SettingsTile(
+          icon: Icons.person_add_alt_rounded,
+          color: SettingsColors.blue,
+          title: 'Mes demandes d’abonnement',
+          value: waiting == null || waiting == 0 ? null : '$waiting',
+          semanticLabel: waiting == null || waiting == 0
+              ? 'Mes demandes d’abonnement'
+              : 'Mes demandes d’abonnement, $waiting en attente',
+          onPressed: () => context.push(FollowRequestsScreen.location),
+        ),
+      ];
+    } else {
+      final url = ref.watch(socialProfileProvider(username)).value?.shareUrl ??
+          'https://vixeo.app/member/${Uri.encodeComponent(username)}';
+      tiles = [
+        SettingsTile(
+          icon: Icons.contacts_rounded,
+          color: SettingsColors.green,
+          title: 'Retrouver mes amis',
+          subtitle: 'Parmi les contacts de votre téléphone',
+          onPressed: () => context.push(FindFriendsScreen.location),
+        ),
+        if (canShareLinks)
+          SettingsTile(
+            icon: Icons.ios_share_rounded,
+            color: SettingsColors.purple,
+            title: 'Inviter des amis',
+            subtitle: 'Envoyez-leur le lien de votre profil',
+            onPressed: () => shareLink(
+              ref,
+              context,
+              url: url,
+              message: 'Rejoins-moi sur Vixeo pour partager nos films et nos séries : @$username',
+              subject: 'Vixeo',
+            ),
+          ),
+      ];
+    }
+    return Padding(
+      padding: EdgeInsets.fromLTRB(layout.gutter, layout.space(VxSpace.xs), layout.gutter, 0),
+      child: SettingsGroup(children: tiles),
+    );
+  }
+}
 
 /// The pages read of a list ([pages]): loading, failed, empty, or [builder] with the items and the
 /// footer to put under them (next page coming, « Réessayer »).

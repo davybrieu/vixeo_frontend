@@ -17,7 +17,7 @@ class RatingButton extends StatelessWidget {
 
   final TitleRatings ratings;
 
-  /// The title's name, written under « Notes ».
+  /// The title's name: a search of it on a site without a link.
   final String name;
 
   /// The movie or show: « Notes » also asks the other sites' ratings (MDBList) when it opens.
@@ -133,14 +133,8 @@ class _AllRatings extends ConsumerWidget {
       shrinkWrap: true,
       padding: EdgeInsets.fromLTRB(24 * s, phone ? 0 : 24 * s, 24 * s, 24 * s),
       children: [
+        // « Notes » only: no title's name under it (developer's request, 07/12/2026).
         Text('Notes', style: VxText.title(20 * s)),
-        SizedBox(height: 4 * s),
-        Text(
-          name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: VxText.body(14 * s, color: VxColors.textSecondary),
-        ),
         SizedBox(height: 12 * s),
         // No browser on a TV: no links, no column for their icon.
         _RatingsTableHeader(scale: s, links: !DeviceInfo.isTv),

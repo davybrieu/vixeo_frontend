@@ -649,7 +649,11 @@ class _SharedCardView extends StatelessWidget {
             height: poster * 1.5,
             decoration: BoxDecoration(color: VxColors.surface, borderRadius: BorderRadius.circular(radius)),
             child: Icon(
-              card.kind == 'list' ? Icons.playlist_play_rounded : Icons.movie_outlined,
+              switch (card.kind) {
+                'list' => Icons.playlist_play_rounded,
+                'profile' => Icons.person_outline_rounded,
+                _ => Icons.movie_outlined,
+              },
               color: VxColors.textMuted,
             ),
           )
@@ -691,6 +695,7 @@ class _SharedCardView extends StatelessWidget {
                   'review' => 'Lire l’avis',
                   'list' => 'Voir la liste',
                   'comment' => 'Lire le commentaire',
+                  'profile' => 'Voir le profil',
                   _ => 'Voir la fiche',
                 },
                 style: VxText.body(layout.captionSize, weight: FontWeight.w700, color: VxColors.accent),

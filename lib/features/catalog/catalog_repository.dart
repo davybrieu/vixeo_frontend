@@ -16,7 +16,10 @@ class CatalogRepository {
 
   /// One page of a home list ("Voir tout" of a row): `trending`, `popular`, `top_rated`…
   Future<Paged<MediaItem>> list(MediaType type, String list, {int page = 1}) async => Paged.fromJson(
-    await _api.get('/catalog/${type.name}/lists/${Uri.encodeComponent(list)}', query: {'page': page}),
+    list == friendsWatchedList
+        // « Films vus par tes amis » / « Séries vues par tes amis » (vixeo_backend/docs/social.md).
+        ? await _api.get('/social/friends/watched', query: {'type': type.name, 'page': page})
+        : await _api.get('/catalog/${type.name}/lists/${Uri.encodeComponent(list)}', query: {'page': page}),
     MediaItem.fromJson,
   );
 
@@ -248,6 +251,33 @@ final titlesProvider = FutureProvider.autoDispose.family<Paged<MediaItem>, Title
 final titleListProvider = FutureProvider.autoDispose.family<Paged<MediaItem>, (MediaType, String, int)>((ref, key) {
   ref.watch(_catalogKeyProvider);
   return ref.read(catalogRepositoryProvider).list(key.$1, key.$2, page: key.$3);
+});
+
+/// The list of the titles the accounts followed watched lately (`GET /social/friends/watched`):
+/// its « Voir tout » is the one of the home rows ([titleListProvider]).
+const friendsWatchedList = 'friends';
+
+/// « Films vus par tes amis » or « Séries vues par tes amis » (developer's request, 07/12/2026): a
+/// home row made by the app, null when nobody followed watched anything (or when it fails: the
+/// home never waits for it). Its key (`friends_movie`, `friends_tv`) is arranged and hidden like
+/// the API's rows (« Rangées de l’accueil »).
+final friendsWatchedProvider = FutureProvider.autoDispose.family<Section?, MediaType>((ref, type) async {
+  final session = ref.watch(sessionProvider);
+  if (!session.isSignedIn || session.profile == null) return null;
+  try {
+    final page = await ref.watch(titleListProvider((type, friendsWatchedList, 1)).future);
+    if (page.items.isEmpty) return null;
+    return Section(
+      key: 'friends_${type.name}',
+      title: type == MediaType.movie ? 'Films vus par tes amis' : 'Séries vues par tes amis',
+      type: type,
+      list: friendsWatchedList,
+      items: page.items,
+      total: page.totalResults,
+    );
+  } catch (_) {
+    return null;
+  }
 });
 
 /// One page of people matching a text.
