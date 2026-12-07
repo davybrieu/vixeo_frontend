@@ -49,12 +49,12 @@ class HomeScreen extends ConsumerWidget {
             message: 'Le catalogue est vide pour ce profil.',
           );
         }
-        // « Séries vues par tes amis » and « Films vus par tes amis » after the first row, once
-        // known (the home never waits for them).
+        // « Films vus par tes amis » then « Séries vues par tes amis » at the top, before the
+        // trending movies (developer's request, 07/12/2026), once known (the home never waits).
         final friends = [
-          for (final type in const [MediaType.tv, MediaType.movie]) ?ref.watch(friendsWatchedProvider(type)).value,
+          for (final type in const [MediaType.movie, MediaType.tv]) ?ref.watch(friendsWatchedProvider(type)).value,
         ];
-        final sections = [...data.sections.take(1), ...friends, ...data.sections.skip(1)];
+        final sections = [...friends, ...data.sections];
         final shown = Home(
           featured: data.featured,
           sections: rowPreferences.visible(sections, (section) => section.key),

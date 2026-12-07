@@ -348,6 +348,7 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 07/12/2026 | Accueil : **« Films vus par tes amis » puis « Séries vues par tes amis » tout en haut**, avant les films tendances. |
 | 07/12/2026 | Logo d'un cinéma (« Sorties au cinéma ») : **l'image seule**, ni fond blanc ni coins arrondis (`NetImage(plain: true)`). |
 | 07/12/2026 | Onglet « Statistiques » : **un bouton pour filtrer** la période (puce `FilterChipButton` « Depuis toujours », pas d'onglets « 2026 / 2025 / Depuis toujours ») ; **les styles comme Bingers** (« Cinéphile », « Top 3 % des utilisateurs de Vixeo ») à la place de la carte de personnalité ; **ni « Mes mieux notés », ni « Jours actifs », ni « Jours de suite », ni bilan de l'année** (page supprimée). |
 | 07/12/2026 | Page d'un commentaire (`CommentThreadScreen`) : **ni « Sur <titre> » en haut, ni « 1 réponse » / « Aucune réponse »** : le commentaire, un trait, puis ses réponses. Mes « Abonnements » : « Retrouver mes amis » seulement, **pas de « Inviter des amis »**. |

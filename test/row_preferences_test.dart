@@ -74,14 +74,13 @@ void main() {
     expect(y('Films du moment'), lessThan(y('Séries populaires')));
     expect(find.text('Réinitialiser'), findsNothing);
 
-    // The rows the app adds (the titles the accounts followed watched) come after the first one.
-    expect(y('Films du moment'), lessThan(y('Séries vues par tes amis')));
-    expect(y('Films vus par tes amis'), lessThan(y('Séries populaires')));
+    // The rows the app adds (the titles the accounts followed watched) come first, movies then
+    // TV shows (developer's request, 07/12/2026).
+    expect(y('Films vus par tes amis'), lessThan(y('Séries vues par tes amis')));
+    expect(y('Séries vues par tes amis'), lessThan(y('Films du moment')));
 
-    for (var i = 0; i < 3; i++) {
-      await tester.tap(find.bySemanticsLabel('Descendre : Films du moment'));
-      await tester.pumpAndSettle();
-    }
+    await tester.tap(find.bySemanticsLabel('Descendre : Films du moment'));
+    await tester.pumpAndSettle();
     expect(y('Séries populaires'), lessThan(y('Films du moment')));
 
     await tester.tap(find.bySemanticsLabel('Masquer : Séries populaires'));
@@ -90,7 +89,7 @@ void main() {
 
     // Kept on the device, for this profile.
     final saved = RowPreferences.fromJson(storage.values['vixeo.rows.home.7']);
-    expect(saved.order, ['friends_tv', 'friends_movie', 'tv_popular', 'movie_trending']);
+    expect(saved.order, ['friends_movie', 'friends_tv', 'tv_popular', 'movie_trending']);
     expect(saved.hidden, {'tv_popular'});
     expect(saved.visible(home.sections, (s) => s.key).map((s) => s.title), ['Films du moment']);
 

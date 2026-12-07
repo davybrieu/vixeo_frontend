@@ -460,7 +460,8 @@ lib/
     téléphone garde les titres à la une.
 - **« Séries vues par tes amis » et « Films vus par tes amis »** (demande du développeur,
   07/12/2026) : deux rangées de l'accueil faites par l'appli (`friendsWatchedProvider`,
-  `GET /social/friends/watched?type=`, clés `friends_tv` / `friends_movie`), après la première rangée,
+  `GET /social/friends/watched?type=`, clés `friends_movie` / `friends_tv`), **tout en haut**, avant
+  les films tendances (films puis séries ; demande du développeur, 07/12/2026),
   seulement quand un compte suivi a vu quelque chose ; « Voir tout » : `TitleListScreen` avec la liste
   `friends` (`friendsWatchedList`) ; rangées à trier et masquer comme les autres.
 - **Rangées « légères » de l'accueil** (tendances du jour, plateformes, chaînes, studios,

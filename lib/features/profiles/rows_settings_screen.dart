@@ -28,11 +28,10 @@ class RowsSettingsScreen extends ConsumerWidget {
         .watch(homeProvider)
         .whenData(
           (h) => [
-            ...[for (final s in h.sections.take(1)) (key: s.key, title: s.title)],
-            // The rows the app adds: the titles the accounts followed watched (shown when some).
-            (key: 'friends_tv', title: 'Séries vues par tes amis'),
+            // The rows the app adds, first: the titles the accounts followed watched (shown when some).
             (key: 'friends_movie', title: 'Films vus par tes amis'),
-            ...[for (final s in h.sections.skip(1)) (key: s.key, title: s.title)],
+            (key: 'friends_tv', title: 'Séries vues par tes amis'),
+            ...[for (final s in h.sections) (key: s.key, title: s.title)],
           ],
         );
     final preferences = ref.watch(homeRowPreferencesProvider).value ?? RowPreferences.none;
