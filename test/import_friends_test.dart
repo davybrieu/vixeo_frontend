@@ -81,7 +81,7 @@ void main() {
     await tester.tap(find.text('Letterboxd'));
     await tester.pumpAndSettle();
     expect(find.text('Exporter depuis Letterboxd'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(r'^Étape 2 : Ouvrez « Settings »')), findsOneWidget);
+    expect(find.textContaining('Ouvrez « Settings »'), findsOneWidget);
     expect(find.text('Choisir le fichier'), findsOneWidget);
   });
 

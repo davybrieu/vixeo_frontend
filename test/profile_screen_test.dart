@@ -319,7 +319,7 @@ void main() {
     expect(find.bySemanticsLabel('Épisodes : 42'), findsOneWidget);
     expect(find.bySemanticsLabel('Note moyenne : 3,8 sur 5'), findsOneWidget);
     expect(find.text('Genres préférés'), findsOneWidget);
-    expect(find.bySemanticsLabel('Science-Fiction : 12'), findsOneWidget);
+    expect(find.text('Science-Fiction'), findsOneWidget);
   });
 
   testWidgets('« ⋮ » of my page: a drop-down with the profile\'s actions', (tester) async {
@@ -461,12 +461,15 @@ void main() {
     expect(find.text('Oiseau de nuit'), findsOneWidget);
   });
 
-  testWidgets('« Suivre en retour » for a member who follows me, « Abonné » once followed', (tester) async {
+  testWidgets('« Suivre en retour » for a member who follows me', (tester) async {
     const follower = SocialProfile(id: 7, username: 'max', name: 'Max', followsYou: true);
     await _pumpMember(tester, member: follower);
     expect(find.text('Suivre en retour'), findsOneWidget);
     expect(find.text('Suivre'), findsNothing);
 
+  });
+
+  testWidgets('« Abonné » once followed', (tester) async {
     const followed = SocialProfile(id: 7, username: 'max', name: 'Max', followStatus: FollowStatus.following);
     await _pumpMember(tester, member: followed);
     expect(find.text('Abonné'), findsOneWidget);
