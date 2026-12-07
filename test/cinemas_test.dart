@@ -363,8 +363,8 @@ void main() {
   testWidgets('no cinema nearby: an empty state', (tester) async {
     await _pump(tester, cinemas: const []);
     expect(find.byType(EmptyState), findsOneWidget);
-    expect(find.text('Aucune séance à proximité'), findsOneWidget);
-    expect(find.text('Choisir un lieu'), findsOneWidget);
+    expect(find.text('Aucun résultat'), findsOneWidget);
+    expect(find.text('Aucun film ne correspond à ces filtres. Modifiez-les avec le bouton en haut à droite.'), findsOneWidget);
   });
 
   testWidgets('no showtimes on the server yet: an empty state', (tester) async {
@@ -375,7 +375,7 @@ void main() {
   testWidgets('a place copied for the first time: « Recherche des séances », and « Actualiser » asks again', (tester) async {
     final setup = await _pump(tester, cinemas: const [], syncing: true);
     expect(find.text('Recherche des séances'), findsOneWidget);
-    expect(find.text('Aucune séance à proximité'), findsNothing);
+    expect(find.text('Aucun résultat'), findsNothing);
     final asked = setup.asked.length;
 
     await tester.tap(find.text('Actualiser'));

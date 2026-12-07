@@ -207,7 +207,6 @@ class _CinemaList extends ConsumerWidget {
     final layout = Layout.of(context);
     final first = ref.watch(_page(1)).value;
     final meta = first is CinemasPage ? first : null;
-    final now = DateTime.now();
 
     return RefreshIndicator(
       onRefresh: () => _refresh(ref),
@@ -248,18 +247,10 @@ class _CinemaList extends ConsumerWidget {
                     ),
                   )
                 else
-                  EmptyState(
-                    icon: Icons.theaters_rounded,
-                    title: 'Aucune séance à proximité',
-                    message:
-                        'Aucun cinéma à moins de ${filters.radiusKm} km ne projette de film '
-                        '${cinemaDayName(filters.date, now)}. Modifiez les filtres ou le lieu.',
-                    action: VxButton(
-                      label: 'Choisir un lieu',
-                      icon: Icons.search_rounded,
-                      kind: VxButtonKind.secondary,
-                      onPressed: () => _choosePlace(context),
-                    ),
+                  const EmptyState(
+                    icon: Icons.filter_alt_off_rounded,
+                    title: 'Aucun résultat',
+                    message: 'Aucun film ne correspond à ces filtres. Modifiez-les avec le bouton en haut à droite.',
                   ),
               ],
             );

@@ -1069,7 +1069,8 @@ lib/
   adresse ou un code postal cherchés par l'API (`cinemaPlacesProvider`, `GET /cinemas/places?q=`,
   3 lettres au moins, après une pause de la saisie) ; un appui choisit et revient ; choix gardé sur
   l'appareil (`cinemaPlaceSettingProvider`, `vixeo.cinemas.place`). Aucune séance : `EmptyState`
-  « Aucune séance à proximité » (« Choisir un lieu ») ; serveur sans séances : « Séances bientôt disponibles ». Test : `test/cinemas_test.dart`.
+  « Aucun résultat » (« Aucun film ne correspond à ces filtres. Modifiez-les avec le bouton en haut
+  à droite. », demande du développeur, 07/12/2026) ; serveur sans séances : « Séances bientôt disponibles ». Test : `test/cinemas_test.dart`.
 - **« Bandes-annonces »** (demande du développeur, 25/11/2026 : une rangée comme la filmographie,
   **plus de bouton « Bande-annonce »**) : sur la fiche, après les épisodes, une rangée de toutes
   les bandes-annonces et teasers (`TitleDetails.trailers`, `trailers` de l'API, le meilleur
