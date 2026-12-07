@@ -47,12 +47,6 @@ class StoryContent {
     (_) => _CommentStory(comment: comment),
   );
 
-  factory StoryContent.year(YearStats stats, String name) => StoryContent._(
-    'vixeo-bilan-${stats.year}',
-    'Mon année ${stats.year} sur Vixeo',
-    (_) => _YearStory(stats: stats, name: name),
-  );
-
   final String name;
 
   /// Sent with the image.
@@ -371,86 +365,6 @@ class _ListStory extends StatelessWidget {
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _YearStory extends StatelessWidget {
-  const _YearStory({required this.stats, required this.name});
-
-  final YearStats stats;
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget number(String value, String label) => Expanded(
-      child: Column(
-        children: [
-          Text(value, style: VxText.title(28, color: VxColors.accent)),
-          Text(label, textAlign: TextAlign.center, style: VxText.body(11, color: VxColors.textSecondary)),
-        ],
-      ),
-    );
-    return _StoryFrame(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Mon année ${stats.year}', style: VxText.title(26)),
-          Text(name, style: VxText.body(12, color: VxColors.textSecondary)),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              number('${stats.moviesCount}', stats.moviesCount > 1 ? 'films' : 'film'),
-              number('${stats.episodesCount}', stats.episodesCount > 1 ? 'épisodes' : 'épisode'),
-              number('${stats.hours}', stats.hours > 1 ? 'heures' : 'heure'),
-            ],
-          ),
-          const SizedBox(height: 18),
-          if (stats.genres.isNotEmpty) ...[
-            Text('Mes genres', style: VxText.body(12, weight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [for (final g in stats.genres.take(4)) VxBadge(g.name, outlined: true, fontSize: 11)],
-            ),
-            const SizedBox(height: 18),
-          ],
-          if (stats.bestRated.isNotEmpty) ...[
-            Text('Mes mieux notés', style: VxText.body(12, weight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                for (final (i, best) in stats.bestRated.take(4).indexed) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        AspectRatio(
-                          aspectRatio: 2 / 3,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
-                            child: NetImage(url: best.title.posterUrl, seed: best.title.id),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text('${formatReviewScore(best.value)}/5', style: VxText.body(11, color: VxColors.accent, weight: FontWeight.w700)),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ],
-          const Spacer(),
-          if (stats.topShow != null)
-            Text(
-              'Ma série de l’année : ${stats.topShow!.title}',
-              maxLines: 2,
-              style: VxText.body(12, color: VxColors.textSoft),
-            ),
         ],
       ),
     );

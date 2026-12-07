@@ -321,27 +321,6 @@ void main() {
       expect(social.isEmpty, isFalse);
       expect(const TitleSocial().isEmpty, isTrue);
 
-      final year = YearStats.fromJson({
-        'year': 2026,
-        'entries_count': 40,
-        'movies_count': 12,
-        'episodes_count': 28,
-        'minutes': 3000,
-        'months': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0],
-        'genres': [
-          {'name': 'Drame', 'count': 9},
-        ],
-        'best_rated': [
-          {'type': 'movie', 'id': 550, 'title': 'Fight Club', 'value': 10},
-        ],
-        'top_show': {'id': 1399, 'title': 'Les Hautes Terres', 'entries_count': 20},
-      });
-      expect(year.hours, 50);
-      expect(year.months, hasLength(12));
-      expect(year.genres.single.name, 'Drame');
-      expect(year.bestRated.single.title.id, 550);
-      expect(year.topShow?.type, MediaType.tv);
-      expect(year.topShowEntries, 20);
     });
 
     test('a title, a review or a list sent in a message', () {

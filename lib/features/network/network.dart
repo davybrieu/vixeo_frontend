@@ -404,71 +404,6 @@ class TitleSocial {
   bool get isEmpty => friends.isEmpty && reviews.isEmpty && lists.isEmpty;
 }
 
-/// The « Bilan de l'année ».
-@immutable
-class YearStats {
-  const YearStats({
-    required this.year,
-    this.entriesCount = 0,
-    this.moviesCount = 0,
-    this.episodesCount = 0,
-    this.showsCount = 0,
-    this.rewatchesCount = 0,
-    this.minutes = 0,
-    this.months = const [],
-    this.genres = const [],
-    this.ratingsCount = 0,
-    this.averageRating,
-    this.bestRated = const [],
-    this.topShow,
-    this.topShowEntries = 0,
-  });
-
-  factory YearStats.fromJson(Map<String, dynamic> json) => YearStats(
-    year: json['year'] as int? ?? DateTime.now().year,
-    entriesCount: json['entries_count'] as int? ?? 0,
-    moviesCount: json['movies_count'] as int? ?? 0,
-    episodesCount: json['episodes_count'] as int? ?? 0,
-    showsCount: json['shows_count'] as int? ?? 0,
-    rewatchesCount: json['rewatches_count'] as int? ?? 0,
-    minutes: json['minutes'] as int? ?? 0,
-    months: [for (final m in json['months'] as List? ?? const []) (m as num).toInt()],
-    genres: [
-      for (final g in (json['genres'] as List? ?? const []).whereType<Map<String, dynamic>>())
-        (name: g['name'] as String? ?? '', count: g['count'] as int? ?? 0),
-    ],
-    ratingsCount: json['ratings_count'] as int? ?? 0,
-    averageRating: (json['average_rating'] as num?)?.toDouble(),
-    bestRated: [
-      for (final b in (json['best_rated'] as List? ?? const []).whereType<Map<String, dynamic>>())
-        (title: titleCardOf(b), value: (b['value'] as num?)?.toDouble() ?? 0),
-    ],
-    topShow: json['top_show'] is Map<String, dynamic>
-        ? titleCardOf({...json['top_show'] as Map<String, dynamic>, 'type': 'tv'})
-        : null,
-    topShowEntries: (json['top_show'] as Map<String, dynamic>?)?['entries_count'] as int? ?? 0,
-  );
-
-  final int year;
-  final int entriesCount;
-  final int moviesCount;
-  final int episodesCount;
-  final int showsCount;
-  final int rewatchesCount;
-  final int minutes;
-
-  /// Entries per month, January first.
-  final List<int> months;
-  final List<({String name, int count})> genres;
-  final int ratingsCount;
-  final double? averageRating;
-  final List<({MediaItem title, double value})> bestRated;
-  final MediaItem? topShow;
-  final int topShowEntries;
-
-  int get hours => (minutes / 60).round();
-}
-
 /// An account to follow, and why.
 typedef Suggestion = ({SocialProfile profile, int? compatibility, String reason});
 
@@ -633,11 +568,6 @@ class NetworkRepository {
       hasMore: (meta['current_page'] as int? ?? 1) < (meta['last_page'] as int? ?? 1),
     );
   }
-
-  Future<YearStats> stats(String username, int year) async => YearStats.fromJson(
-    (await _api.get('/social/profiles/${_user(username)}/stats', query: {'year': year}))['data']
-        as Map<String, dynamic>,
-  );
 
   /// A viewing (an episode watched to the end): in the profile's « Activité » and the feed.
   Future<void> logViewing(int profileId, MediaItem title, {int? season, int? episode}) => _api.post(
@@ -805,11 +735,6 @@ final titleSocialProvider = FutureProvider.autoDispose.family<TitleSocial, Title
   if (!socialAvailable(ref.watch(sessionProvider))) return Future.value(const TitleSocial());
   return ref.read(networkRepositoryProvider).titleSocial(title);
 });
-
-/// A member's « Bilan de l'année ».
-final yearStatsProvider = FutureProvider.autoDispose.family<YearStats, ({String username, int year})>(
-  (ref, key) => ref.read(networkRepositoryProvider).stats(key.username, key.year),
-);
 
 /// The « Activité » of a member (or mine), by username, page after page.
 final activityProvider = AsyncNotifierProvider.autoDispose.family<ProfileActivity, FeedPage, String>(

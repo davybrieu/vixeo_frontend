@@ -311,10 +311,27 @@ void main() {
     expect(find.text('Aimé'), findsOneWidget);
     expect(find.text('Matrix'), findsOneWidget);
 
-    // « Statistiques »: the personality, the figures, the genres.
+    // « Statistiques »: a filter button (no year tabs), the styles with their rank among the viewers
+    // of Vixeo (like Bingers), the figures, the genres; no « Jours actifs », « Jours de suite »,
+    // « Mes mieux notés » nor « Bilan ».
     await _tab(tester, 'Statistiques');
+    expect(find.text('Depuis toujours'), findsOneWidget);
+    expect(find.text('${DateTime.now().year - 1}'), findsNothing);
+    expect(find.text('Mes styles'), findsOneWidget);
+    expect(find.text('Cinéphile'), findsOneWidget);
+    expect(find.text('Top 3 % des utilisateurs de Vixeo'), findsOneWidget);
     expect(find.text('Oiseau de nuit'), findsOneWidget);
-    expect(find.text('Critique'), findsOneWidget);
+    for (final gone in ['Jours actifs', 'Jours de suite', 'Mes mieux notés']) {
+      expect(find.text(gone), findsNothing, reason: gone);
+    }
+    expect(find.textContaining('bilan'), findsNothing);
+    // The filter: since ever, or one year.
+    await tester.tap(find.text('Depuis toujours'));
+    await tester.pumpAndSettle();
+    expect(find.text('Période'), findsOneWidget);
+    await tester.tap(find.text('${DateTime.now().year - 1}').last);
+    await tester.pumpAndSettle();
+    expect(find.text('En ${DateTime.now().year - 1}'), findsOneWidget);
     expect(find.bySemanticsLabel('Temps de visionnage : 5 jours et 9 heures'), findsOneWidget);
     expect(find.bySemanticsLabel('Épisodes : 42'), findsOneWidget);
     expect(find.bySemanticsLabel('Note moyenne : 3,8 sur 5'), findsOneWidget);
@@ -457,7 +474,7 @@ void main() {
     expect(find.text('Matrix'), findsOneWidget);
 
     await _tab(tester, 'Statistiques');
-    expect(find.text('SA PERSONNALITÉ'), findsOneWidget);
+    expect(find.text('Ses styles'), findsOneWidget);
     expect(find.text('Oiseau de nuit'), findsOneWidget);
   });
 
@@ -1202,13 +1219,14 @@ final _statistics = ProfileStatistics.fromJson({
   'best_rated': [
     {'type': 'movie', 'id': 550, 'title': 'Fight Club', 'poster_url': null, 'value': 9.0},
   ],
-  'personality': {
-    'key': 'night_owl',
-    'name': 'Oiseau de nuit',
-    'emoji': '🦉',
-    'description': 'Vos meilleurs visionnages commencent quand tout le monde dort.',
-    'traits': [
-      {'key': 'critic', 'name': 'Critique', 'emoji': '✍️', 'description': 'Vous notez presque tout.'},
-    ],
-  },
+  'styles': [
+    {
+      'key': 'cinephile',
+      'name': 'Cinéphile',
+      'emoji': '🎬',
+      'description': 'Vous regardez plus de films que de séries.',
+      'top_percent': 3,
+    },
+    {'key': 'night_owl', 'name': 'Oiseau de nuit', 'emoji': '🦉', 'description': 'La nuit.', 'top_percent': 12},
+  ],
 });

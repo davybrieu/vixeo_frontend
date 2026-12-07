@@ -42,7 +42,7 @@ import 'social_repository.dart';
 /// mon profil », « Paramètres », « Comptes bloqués », « Comptes masqués », « Se déconnecter »); then
 /// its avatar, name, @username, bio, following, followers and networks; then three tabs (developer's
 /// request, 07/12/2026): « Profil » (my lists, my latest reviews, my J'aime and my titles watched,
-/// one section under the other), « Activité » and « Statistiques » (figures and personality). The
+/// one section under the other), « Activité » and « Statistiques » (figures and styles). The
 /// arrow of a section opens it whole.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});

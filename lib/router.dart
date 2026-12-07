@@ -254,11 +254,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           // My lists and my year (the « Listes » and « Vus » tabs of my page).
           GoRoute(path: '/profile/lists', redirect: socialOnly, builder: (_, _) => const ProfileListsScreen()),
-          GoRoute(
-            path: '/profile/year-review',
-            redirect: socialOnly,
-            builder: (_, state) => YearStatsScreen(year: int.tryParse(state.uri.queryParameters['year'] ?? '')),
-          ),
           GoRoute(path: '/profile', pageBuilder: (_, state) => tab(state, const ProfileScreen())),
           // « Messages » (vixeo_backend/docs/messagerie.md): not for a child's profile.
           GoRoute(
@@ -296,14 +291,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/member/:username/lists',
             redirect: socialOnly,
             builder: (_, state) => ProfileListsScreen(username: state.pathParameters['username']),
-          ),
-          GoRoute(
-            path: '/member/:username/year-review',
-            redirect: socialOnly,
-            builder: (_, state) => YearStatsScreen(
-              username: state.pathParameters['username'],
-              year: int.tryParse(state.uri.queryParameters['year'] ?? ''),
-            ),
           ),
           GoRoute(path: '/member/:username/:section', builder: (_, state) => SocialCollectionScreen(
             username: state.pathParameters['username'], section: state.pathParameters['section'] ?? '',

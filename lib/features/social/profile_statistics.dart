@@ -11,28 +11,41 @@ import '../../core/widgets/card.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/focusable.dart';
-import '../../core/widgets/tabs.dart';
+import '../../core/widgets/chips.dart';
+import '../../core/widgets/choice.dart';
 import '../auth/session.dart';
-import '../network/profile_sections.dart' show frenchMonths, profileSectionLocation;
+import '../network/profile_sections.dart' show frenchMonths;
 import '../tmdb/tmdb.dart' show formatReviewScore;
 import 'profile_view.dart';
 
-/// A trait of a viewer (`personality` of `GET /social/profiles/{username}/statistics`): « Oiseau de
-/// nuit 🦉 », and why.
-class PersonalityTrait {
-  const PersonalityTrait({required this.key, required this.name, required this.emoji, required this.description});
+/// A style of a viewer (`styles` of the statistics, like Bingers): « Cinéphile 🎬 », why, and where
+/// the profile stands among the viewers of Vixeo (« Top 3 % des utilisateurs de Vixeo »).
+class ViewerStyle {
+  const ViewerStyle({
+    required this.key,
+    required this.name,
+    required this.emoji,
+    required this.description,
+    required this.topPercent,
+  });
 
-  factory PersonalityTrait.fromJson(Map<String, dynamic> json) => PersonalityTrait(
+  factory ViewerStyle.fromJson(Map<String, dynamic> json) => ViewerStyle(
     key: json['key'] as String? ?? '',
     name: json['name'] as String? ?? '',
     emoji: json['emoji'] as String? ?? '',
     description: json['description'] as String? ?? '',
+    topPercent: (json['top_percent'] as num?)?.toInt() ?? 100,
   );
 
   final String key;
   final String name;
   final String emoji;
   final String description;
+
+  /// 1 to 100.
+  final int topPercent;
+
+  String get rankLabel => 'Top $topPercent % des utilisateurs de Vixeo';
 }
 
 /// What a profile watched, over a year or ever (vixeo_backend/docs/social.md, « Statistiques »).
@@ -48,9 +61,7 @@ class ProfileStatistics {
     this.decades = const [],
     this.ratings = const [],
     this.topShows = const [],
-    this.bestRated = const [],
-    this.personality,
-    this.traits = const [],
+    this.styles = const [],
   });
 
   factory ProfileStatistics.fromJson(Map<String, dynamic> json) {
@@ -59,7 +70,6 @@ class ProfileStatistics {
       for (final item in value is List ? value : const []) ?(item is Map<String, dynamic> ? item : null),
     ];
     List<int> ints(Object? value) => [for (final item in value is List ? value : const []) (item as num?)?.toInt() ?? 0];
-    final personality = json['personality'] is Map<String, dynamic> ? json['personality'] as Map<String, dynamic> : null;
     return ProfileStatistics(
       year: (json['year'] as num?)?.toInt(),
       figures: {
@@ -91,17 +101,7 @@ class ProfileStatistics {
             detail: _plural((show['episodes'] as num?)?.toInt() ?? 0, 'épisode', 'épisodes'),
           ),
       ],
-      bestRated: [
-        for (final title in maps(json['best_rated']))
-          (
-            path: '/title/${title['type']}/${title['id']}',
-            title: title['title'] as String? ?? '',
-            posterUrl: title['poster_url'] as String?,
-            detail: '★ ${formatReviewScore((title['value'] as num?)?.toDouble() ?? 0)}/5',
-          ),
-      ],
-      personality: personality == null ? null : PersonalityTrait.fromJson(personality),
-      traits: [for (final trait in maps(personality?['traits'])) PersonalityTrait.fromJson(trait)],
+      styles: [for (final style in maps(json['styles'])) ViewerStyle.fromJson(style)],
     );
   }
 
@@ -129,11 +129,9 @@ class ProfileStatistics {
   /// Reviews by point, 1 to 10 (half a star each).
   final List<int> ratings;
   final List<StatTitle> topShows;
-  final List<StatTitle> bestRated;
 
-  /// The main trait (null: too little watched yet), then the others.
-  final PersonalityTrait? personality;
-  final List<PersonalityTrait> traits;
+  /// The viewer's styles, the best placed first (none: too little watched yet).
+  final List<ViewerStyle> styles;
 
   int figure(String key) => figures[key] ?? 0;
 
@@ -160,10 +158,10 @@ final profileStatisticsProvider = FutureProvider.autoDispose.family<ProfileStati
 });
 
 /// The « Statistiques » tab of a profile page (developer's request, 07/12/2026: « un système complet
-/// de statistiques et de personnalité »): this year, last year or since ever; the personality the
-/// figures give (main trait and the others), the figures (time watched, titles, episodes,
-/// reviews…), then month by month, the genres, the days and hours, the decades, the ratings given,
-/// the shows most watched and the titles rated best.
+/// de statistiques et de personnalité »): since ever or one year, chosen with a filter button
+/// (« Depuis toujours », this year, the 4 before; no tabs, developer's request, 07/12/2026); the
+/// viewer's styles with where they stand among the viewers of Vixeo, the figures, then month by
+/// month, the genres, the days and hours, the decades, the ratings given and the shows most watched.
 class ProfileStatisticsSection extends ConsumerStatefulWidget {
   const ProfileStatisticsSection({super.key, required this.username, this.mine = false});
 
@@ -175,28 +173,44 @@ class ProfileStatisticsSection extends ConsumerStatefulWidget {
 }
 
 class _ProfileStatisticsSectionState extends ConsumerState<ProfileStatisticsSection> {
-  /// 0: this year, 1: last year, 2: since ever.
-  int _period = 0;
+  /// Null: since ever.
+  int? _year;
+
+  static String periodLabel(int? year) => year == null ? 'Depuis toujours' : 'En $year';
+
+  Future<void> _filter() async {
+    final now = DateTime.now().year;
+    final choice = await showVxChoice<int>(
+      context,
+      title: 'Période',
+      options: [(null, 'Depuis toujours'), for (var y = now; y > now - 5; y--) (y, '$y')],
+      selected: _year,
+    );
+    if (choice == null || !mounted) return;
+    setState(() => _year = choice.$1);
+  }
 
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    final now = DateTime.now().year;
-    final year = switch (_period) {
-      0 => now,
-      1 => now - 1,
-      _ => null,
-    };
+    final year = _year;
     final value = ref.watch(profileStatisticsProvider((widget.username, year)));
     final gap = SizedBox(height: layout.sectionGap);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // A filter button (like the filters of « Sorties au cinéma »), not tabs.
         ProfileColumn(
-          child: VxTabs(
-            labels: ['$now', '${now - 1}', 'Depuis toujours'],
-            selected: _period,
-            onSelected: (i) => setState(() => _period = i),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FilterChipButton(
+              label: periodLabel(year),
+              semanticLabel: 'Période : ${periodLabel(year)}. Filtrer',
+              icon: Icons.tune_rounded,
+              dropdown: true,
+              selected: year != null,
+              onPressed: _filter,
+            ),
           ),
         ),
         gap,
@@ -206,19 +220,11 @@ class _ProfileStatisticsSectionState extends ConsumerState<ProfileStatisticsSect
             title: 'Pas encore de statistiques',
             message: widget.mine
                 ? 'Marquez des films et des épisodes comme vus, ou importez votre historique depuis « Paramètres » : '
-                      'vos statistiques et votre personnalité de spectateur apparaîtront ici.'
+                      'vos statistiques et vos styles de spectateur apparaîtront ici.'
                 : 'Ses statistiques apparaîtront quand il aura vu des films et des séries.',
             fill: false,
           ),
-          AsyncValue(:final value?) => _Statistics(
-            statistics: value,
-            mine: widget.mine,
-            yearReview: year == null
-                ? null
-                : () => context.push(
-                    profileSectionLocation(widget.mine ? null : widget.username, 'year-review', query: {'year': '$year'}),
-                  ),
-          ),
+          AsyncValue(:final value?) => _Statistics(statistics: value, mine: widget.mine),
           AsyncValue(hasError: true) => ProfileSectionMessage(
             title: 'Statistiques',
             message: 'Impossible de charger les statistiques.',
@@ -237,11 +243,10 @@ class _ProfileStatisticsSectionState extends ConsumerState<ProfileStatisticsSect
 }
 
 class _Statistics extends StatelessWidget {
-  const _Statistics({required this.statistics, required this.mine, this.yearReview});
+  const _Statistics({required this.statistics, required this.mine});
 
   final ProfileStatistics statistics;
   final bool mine;
-  final VoidCallback? yearReview;
 
   @override
   Widget build(BuildContext context) {
@@ -262,8 +267,6 @@ class _Statistics extends StatelessWidget {
         spoken: average == null ? 'aucune' : '${formatReviewScore(average, average: true)} sur 5',
         icon: Icons.star_outline_rounded,
       ),
-      _count('Jours actifs', stats.figure('active_days'), Icons.calendar_month_outlined),
-      _count('Jours de suite', stats.figure('longest_streak'), Icons.local_fire_department_outlined),
       _count('Revus', stats.figure('rewatches'), Icons.replay_rounded),
       _count('J’aime', stats.figure('liked'), Icons.favorite_border_rounded),
     ];
@@ -273,24 +276,23 @@ class _Statistics extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (stats.personality case final main?) ...[
-          ProfileColumn(child: _PersonalityCard(main: main, traits: stats.traits, mine: mine)),
+        // Like Bingers: the styles, each with where it stands among the viewers of Vixeo.
+        if (stats.styles.isNotEmpty) ...[
+          SectionHeader(mine ? 'Mes styles' : 'Ses styles'),
+          ProfileColumn(
+            child: Column(
+              children: [
+                for (final (i, style) in stats.styles.indexed) ...[
+                  if (i > 0) SizedBox(height: layout.listGap),
+                  _StyleCard(style: style, first: i == 0),
+                ],
+              ],
+            ),
+          ),
           gap,
         ],
         const SectionHeader('En chiffres'),
         ProfileColumn(child: _Figures(figures: figures)),
-        if (yearReview != null) ...[
-          SizedBox(height: layout.space(VxSpace.m)),
-          ProfileColumn(
-            child: VxButton(
-              label: mine ? 'Mon bilan ${stats.year}' : 'Son bilan ${stats.year}',
-              icon: Icons.auto_awesome_rounded,
-              kind: VxButtonKind.secondary,
-              dense: true,
-              onPressed: yearReview,
-            ),
-          ),
-        ],
         if (stats.months.any((m) => m.count > 0)) ...[
           gap,
           const SectionHeader('Mois par mois'),
@@ -353,11 +355,6 @@ class _Statistics extends StatelessWidget {
           const SectionHeader('Séries les plus regardées'),
           _TitleRow(titles: stats.topShows),
         ],
-        if (stats.bestRated.isNotEmpty) ...[
-          gap,
-          SectionHeader(mine ? 'Mes mieux notés' : 'Ses mieux notés'),
-          _TitleRow(titles: stats.bestRated),
-        ],
       ],
     );
   }
@@ -382,13 +379,13 @@ class _Statistics extends StatelessWidget {
 
 typedef _Figure = ({String label, String value, String spoken, IconData icon});
 
-/// The personality of a viewer: its main trait large, then the others.
-class _PersonalityCard extends StatelessWidget {
-  const _PersonalityCard({required this.main, required this.traits, required this.mine});
+/// A style of the viewer: its emoji, its name, why, and « Top 3 % des utilisateurs de Vixeo » (in the
+/// jade gradient for the best placed one).
+class _StyleCard extends StatelessWidget {
+  const _StyleCard({required this.style, required this.first});
 
-  final PersonalityTrait main;
-  final List<PersonalityTrait> traits;
-  final bool mine;
+  final ViewerStyle style;
+  final bool first;
 
   @override
   Widget build(BuildContext context) {
@@ -396,79 +393,47 @@ class _PersonalityCard extends StatelessWidget {
     final radius = layout.size(VxRadius.card, tv: VxRadius.cardTv);
     return Semantics(
       container: true,
-      label: '${mine ? 'Votre personnalité' : 'Sa personnalité'} : ${main.name}. ${main.description}',
+      label: '${style.name}, ${style.rankLabel}. ${style.description}',
+      excludeSemantics: true,
       child: Container(
-        padding: EdgeInsets.all(layout.space(VxSpace.m)),
+        padding: EdgeInsets.all(layout.space(VxSpace.s)),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [VxColors.accent.withValues(alpha: 0.22), VxColors.surfaceHigh],
-          ),
-          border: Border.all(color: VxColors.accent.withValues(alpha: 0.35)),
+          gradient: first
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [VxColors.accent.withValues(alpha: 0.22), VxColors.surfaceHigh],
+                )
+              : null,
+          color: first ? null : VxColors.surface,
+          border: Border.all(color: first ? VxColors.accent.withValues(alpha: 0.35) : VxColors.line),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            ExcludeSemantics(
-              child: Row(
+            Container(
+              width: layout.size(52, tv: 84),
+              height: layout.size(52, tv: 84),
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(color: VxColors.surfaceHigh, shape: BoxShape.circle),
+              child: Text(style.emoji, style: TextStyle(fontSize: layout.size(26, tv: 42))),
+            ),
+            SizedBox(width: layout.space(VxSpace.s)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(main.emoji, style: TextStyle(fontSize: layout.size(44, tv: 72))),
-                  SizedBox(width: layout.space(VxSpace.s)),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          (mine ? 'Votre personnalité' : 'Sa personnalité').toUpperCase(),
-                          style: VxText.body(
-                            layout.size(11, tv: 18),
-                            weight: FontWeight.w700,
-                            color: VxColors.accent,
-                          ).copyWith(letterSpacing: 0.6),
-                        ),
-                        SizedBox(height: layout.space(VxSpace.xxs)),
-                        Text(main.name, style: VxText.title(layout.size(22, tv: 38))),
-                      ],
-                    ),
+                  Text(style.name, style: VxText.title(layout.size(17, tv: 28))),
+                  SizedBox(height: layout.space(VxSpace.xxs)),
+                  Text(
+                    style.rankLabel,
+                    style: VxText.body(layout.captionSize, weight: FontWeight.w700, color: VxColors.accent),
                   ),
+                  SizedBox(height: layout.space(VxSpace.xxs)),
+                  Text(style.description, style: VxText.body(layout.captionSize, color: VxColors.textSecondary)),
                 ],
               ),
             ),
-            SizedBox(height: layout.space(VxSpace.s)),
-            ExcludeSemantics(
-              child: Text(main.description, style: VxText.body(layout.bodySize, color: VxColors.textSoft)),
-            ),
-            if (traits.isNotEmpty) ...[
-              SizedBox(height: layout.space(VxSpace.m)),
-              for (final (i, trait) in traits.indexed) ...[
-                if (i > 0) SizedBox(height: layout.space(VxSpace.s)),
-                Semantics(
-                  label: '${trait.name} : ${trait.description}',
-                  excludeSemantics: true,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(trait.emoji, style: TextStyle(fontSize: layout.size(22, tv: 36))),
-                      SizedBox(width: layout.space(VxSpace.s)),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(trait.name, style: VxText.title(layout.size(15, tv: 26))),
-                            Text(
-                              trait.description,
-                              style: VxText.body(layout.captionSize, color: VxColors.textSecondary),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
           ],
         ),
       ),

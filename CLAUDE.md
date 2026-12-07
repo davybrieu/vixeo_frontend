@@ -133,7 +133,7 @@ lib/
                  cartes (`widgets.dart`), menus (`actions.dart` : signaler, bloquer, masquer, listes,
                  envoyer à un ami), « Fil d'actualité » (`feed_screen.dart`), avis et commentaires
                  (`review_screen.dart`, `comments.dart`), listes (`list_screen.dart`), activité,
-                 « À voir » et bilan (`profile_sections.dart`, `profile_pages.dart`), fiche sociale
+                 « À voir » (`profile_sections.dart`, `profile_pages.dart`), fiche sociale
                  (`title_social.dart`), image à partager (`share_image.dart`), premier lancement
                  (`onboarding_screen.dart`), note en fin de lecture (`rate_prompt.dart`)
 ```
@@ -150,7 +150,7 @@ lib/
 - **Routes en anglais** (demande du développeur, 30/11/2026) : toute adresse de l'appli (chemins
   de go_router, sections, paramètres de requête et leurs valeurs) est **en anglais**, en minuscules,
   mots séparés par des tirets : `/home`, `/search`, `/title/:type/:id/where-to-watch`,
-  `/member/:username/followers`, `/profile/year-review?year=2026`, `/reviews/tv/1399?season=1&episode=2`,
+  `/member/:username/followers`, `/reviews/tv/1399?season=1&episode=2`,
   `?title=`, `?kind=backdrop`. Les textes de l'interface restent en français. Toutes les adresses
   françaises ont été renommées le 30/11/2026 (ni redirection ni alias, voir ci-dessous), de même
   que les liens publics (`vixeo.app/member/pseudo`, `vixeo.app/title/movie/550`, filtres
@@ -738,11 +738,16 @@ lib/
     listes (« À voir » puis les listes), les 3 derniers avis, la rangée des J'aime et celle des titres
     vus (`ProfileTitlesSection` / `ProfileReviewsSection(compact: true)` : une section vide montre son
     titre et une phrase). **Statistiques** (`ProfileStatisticsSection`, `profile_statistics.dart`,
-    `GET /social/profiles/{pseudo}/statistics?year=`) : cette année, l'an dernier ou « Depuis
-    toujours » (`VxTabs`) ; la **personnalité** (trait principal et autres traits, emoji), les chiffres
-    (temps de visionnage, films, séries, épisodes, avis, note moyenne sur 5, jours actifs, jours de
-    suite, revus, J'aime), mois par mois, genres, jours de la semaine, heures, décennies, notes données,
-    séries les plus regardées, mieux notés, et « Mon bilan 2026 » ; rien : `EmptyState`. Plus bas,
+    `GET /social/profiles/{pseudo}/statistics?year=`) : **un bouton pour filtrer** (`FilterChipButton`
+    « Depuis toujours », par défaut, ou une des 5 dernières années, `showVxChoice` « Période » ; plus
+    d'onglets d'années, demande du développeur, 07/12/2026) ; **les styles du spectateur, comme
+    Bingers** (« Mes styles » : `ViewerStyle`, `styles` de l'API : « Cinéphile » quand on regarde plus de
+    films que de séries, « Oiseau de nuit »… chacun avec **« Top 3 % des utilisateurs de Vixeo »**,
+    `_StyleCard`, le mieux placé en dégradé jade), les chiffres (temps de visionnage, films, séries,
+    épisodes, avis, note moyenne sur 5, revus, J'aime ; **plus de jours actifs ni de jours de suite**),
+    mois par mois, genres, jours de la semaine, heures, décennies, notes données, séries les plus
+    regardées ; **plus de « Mes mieux notés » ni de bilan de l'année** (`YearStatsScreen`,
+    `/profile/year-review` et l'image « Mon année » supprimés, 07/12/2026) ; rien : `EmptyState`. Plus bas,
     l'ancienne description des onglets : **plus de « Journal »**
     (supprimé le 23/11/2026, ni page ni adresse). **Activité** (`ProfileActivitySection`,
     `activityProvider`, `GET /social/profiles/{pseudo}/activity`) : « la liste de tes actions avec
@@ -756,8 +761,7 @@ lib/
     favoris »** (supprimé le 23/11/2026, et `pinned_titles` côté API) ; un membre : « ⋮ » (liste
     déroulante `showVxMenu` : masquer du fil, bloquer, signaler : `showMemberMenu`) et « 82 % de goûts en commun »
     (`ProfileHeader(compatibility:)`).
-    **Bilan de l'année** (`YearStatsScreen`, `/profile/year-review?year=2026` : chiffres, mois, genres,
-    mieux notés, série de l'année) ; **« Partager en image »** d'un avis, d'une liste ou de l'année
+    **Plus de bilan de l'année** (supprimé le 07/12/2026) ; **« Partager en image »** d'un avis ou d'une liste
     (`StoryScreen`, format story 1080 × 1920 : feuille de partage d'Android, dossier
     Téléchargements sur Windows ; pas sur TV).
   - **Commentaires façon Bingers** (demande du développeur, 30/11/2026 puis 01/12/2026 d'après des
@@ -1362,7 +1366,7 @@ lib/
   J'aime et listes, avis et commentaires avec spoilers, listes ordonnées avec « À voir » en tête,
   choix de la liste au marque-page, page de profil (aujourd'hui trois onglets : Profil, Activité,
   Statistiques) dont l'activité datée,
-  bilan de l'année, partage en image, fiche sociale, goûts en commun, premier lancement, signaler /
+  partage en image, fiche sociale, goûts en commun, premier lancement, signaler /
   bloquer / masquer, note proposée en fin de lecture avec son réglage). **Pas encore vérifié sur un
   appareil** (la CI compile et teste).
 - Fait aussi (01/12/2026) : « Confidentialité » des paramètres (compte privé, moteurs de recherche,

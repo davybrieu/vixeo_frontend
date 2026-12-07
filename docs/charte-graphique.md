@@ -348,6 +348,7 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 07/12/2026 | Onglet « Statistiques » : **un bouton pour filtrer** la période (puce `FilterChipButton` « Depuis toujours », pas d'onglets « 2026 / 2025 / Depuis toujours ») ; **les styles comme Bingers** (« Cinéphile », « Top 3 % des utilisateurs de Vixeo ») à la place de la carte de personnalité ; **ni « Mes mieux notés », ni « Jours actifs », ni « Jours de suite », ni bilan de l'année** (page supprimée). |
 | 07/12/2026 | Page d'un commentaire (`CommentThreadScreen`) : **ni « Sur <titre> » en haut, ni « 1 réponse » / « Aucune réponse »** : le commentaire, un trait, puis ses réponses. Mes « Abonnements » : « Retrouver mes amis » seulement, **pas de « Inviter des amis »**. |
 | 07/12/2026 | **Deux boutons côte à côte ont la même forme** : toujours `VxButton` (« Réinitialiser » en `outline`, « Appliquer » en principal, coins arrondis 12, même hauteur), jamais un `OutlinedButton` en pilule à côté d'un `VxButton` ; les confirmations passent par `showVxConfirm` (« Annuler » et l'action, deux `VxButton`). Vu dans les filtres de « Sorties au cinéma ». |
 | 07/12/2026 | Page d'un profil : **plus de cartes de chiffres en haut** (temps de visionnage…) ; **trois onglets « Profil », « Activité », « Statistiques »**, l'onglet « Profil » fait de **sections l'une sous l'autre** (listes, avis, J'aime, titres vus ; une section vide : son titre et une phrase, pas d'`EmptyState`). Les chiffres et la personnalité sont dans « Statistiques ». |
