@@ -12,6 +12,16 @@ import 'package:vixeo/features/social/social_repository.dart';
 // Payloads shaped like the API's resources (vixeo_backend/docs/openapi.json).
 
 void main() {
+  test('writes a release date with a short month, else the year', () {
+    final item = MediaItem.fromJson({'id': 1, 'type': 'movie', 'title': 'A', 'year': 2026, 'date': '2026-12-10'});
+    expect(item.released, '10 déc. 2026');
+    expect(MediaItem.fromJson({'id': 2, 'type': 'tv', 'title': 'B', 'year': 2019}).released, '2019');
+    expect(formatShortDate(DateTime(2025, 2, 1)), '1 févr. 2025');
+    final movie = TitleDetails.fromJson({'id': 3, 'type': 'movie', 'title': 'C', 'year': 2026, 'release_date': '2026-07-04'});
+    expect(movie.years, '4 juil. 2026');
+    expect(movie.asItem.released, '4 juil. 2026');
+  });
+
   test('reads a profile', () {
     final profile = Profile.fromJson({
       'id': 3,

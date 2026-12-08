@@ -380,7 +380,7 @@ class _EditorRow extends StatelessWidget {
           SizedBox(width: layout.space(VxSpace.s)),
           Expanded(
             child: Text(
-              item.year == null ? item.title : '${item.title} (${item.year})',
+              item.released == null ? item.title : '${item.title} (${item.released})',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: VxText.body(layout.bodySize, weight: FontWeight.w600),

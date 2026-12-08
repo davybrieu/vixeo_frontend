@@ -746,7 +746,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             'Saison $_season · Épisode $_episode',
             if (episodeTitle != null && episodeTitle.isNotEmpty) episodeTitle,
           ].join(' · ')
-        : details?.year?.toString();
+        : details?.years;
     final source = _currentSource;
     final providerName = source == null
         ? null

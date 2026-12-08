@@ -173,7 +173,7 @@ class _FeaturedCard extends ConsumerWidget {
                 const SizedBox(height: 6),
                 TitleFacts(
                   rating: details?.ratings.shown ?? item.shownRating,
-                  year: details?.year ?? item.year,
+                  year: details?.asItem.released ?? item.released,
                   summary: summary,
                   fontSize: 14,
                   spacing: 10,
@@ -342,7 +342,7 @@ class _HeroTextState extends ConsumerState<HeroText> {
               SizedBox(height: layout.tv(20)),
               TitleFacts(
                 rating: details?.ratings.shown ?? item.shownRating,
-                year: details?.year ?? item.year,
+                year: details?.asItem.released ?? item.released,
                 summary: summary,
                 fontSize: layout.tv(22),
                 spacing: layout.tv(18),
@@ -388,7 +388,8 @@ class TitleFacts extends StatelessWidget {
 
   /// IMDb's rating, else TMDb's ([MediaItem.shownRating]); null: none.
   final (RatingSite, SiteRating)? rating;
-  final int? year;
+  /// « 10 déc. 2026 », else the year ([MediaItem.released]).
+  final String? year;
   final TitleSummary? summary;
   final double fontSize;
 
@@ -438,7 +439,7 @@ class TitleFacts extends StatelessWidget {
                       )
                     else if (rating != null)
                       RatingLabel(site: rating.$1, value: rating.$2.value, fontSize: fontSize),
-                    if (year != null) Text('$year', style: meta),
+                    if (year != null) Text(year!, style: meta),
                     if (summary.length != null) Text(summary.length!, style: meta),
                     if (summary.ageLabel != null) VxBadge(summary.ageLabel!, outlined: true, fontSize: badgeFontSize),
                   ],

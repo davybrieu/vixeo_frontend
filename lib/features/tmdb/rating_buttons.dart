@@ -27,7 +27,7 @@ class RateTitleButton extends ConsumerWidget {
         target: target,
         subject: RatingSubject(
           title: item.title,
-          subtitle: [item.type == MediaType.movie ? 'Film' : 'Série', if (item.year != null) '${item.year}'].join(' · '),
+          subtitle: [item.type == MediaType.movie ? 'Film' : 'Série', ?item.released].join(' · '),
           imageUrl: item.posterUrl,
           current: rating,
           titleLink: false,

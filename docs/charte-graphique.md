@@ -348,6 +348,7 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 08/12/2026 | **La date de sortie, pas l'année seule** : « 10 déc. 2026 », mois abrégé (`formatShortDate`, `MediaItem.released`), sous les affiches, sur la fiche d'un film, la grande image, « Sorties au cinéma »… Une série garde ses années sur sa fiche (« 2011 – 2019 »). |
 | 07/12/2026 | « Sorties au cinéma » : **les cinémas sont repliés au départ** ; un appui sur la carte les déplie. |
 | 07/12/2026 | « Sorties au cinéma » : **un appui sur la carte d'un cinéma replie ou déplie ses films et séances** (flèche à droite) ; **le logo seul ouvre le site** du cinéma. « Paramètres » → « Importer mes données » : **pas de sous-titre** (« Letterboxd, Trakt… »). |
 | 07/12/2026 | Accueil : **« Films vus par tes amis » puis « Séries vues par tes amis » tout en haut**, avant les films tendances. |

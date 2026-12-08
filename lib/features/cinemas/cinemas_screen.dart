@@ -497,7 +497,7 @@ class _FilmShowtimes extends StatelessWidget {
                   SizedBox(height: layout.space(VxSpace.xxs)),
                   TitleFacts(
                     rating: titleRatings.shown,
-                    year: film.year,
+                    year: title?.released ?? film.year?.toString(),
                     summary: TitleSummary(
                       runtime: film.durationMin,
                       genres: film.genres,

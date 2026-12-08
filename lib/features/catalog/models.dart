@@ -24,6 +24,7 @@ class MediaItem {
     required this.title,
     this.overview,
     this.year,
+    this.date,
     this.voteAverage = 0,
     this.ratings,
     this.posterUrl,
@@ -42,6 +43,7 @@ class MediaItem {
     title: json['title'] as String? ?? '',
     overview: json['overview'] as String?,
     year: json['year'] as int?,
+    date: _date(json['date']),
     voteAverage: _double(json['vote_average']),
     ratings: json['ratings'] is Map<String, dynamic> ? TitleRatings.fromJson(json['ratings']) : null,
     posterUrl: json['poster_url'] as String?,
@@ -66,6 +68,7 @@ class MediaItem {
           title: title,
           overview: overview ?? details.overview,
           year: year ?? details.year,
+          date: date ?? details.date,
           voteAverage: voteAverage > 0 ? voteAverage : details.voteAverage,
           ratings: ratings ?? details.ratings,
           posterUrl: posterUrl ?? details.posterUrl,
@@ -83,7 +86,14 @@ class MediaItem {
   final String title;
   final String? overview;
   final int? year;
+
+  /// Release date (movie) or first air date (show), `date` of the API.
+  final DateTime? date;
   final double voteAverage;
+
+  /// « 10 déc. 2026 » (developer's request, 08/12/2026: the date rather than the year alone), else
+  /// the year.
+  String? get released => date != null ? formatShortDate(date!) : year?.toString();
 
   /// IMDb's and TMDb's ratings, given with every list of titles; null for the light home rows
   /// (until completed by `GET /catalog/titles`) or a title TMDb could not give: no rating is shown.
@@ -516,6 +526,7 @@ class TitleDetails {
     this.seasons = const [],
     this.recommended = const [],
     this.status,
+    this.releaseDate,
     this.lastAirDate,
     this.shareUrl,
     this.castCount,
@@ -532,6 +543,7 @@ class TitleDetails {
       tagline: json['tagline'] as String?,
       overview: json['overview'] as String?,
       year: json['year'] as int?,
+      releaseDate: _date(json[type == MediaType.movie ? 'release_date' : 'first_air_date']),
       runtime: (type == MediaType.movie ? json['runtime'] : json['episode_runtime']) as int?,
       numberOfSeasons: json['number_of_seasons'] as int? ?? 0,
       genres: _list(json['genres'], Genre.fromJson),
@@ -660,15 +672,18 @@ class TitleDetails {
           _ => null,
         };
 
+  /// Release date (movie) or first air date (show).
+  final DateTime? releaseDate;
+
   /// The show is over (finished or canceled): its last year is written.
   bool get isFinished => status == 'Ended' || status == 'Canceled' || status == 'Cancelled';
 
   /// « 2011 – 2019 » for a finished show, « 2019 – » for one still running (developer's request,
-  /// 30/11/2026); the year alone for a movie.
+  /// 30/11/2026); a movie's release date, « 10 déc. 2026 » (08/12/2026), else its year.
   String? get years {
     final start = year;
+    if (type != MediaType.tv) return releaseDate != null ? formatShortDate(releaseDate!) : start?.toString();
     if (start == null) return null;
-    if (type != MediaType.tv) return '$start';
     final end = isFinished ? lastAirDate?.year : null;
     return end == null ? '$start –' : '$start – $end';
   }
@@ -683,6 +698,7 @@ class TitleDetails {
     title: title,
     overview: overview,
     year: year,
+    date: releaseDate,
     voteAverage: voteAverage,
     ratings: ratings,
     posterUrl: posterUrl,
@@ -870,6 +886,16 @@ const _frenchMonths = [
 /// "18 décembre 1963" ("1er" for the first day of the month).
 String formatFrenchDate(DateTime date) =>
     '${date.day == 1 ? '1er' : date.day} ${_frenchMonths[date.month - 1]} ${date.year}';
+
+const _shortFrenchMonths = [
+  'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', //
+  'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
+];
+
+/// "10 déc. 2026": a release date (developer's request, 08/12/2026).
+String formatShortDate(DateTime date) => '${date.day} ${_shortFrenchMonths[date.month - 1]} ${date.year}';
+
+DateTime? _date(Object? value) => value is String && value.isNotEmpty ? DateTime.tryParse(value) : null;
 
 /// Human-readable duration: "2 h 06", "45 min".
 String formatRuntime(int? minutes) {

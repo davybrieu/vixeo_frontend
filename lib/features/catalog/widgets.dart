@@ -111,7 +111,7 @@ class PosterCard extends ConsumerWidget {
       autofocus: autofocus,
       borderRadius: radius,
       semanticLabel:
-          '${item.title}, ${item.type.label.toLowerCase()}${item.year != null ? ', ${item.year}' : ''}${watched ? ', vu' : ''}',
+          '${item.title}, ${item.type.label.toLowerCase()}${item.released != null ? ', ${item.released}' : ''}${watched ? ', vu' : ''}',
       onFocused: onFocused,
       onHovered: onHovered,
       onPressed: () => context.push(titlePath(item.type, item.id)),
@@ -140,8 +140,8 @@ class PosterCard extends ConsumerWidget {
                     height: _factsHeight(context),
                     child: Row(
                       children: [
-                        if (item.year != null)
-                          Text('${item.year}', style: VxText.body(11, color: VxColors.textSecondary, height: 1.2)),
+                        if (item.released != null)
+                          Text(item.released!, style: VxText.body(11, color: VxColors.textSecondary, height: 1.2)),
                         const SizedBox(width: 6),
                         // On the right; shrunk rather than cut on a narrow card.
                         CardRating(item: item),

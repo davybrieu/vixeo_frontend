@@ -1149,6 +1149,11 @@ lib/
   « En cours », « Terminée », « Annulée »… (`TitleDetails.statusLabel`) puis les années
   « 2011 – 2019 » une fois finie, « 2019 – » sinon (`TitleDetails.years`). Tests :
   `test/models_test.dart`.
+- **Date de sortie** (demande du développeur, 08/12/2026) : partout où l'année d'un titre
+  s'écrivait (sous les affiches, fiche d'un film, grande image, « Sorties au cinéma », titres à
+  choisir, page de note), la date avec le mois abrégé : « 10 déc. 2026 » (`MediaItem.released` :
+  `date` de l'API, sinon l'année ; `TitleDetails.releaseDate`, `formatShortDate`). La fiche d'une
+  série garde ses années (« 2011 – 2019 »).
 - **Affiches : format vertical seulement** (demande du développeur, 25/11/2026 : plus de réglage
   « Format des affiches », `PosterFormat` et `poster_format` supprimés, ni de carte horizontale ;
   l'affiche porte déjà le titre, **aucun logo à charger pour une carte**, `cardLogoUrl` et

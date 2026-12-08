@@ -152,7 +152,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       title: item?.title ?? '',
       subtitle: target.isEpisode
           ? 'Saison ${target.season}, épisode ${target.episode}'
-          : [kind, if (item?.year != null) '${item!.year}'].join(' · '),
+          : [kind, ?item?.released].join(' · '),
       imageUrl: target.isEpisode ? item?.backdropUrl : item?.posterUrl,
       wide: target.isEpisode,
     );

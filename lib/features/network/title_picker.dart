@@ -148,7 +148,7 @@ class _TitleChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     final kind = item.type == MediaType.movie ? 'Film' : 'Série';
-    final detail = [kind, if (item.year != null) '${item.year}'].join(' · ');
+    final detail = [kind, ?item.released].join(' · ');
     return VxFocusable(
       autofocus: autofocus,
       borderRadius: layout.size(VxRadius.button, tv: VxRadius.buttonTv),
