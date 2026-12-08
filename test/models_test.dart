@@ -20,6 +20,11 @@ void main() {
     final movie = TitleDetails.fromJson({'id': 3, 'type': 'movie', 'title': 'C', 'year': 2026, 'release_date': '2026-07-04'});
     expect(movie.years, '4 juil. 2026');
     expect(movie.asItem.released, '4 juil. 2026');
+    final show = TitleDetails.fromJson({
+      'id': 4, 'type': 'tv', 'title': 'D', 'year': 2011, 'status': 'Ended', //
+      'first_air_date': '2011-04-17', 'last_air_date': '2019-05-19',
+    });
+    expect(show.years, '17 avr. 2011 – 19 mai 2019');
   });
 
   test('reads a profile', () {

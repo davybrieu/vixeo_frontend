@@ -680,12 +680,12 @@ class TitleDetails {
 
   /// « 2011 – 2019 » for a finished show, « 2019 – » for one still running (developer's request,
   /// 30/11/2026); a movie's release date, « 10 déc. 2026 » (08/12/2026), else its year.
+  /// A show: its exact first and last air dates too, « 2 oct. 2011 – 19 mai 2019 » (08/12/2026).
   String? get years {
-    final start = year;
-    if (type != MediaType.tv) return releaseDate != null ? formatShortDate(releaseDate!) : start?.toString();
-    if (start == null) return null;
-    final end = isFinished ? lastAirDate?.year : null;
-    return end == null ? '$start –' : '$start – $end';
+    final start = releaseDate != null ? formatShortDate(releaseDate!) : year?.toString();
+    if (type != MediaType.tv || start == null) return start;
+    final last = isFinished ? lastAirDate : null;
+    return last == null ? '$start –' : '$start – ${releaseDate != null ? formatShortDate(last) : last.year}';
   }
 
   /// Background of the title page: the backdrop without text if TMDb has one, else the main one.

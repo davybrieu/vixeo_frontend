@@ -1153,7 +1153,8 @@ lib/
   s'écrivait (sous les affiches, fiche d'un film, grande image, « Sorties au cinéma », titres à
   choisir, page de note), la date avec le mois abrégé : « 10 déc. 2026 » (`MediaItem.released` :
   `date` de l'API, sinon l'année ; `TitleDetails.releaseDate`, `formatShortDate`). La fiche d'une
-  série garde ses années (« 2011 – 2019 »).
+  série donne ses dates exactes de début et de fin (« 17 avr. 2011 – 19 mai 2019 », « 3 oct. 2019 – »
+  en cours ; `TitleDetails.years`).
 - **Affiches : format vertical seulement** (demande du développeur, 25/11/2026 : plus de réglage
   « Format des affiches », `PosterFormat` et `poster_format` supprimés, ni de carte horizontale ;
   l'affiche porte déjà le titre, **aucun logo à charger pour une carte**, `cardLogoUrl` et
