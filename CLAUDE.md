@@ -499,7 +499,10 @@ lib/
   tri « Ajoutés récemment », « Titre (A–Z) » : `SearchSort.title`, `labelFor(saved:)`),
   « Commentaires et avis » (« Afficher : Avec avis / Sans avis », « Note minimale »), « Mes avis »,
   « Mes listes » / listes d'un membre (« Trier » seul : `ListSort`, `sortedListsProvider`, API
-  `sort`). Plus de rangée de puces de filtres (`SearchFilterBar` supprimé). Une nouvelle page filtrée
+  `sort`), « Voir tout » des rangées de l'accueil et des recommandations, films et séries d'une
+  personne (`_FilteredTitlesPage` de `catalog/list_screen.dart` : filtres et tri par l'API,
+  `SearchFilters.listQuery`, `SearchSortButton(ownOrder:)` : l'ordre de la liste d'abord ; pas pour
+  « vus par tes amis »). Plus de rangée de puces de filtres (`SearchFilterBar` supprimé). Une nouvelle page filtrée
   suit la même règle.
 - **Page ou onglet vide** (demande du développeur, 23/11/2026 : le design du « Fil d'actualité »
   vide, en un seul composant) : toujours **`EmptyState`** (`core/widgets/common.dart` : icône,
