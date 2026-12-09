@@ -15,12 +15,12 @@ import 'cinemas_screen.dart' show CinemaLogo, ShowtimeChip;
 
 /// « Au cinéma près de chez vous » on a film's page (developer's request, 09/12/2026): the cinemas
 /// near the device that show it, the nearest first, each with its logo, its name, its address and
-/// distance, and the film's showtimes of the day chosen (today by default, the 6 days after it in
-/// the tabs). A press on a showtime opens its booking page (not on a TV), on the logo the cinema's
-/// website.
+/// distance, and the film's showtimes of the day chosen. The tabs are the days it is shown nearby,
+/// today and the 6 after it (`meta.dates` of the API), the first one chosen. A press on a showtime
+/// opens its booking page (not on a TV), on the logo the cinema's website.
 ///
 /// Shown only with the device's position (allowed before: the page never asks) and when the film
-/// has a showtime nearby today; then it stays while another day is chosen.
+/// is shown nearby this week.
 class FilmCinemasSection extends ConsumerStatefulWidget {
   const FilmCinemasSection({super.key, required this.title, this.gap = 0});
 
@@ -40,13 +40,17 @@ class _FilmCinemasSectionState extends ConsumerState<FilmCinemasSection> {
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     final now = DateTime.now();
-    final days = cinemaDays(now);
-    final today = ref.watch(filmShowtimesProvider((widget.title.id, cinemaDateKey(days.first)))).value;
-    // Nothing today (or no position): no section.
-    if (today == null || today.items.isEmpty) return const SizedBox.shrink();
-    final page = _day == 0
+    final todayKey = cinemaDateKey(now);
+    // Today's answer gives the days it is shown this week.
+    final today = ref.watch(filmShowtimesProvider((widget.title.id, todayKey))).value;
+    final days = today?.dates ?? const <DateTime>[];
+    // Not shown nearby this week (or no position): no section.
+    if (today == null || days.isEmpty) return const SizedBox.shrink();
+    final day = days[_day.clamp(0, days.length - 1)];
+    final dayKey = cinemaDateKey(day);
+    final page = dayKey == todayKey
         ? AsyncValue.data(today)
-        : ref.watch(filmShowtimesProvider((widget.title.id, cinemaDateKey(days[_day]))));
+        : ref.watch(filmShowtimesProvider((widget.title.id, dayKey)));
     final cinemas = page.value?.items ?? const <NearbyCinema>[];
 
     return Column(
@@ -61,7 +65,7 @@ class _FilmCinemasSectionState extends ConsumerState<FilmCinemasSection> {
             children: [
               VxTabs(
                 labels: [for (final day in days) cinemaDayLabel(day, now)],
-                selected: _day,
+                selected: _day.clamp(0, days.length - 1),
                 onSelected: (i) => setState(() => _day = i),
               ),
               SizedBox(height: layout.space(VxSpace.s)),
@@ -73,13 +77,13 @@ class _FilmCinemasSectionState extends ConsumerState<FilmCinemasSection> {
               else if (page.hasError && page.value == null)
                 ErrorPanel(
                   error: page.error!,
-                  onRetry: () => ref.invalidate(filmShowtimesProvider((widget.title.id, cinemaDateKey(days[_day])))),
+                  onRetry: () => ref.invalidate(filmShowtimesProvider((widget.title.id, dayKey))),
                 )
               else if (cinemas.isEmpty)
                 EmptyState(
                   icon: Icons.theaters_outlined,
                   title: 'Aucune séance',
-                  message: 'Pas de séance de ce film près de chez vous ${cinemaDayName(days[_day], now)}.',
+                  message: 'Plus de séance de ce film près de chez vous ${cinemaDayName(day, now)}.',
                   fill: false,
                 )
               else

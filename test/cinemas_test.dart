@@ -406,21 +406,25 @@ void main() {
     expect(setup.asked.length, greaterThan(asked));
   });
 
-  // « Au cinéma près de chez vous » on a film's page (developer's request, 09/12/2026).
-  Future<List<String>> pumpFilm(WidgetTester tester, {bool today = true}) async {
+  // « Au cinéma près de chez vous » on a film's page (developer's request, 09/12/2026): the days of
+  // the week it is shown nearby, not only today.
+  Future<List<String>> pumpFilm(WidgetTester tester, {required List<int> days}) async {
     tester.view.physicalSize = const Size(430, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final asked = <String>[];
-    final todayKey = cinemaDateKey(DateTime.now());
+    final now = DateTime.now();
+    final showing = [for (final d in days) cinemaDateKey(DateTime(now.year, now.month, now.day + d))];
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, _) => null,
         overrides: [
           externalLinksProvider.overrideWithValue(_RecordingLinks()),
           filmShowtimesProvider.overrideWith((ref, key) async {
-            asked.add('${key.$1} ${key.$2}');
-            return CinemasPage.fromJson(_page(key.$2 == todayKey && today ? [_cinema()] : []));
+            asked.add(key.$2);
+            final page = _page(showing.contains(key.$2) ? [_cinema()] : []);
+            (page['meta'] as Map<String, dynamic>)['dates'] = showing;
+            return CinemasPage.fromJson(page);
           }),
         ],
         child: MaterialApp(
@@ -439,26 +443,32 @@ void main() {
     return asked;
   }
 
-  testWidgets('a film\'s page: the cinemas near the device that show it, with their showtimes', (tester) async {
-    final asked = await pumpFilm(tester);
-    expect(asked, ['693134 ${cinemaDateKey(DateTime.now())}']);
+  testWidgets('a film\'s page: the cinemas near the device that show it this week, day by day', (tester) async {
+    final now = DateTime.now();
+    String key(int d) => cinemaDateKey(DateTime(now.year, now.month, now.day + d));
+    // Not today: tomorrow and in 3 days.
+    final asked = await pumpFilm(tester, days: [1, 3]);
     expect(find.text('Au cinéma près de chez vous'), findsOneWidget);
+    // Only the days it is shown, the first one chosen.
+    expect(find.text('Aujourd’hui'), findsNothing);
+    expect(find.text('Demain'), findsOneWidget);
+    expect(asked, [key(0), key(1)]);
     expect(find.text('UGC Ciné Cité Les Halles'), findsOneWidget);
     expect(find.text('1,1 km · 7 place de la Rotonde · Paris'), findsOneWidget);
     expect(find.byType(ShowtimeChip), findsNWidgets(2));
     // Not the film again: it is its page.
     expect(find.text('Dune : Deuxième partie'), findsNothing);
 
-    // Another day: nothing there.
-    await tester.tap(find.text('Demain'));
+    await tester.tap(find.text(cinemaDayLabel(DateTime(now.year, now.month, now.day + 3), now)));
     await tester.pumpAndSettle();
-    expect(asked.length, 2);
-    expect(find.text('Aucune séance'), findsOneWidget);
-    expect(find.byType(ShowtimeChip), findsNothing);
+    expect(asked.last, key(3));
+    expect(find.byType(ShowtimeChip), findsNWidgets(2));
   });
 
-  testWidgets('a film\'s page: no section without a showtime nearby today (or without a position)', (tester) async {
-    await pumpFilm(tester, today: false);
+  testWidgets('a film\'s page: no section when it is not shown nearby this week (or without a position)', (
+    tester,
+  ) async {
+    await pumpFilm(tester, days: []);
     expect(find.text('Au cinéma près de chez vous'), findsNothing);
   });
 

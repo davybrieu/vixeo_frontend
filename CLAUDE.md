@@ -467,16 +467,18 @@ lib/
 - **« Au cinéma près de chez vous »** (demande du développeur, 09/12/2026 ; API :
   `vixeo_backend/docs/cinemas.md`) : **une rangée de l'accueil** (`cinemasNearbyRowProvider`,
   `cinemas/cinemas.dart`, clé `cinemas_nearby`, après « vus par tes amis », à trier et masquer comme
-  les autres) : les films passés aujourd'hui près de l'appareil (`GET /cinemas/nearby/movies`, ceux
-  de plus de cinémas d'abord, 20 cartes par `titlesByIdProvider`) ; « Voir tout » ouvre « Sorties ».
+  les autres) : les films passés **cette semaine** (aujourd'hui et les 6 jours suivants, pas
+  seulement aujourd'hui) près de l'appareil (`GET /cinemas/nearby/movies`, ceux de plus de cinémas
+  d'abord, 20 cartes par `titlesByIdProvider`) ; « Voir tout » ouvre « Sorties ».
   **Seulement avec la position de l'appareil déjà autorisée** (`devicePositionProvider`,
   `DeviceLocator.locateIfAllowed` : ne demande jamais rien ; sinon, ni rangée ni section). Sur la
   **fiche d'un film**, section du même nom (`FilmCinemasSection`, `cinemas/film_cinemas.dart`, avant
-  la distribution) : les jours en `VxTabs` (aujourd'hui et les 6 suivants), puis chaque cinéma qui
-  le passe (`filmShowtimesProvider`, `GET /cinemas/nearby?tmdb_id=`, le plus proche d'abord, 20) :
+  la distribution) : en `VxTabs`, **les jours où il passe** près de l'appareil (aujourd'hui et les 6
+  suivants, `meta.dates` de l'API, `CinemasPage.dates`), le premier choisi, puis chaque cinéma qui
+  le passe ce jour-là (`filmShowtimesProvider`, `GET /cinemas/nearby?tmdb_id=`, le plus proche d'abord, 20) :
   logo (`CinemaLogo` ; un appui ouvre son site, pas sur TV), nom, distance et adresse, puis les
-  séances (`ShowtimeChip`) ; rien s'il ne passe pas aujourd'hui près de l'appareil ; un autre jour
-  sans séance : `EmptyState` « Aucune séance ». Test : `test/cinemas_test.dart`.
+  séances (`ShowtimeChip`) ; rien s'il ne passe pas près de l'appareil cette semaine ; un jour qui n'a
+  plus de séance : `EmptyState` « Aucune séance ». Test : `test/cinemas_test.dart`.
 - **Rangées « légères » de l'accueil** (tendances du jour, plateformes, chaînes, studios,
   langues : l'API les donne sans logo ni `summary`) : `_HomeRow` (`home_screen.dart`) demande les
   titres qui n'en ont pas **en une requête par rangée** (`titlesByIdProvider`, API

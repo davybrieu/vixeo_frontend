@@ -220,6 +220,7 @@ class CinemasPage extends Paged<NearbyCinema> {
     this.radiusKm = 20,
     this.syncedAt,
     this.syncing = false,
+    this.dates,
   });
 
   factory CinemasPage.fromJson(Map<String, dynamic> json) {
@@ -236,6 +237,12 @@ class CinemasPage extends Paged<NearbyCinema> {
       radiusKm: meta['radius_km'] as int? ?? 20,
       syncedAt: DateTime.tryParse(meta['synced_at'] as String? ?? '')?.toLocal(),
       syncing: meta['syncing'] == true,
+      dates: meta['dates'] is List
+          ? [
+              for (final day in meta['dates'] as List)
+                if (day is String) ?DateTime.tryParse(day),
+            ]
+          : null,
     );
   }
 
@@ -248,6 +255,9 @@ class CinemasPage extends Paged<NearbyCinema> {
 
   /// A first import is still running on the server.
   final bool syncing;
+
+  /// With a film (`tmdb_id`): the days, today and the 6 after it, when it is shown nearby; else null.
+  final List<DateTime>? dates;
 }
 
 /// A place chosen on « Lieu » (a town, an address), kept on the device.
@@ -318,8 +328,8 @@ class CinemasRepository {
     ),
   );
 
-  /// `GET /cinemas/nearby/movies`: the TMDb ids of the films shown near [point] today, those of the
-  /// most cinemas first (40 at most).
+  /// `GET /cinemas/nearby/movies`: the TMDb ids of the films shown near [point] this week (today
+  /// and the 6 days after it), those of the most cinemas first (40 at most).
   Future<List<int>> moviesNearby(GeoPoint point) async {
     final json = await _api.get('/cinemas/nearby/movies', query: {'lat': point.lat, 'lng': point.lng});
     return [
@@ -414,7 +424,7 @@ final devicePositionProvider = FutureProvider<GeoPoint?>((ref) async {
 const nearbyCinemasList = 'cinemas';
 
 /// « Au cinéma près de chez vous » (developer's request, 09/12/2026): a home row made by the app,
-/// the films shown today in the cinemas near the device, those of the most cinemas first (20).
+/// the films shown this week (not only today) in the cinemas near the device, those of the most cinemas first (20).
 /// Null without the device's position (never asked here), or when nothing is shown nearby or it
 /// fails: the home never waits for it. Its key (`cinemas_nearby`) is arranged and hidden like the
 /// others (« Rangées de l’accueil »).
