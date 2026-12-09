@@ -114,11 +114,17 @@ Future<void> typeQuery(WidgetTester tester, String text) async {
 /// The vertical scroll of the page (not a row's).
 final pageScroll = find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first;
 
+/// No type chips any more (always « Tout », developer's request, 09/12/2026): « Voir tout » of a
+/// section of « Tout » ([label]: Films, Séries, Personnes, Comptes), or its back arrow (« Tout »).
 Future<void> tapChip(WidgetTester tester, String label) async {
-  final chip = find.ancestor(of: find.textContaining(label), matching: find.byType(FilterChipButton)).first;
-  await tester.ensureVisible(chip);
-  await tester.pumpAndSettle();
-  await tester.tap(chip);
+  if (label == 'Tout') {
+    await tester.tap(find.byWidgetPredicate((w) => w is VxFocusable && w.semanticLabel == 'Retour'));
+    await tester.pumpAndSettle();
+    return;
+  }
+  final button = find.byWidgetPredicate((w) => w is VxFocusable && w.semanticLabel == 'Voir tout : $label');
+  await tester.scrollUntilVisible(button, 200, scrollable: pageScroll);
+  await tester.tap(button);
   await tester.pumpAndSettle();
 }
 
@@ -257,18 +263,11 @@ void main() {
     expect(find.text('Aucun résultat'), findsNothing);
     expect(fake.titleQueries, isEmpty);
     expect(fake.searches, isEmpty);
-    // The types and the filters are there, ready for the search.
-    expect(find.ancestor(of: find.text('Personnes'), matching: find.byType(FilterChipButton)), findsOneWidget);
+    // No type chips (always « Tout »); the filters are there, ready for the search.
+    expect(find.byType(FilterChipButton), findsNothing);
     expect(headerAction('Filtrer'), findsOneWidget);
 
-    // A type chosen without a text: still nothing.
-    await tapChip(tester, 'Films');
-    expect(find.byType(PosterCard), findsNothing);
-    expect(find.text('Aucun résultat'), findsNothing);
-    expect(fake.titleQueries, isEmpty);
-
     // One letter is not a search yet: nothing, and no "Aucun résultat".
-    await tapChip(tester, 'Tout');
     await typeQuery(tester, 'o');
     expect(find.byType(PosterCard), findsNothing);
     expect(find.text('Aucun résultat'), findsNothing);
@@ -279,10 +278,12 @@ void main() {
     final fake = await pumpSearch(tester);
 
     // « Les films d'horreur depuis 2010 notés 8 et plus »: the sliders' start thumbs, from 1900 and 0.
-    await tapChip(tester, 'Films');
     await choose(tester, 'Genre', 'Horreur');
     await slide(tester, 'Années', start: 110);
     await slide(tester, 'Note', start: 16);
+    expect((fake.searches.last.$1, fake.searches.last.$2.genre), ('', horror));
+    // « Voir tout » of the movies: the same filters.
+    await tapChip(tester, 'Films');
     final q = fake.titleQueries.last;
     expect((q.type, q.query, q.filters.genre, q.filters.yearFrom, q.filters.yearTo, q.filters.minRating), (
       MediaType.movie,
@@ -393,7 +394,7 @@ void main() {
     expect(headerAction('Filtrer'), findsOneWidget);
   });
 
-  testWidgets('with a text: filtered results, "Pertinence" and "Personnes" offered', (tester) async {
+  testWidgets('with a text: filtered results, "Pertinence" and « Voir tout » of the people', (tester) async {
     final fake = await pumpSearch(tester);
 
     await typeQuery(tester, 'orbite');
@@ -402,22 +403,22 @@ void main() {
     expect(find.text('Tendance tout'), findsNothing);
     expect(find.text('Alma Meyer'), findsOneWidget);
 
+    // « Voir tout » of the people: genre, years, rating and order don't apply to them.
+    await tapChip(tester, 'Personnes');
+    expect(find.text('Alma Meyer'), findsWidgets);
+    expect(headerAction('Filtrer'), findsNothing);
+    expect(headerAction('Trier'), findsNothing);
+    await tapChip(tester, 'Tout');
+
     // Both thumbs: 1900 → 2010, OK, this year → 2019.
     await slide(tester, 'Années', start: 110, end: -(DateTime.now().year - 2019));
     expect((fake.searches.last.$2.yearFrom, fake.searches.last.$2.yearTo), (2010, 2019));
     // A filtered search has no people.
     expect(find.text('Alma Meyer'), findsNothing);
 
-    await tapChip(tester, 'Personnes');
-    expect(find.text('Alma Meyer'), findsOneWidget);
-    // Genre, years, rating and order don't apply to people.
-    expect(headerAction('Filtrer'), findsNothing);
-    expect(headerAction('Trier'), findsNothing);
-
-    // Text erased: the « Personnes » chip stays, the people leave (nothing is searched).
+    // Text erased: the people leave (nothing is searched).
     await tester.tap(find.byTooltip('Effacer'));
     await tester.pumpAndSettle();
-    expect(find.text('Personnes'), findsOneWidget);
     expect(find.text('Alma Meyer'), findsNothing);
     expect(find.text('Aucun résultat'), findsNothing);
   });
@@ -461,8 +462,7 @@ void main() {
 
   testWidgets('no « Chaînes TV » chip nor section (live TV removed)', (tester) async {
     await pumpSearch(tester);
-    expect(find.ancestor(of: find.text('Chaînes TV'), matching: find.byType(FilterChipButton)), findsNothing);
-    expect(find.ancestor(of: find.text('Personnes'), matching: find.byType(FilterChipButton)), findsOneWidget);
+    expect(find.byType(FilterChipButton), findsNothing);
 
     await typeQuery(tester, 'tf');
     expect(find.text('Alma Meyer'), findsOneWidget);

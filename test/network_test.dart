@@ -390,16 +390,17 @@ void main() {
     final network = await _pump(tester, const FeedScreen());
 
     expect(find.text('Fil d’actualité'), findsOneWidget);
-    // « Pour toi » by default: the whole network.
-    expect(_pressable('Pour toi, onglet 1 sur 2'), findsOneWidget);
+    // « Pour toi » by default: the whole network; no tabs, « Filtrer » chooses.
+    expect(_pressable('Pour toi, onglet 1 sur 2'), findsNothing);
+    expect(_pressable('Filtrer'), findsOneWidget);
     expect(find.text('Découvert grâce à Vixeo.'), findsOneWidget);
     expect(find.text('Inès'), findsOneWidget);
     expect(network.calls, ['for you 1']);
     // « Messages » has its own place in the navigation, not here.
     expect(_pressable('Messages'), findsNothing);
 
-    await tester.tap(_pressable('Abonnements, onglet 2 sur 2'));
-    await tester.pumpAndSettle();
+    await _showFollowing(tester);
+    expect(_pressable('Filtrer, filtres actifs'), findsOneWidget);
     expect(network.calls, ['for you 1', 'following']);
     expect(find.text('Découvert grâce à Vixeo.'), findsNothing);
     // A review: its author, its title, its stars, its comment.
@@ -422,8 +423,7 @@ void main() {
   testWidgets('a post opens its review, its list or its title', (tester) async {
     Future<void> following() async {
       await _pump(tester, const FeedScreen());
-      await tester.tap(_pressable('Abonnements, onglet 2 sur 2'));
-      await tester.pumpAndSettle();
+      await _showFollowing(tester);
     }
 
     await following();
@@ -591,4 +591,14 @@ class ReviewPostHarness extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [ReviewPost(review: review)]);
+}
+
+/// « Filtrer » of the « Fil d’actualité » → « Afficher » → « Abonnements ».
+Future<void> _showFollowing(WidgetTester tester) async {
+  await tester.tap(_pressable('Filtrer'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Afficher : Pour toi'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Abonnements').last);
+  await tester.pumpAndSettle();
 }

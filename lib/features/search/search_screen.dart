@@ -29,9 +29,7 @@ import 'search_history.dart';
 /// (backdrop and information) follows the selected or hovered result, as on the home page; a
 /// phone has no hero nor carousel here.
 class SearchScreen extends ConsumerStatefulWidget {
-  const SearchScreen({super.key, this.initialType});
-
-  final MediaType? initialType;
+  const SearchScreen({super.key});
 
   @override
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
@@ -45,19 +43,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   /// Something is written in the field (even one letter, not yet searched): no recent searches.
   bool _typing = false;
-  late SearchFilters _filters;
+  /// Always « Tout » (no type chips since 09/12/2026, developer's request); « Voir tout » of a
+  /// section shows that type alone, its back arrow returns to « Tout ».
+  SearchFilters _filters = const SearchFilters();
 
-  @override
-  void initState() {
-    super.initState();
-    _filters = SearchFilters(
-      kind: switch (widget.initialType) {
-        MediaType.movie => SearchKind.movie,
-        MediaType.tv => SearchKind.tv,
-        null => SearchKind.all,
-      },
-    );
-  }
+  /// Back from a section's « Voir tout »: « Tout » again, the filters kept.
+  void _backToAll() => _setFilters(filtersOfKind(_filters, SearchKind.all, ref.read(allGenresProvider).value));
 
   bool get _withText => _query.isNotEmpty;
 
@@ -134,8 +125,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
 
+    final section = _filters.kind != SearchKind.all;
     final header = VxPageHeader(
-      title: 'Recherche',
+      // A section's « Voir tout »: its name and a way back to « Tout ».
+      title: section ? _filters.kind.label : 'Recherche',
+      back: section,
+      onBack: section ? _backToAll : null,
       search: VxSearchField(
         controller: _controller,
         // Not on a TV: focusing the field opens the on-screen keyboard over the page.
@@ -148,10 +143,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         },
         onClear: _clear,
       ),
-      // The types in chips; « Filtrer » and « Trier » at the top right (developer's request,
-      // 09/12/2026), for movies and TV shows: « Note ≥ 7 » and « Mieux notés » asked to the API, on
-      // IMDb's rating, else TMDb's.
-      filters: SearchKindChips(filters: _filters, onChanged: _setFilters),
+      // No type chips: always « Tout » (developer's request, 09/12/2026). « Filtrer » and « Trier »
+      // at the top right, for movies and TV shows: « Note ≥ 7 » and « Mieux notés » asked to the
+      // API, on IMDb's rating, else TMDb's.
       actions: [
         if (_filters.kind != SearchKind.person && _filters.kind != SearchKind.accounts) ...[
           SearchFilterButton(filters: _filters, onChanged: _setFilters, withRating: true),
@@ -168,7 +162,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       onHovered: layout.isPhone ? null : _hero.hover,
       onPickRecent: _use,
       onResetFilters: () => _setFilters(const SearchFilters()),
-      // « Voir tout » of a section of "Tout": that type, as its chip does.
+      // « Voir tout » of a section of "Tout": that type alone, until its back arrow.
       onSeeAll: (kind) => _setFilters(filtersOfKind(_filters, kind, ref.read(allGenresProvider).value)),
     );
 

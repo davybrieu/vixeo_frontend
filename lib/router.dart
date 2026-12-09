@@ -182,7 +182,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: CinemasScreen.location, pageBuilder: (_, state) => tab(state, const CinemasScreen())),
           GoRoute(
             path: '/search',
-            pageBuilder: (_, state) => tab(state, SearchScreen(initialType: state.extra as MediaType?)),
+            pageBuilder: (_, state) => tab(state, const SearchScreen()),
           ),
           // "Mes avis": the profile's ratings and comments (vixeo_backend/docs/avis.md).
           GoRoute(path: '/reviews', pageBuilder: (_, state) => tab(state, const MyReviewsScreen())),

@@ -13,7 +13,8 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
-import '../../core/widgets/tabs.dart';
+import '../../core/widgets/choice.dart';
+import '../../core/widgets/filter_menu.dart';
 import '../catalog/paging.dart' show LoadMoreSentinel;
 import '../profiles/avatars.dart';
 import '../social/profile_view.dart' show AccountTile, ProfileHeader;
@@ -68,6 +69,23 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     setState(() => _tab = tab);
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
+
+  /// « Filtrer »: « Afficher : Pour toi / Abonnements ».
+  Future<void> _chooseTab() => showFilterMenu(
+    context,
+    items: [
+      FilterMenuItem('Afficher', _tab.label, () async {
+        final choice = await showVxChoice<FeedTab>(
+          context,
+          title: 'Afficher',
+          options: [for (final t in FeedTab.values) (t, t.label)],
+          selected: _tab,
+        );
+        if (choice != null) _select(choice.$1);
+      }),
+    ],
+    onReset: _tab == FeedTab.forYou ? null : () => _select(FeedTab.forYou),
+  );
 
   Future<void> _refresh() async {
     ref.invalidate(feedProvider(_tab));
@@ -140,24 +158,11 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const VxPageHeader(title: 'Fil d’actualité'),
-          // « Pour toi » / « Abonnements », under the title, against the left edge of the reading
-          // column (developer's request, 09/12/2026), a gap above the content.
-          Padding(
-            padding: EdgeInsets.fromLTRB(layout.gutter, 0, layout.gutter, layout.space(VxSpace.m)),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: column,
-                child: SizedBox(
-                  width: double.infinity,
-                  child: VxTabs(
-                    labels: [for (final t in FeedTab.values) t.label],
-                    selected: tab.index,
-                    onSelected: (i) => _select(FeedTab.values[i]),
-                  ),
-                ),
-              ),
-            ),
+          // No « Pour toi » / « Abonnements » tabs: « Filtrer » at the top right chooses between them
+          // (developer's request, 09/12/2026), green on « Abonnements » (not the default one).
+          VxPageHeader(
+            title: 'Fil d’actualité',
+            actions: [FilterAction(active: tab != FeedTab.forYou, onPressed: _chooseTab)],
           ),
           Expanded(
             child: RefreshIndicator(

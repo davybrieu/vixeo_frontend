@@ -485,7 +485,7 @@ lib/
 - **Onglets et boutons d'en-tête : les mêmes partout** (demande du développeur, 02/12/2026) :
   tout onglet est **`VxTabs`** (`core/widgets/tabs.dart`), fait des puces des jours de « Sorties »
   (`FilterChipButton`, `core/widgets/chips.dart`, avec `FilterBar` ; `search/filter_bar.dart` les
-  réexporte) : « Fil d'actualité », page de profil, « Affiches / Arrière-plans / Logos »,
+  réexporte) : page de profil, « Affiches / Arrière-plans / Logos »,
   « Tous / Abonnements » des commentaires (`CommentTabs`). Une action de page écrite avec un mot
   (« Publier », « Enregistrer », « Continuer ») est un **`VxButton(dense: true)`**, jamais un texte
   seul ; une action sans mot est une icône (`VxHeaderAction`). Charte, § 7 et § 13.
@@ -494,7 +494,7 @@ lib/
   vert quand un filtre est actif) ouvre `showFilterMenu` (une ligne par filtre, `FilterMenuItem` :
   « Genre : Drame », un appui ouvre son choix ; « Réinitialiser les filtres », qui garde l'ordre) et
   **`SortAction`** (« Trier : … », `showSortMenu`). Recherche (`SearchFilterButton`,
-  `SearchSortButton` ; les types restent en puces, `SearchKindChips` ; rien pour Personnes et
+  `SearchSortButton` ; plus de puces de types : toujours « Tout » ; rien pour Personnes et
   Comptes), « À voir », J'aime et titres vus, les miens et ceux d'un membre (le type dans « Filtrer »,
   tri « Ajoutés récemment », « Titre (A–Z) » : `SearchSort.title`, `labelFor(saved:)`),
   « Commentaires et avis » (« Afficher : Avec avis / Sans avis », « Note minimale »), « Mes avis »,
@@ -712,9 +712,9 @@ lib/
     « Profil », boutons ronds). Tablette, ordinateur et TV : le rail, avec « Paramètres » en plus.
     **Pas de « Fil d'actualité » ni de « Messages » sur TV** (la TV sert à regarder ; ce qui aide à
     choisir est sur la fiche).
-  - **« Fil d'actualité »** (renommé de « Fil » le 23/11/2026, demande du développeur ; onglets **contre le bord gauche** de la colonne, un espace avant le contenu, 09/12/2026 ;
+  - **« Fil d'actualité »** (renommé de « Fil » le 23/11/2026, demande du développeur ; **plus d'onglets** : « Filtrer » en haut à droite, « Afficher : Pour toi / Abonnements », vert sur « Abonnements », 09/12/2026 ;
     `FeedScreen`, adresse `/feed`) : il montre **les avis, les titres vus, les J'aime et les listes**
-    (demande du développeur, 23/11/2026) ; **deux onglets** (`VxTabs`, `core/widgets/tabs.dart`) :
+    (demande du développeur, 23/11/2026) ; **deux fils** (choisis par « Filtrer ») :
     **« Pour toi », par défaut** (`feedProvider(FeedTab.forYou)`, `GET /social/feed/for-you?page=` :
     avis et listes de tout le réseau, titres vus et aimés des comptes suivis, classés par l'API) et
     **« Abonnements »** (`feedProvider(FeedTab.following)`, `GET /social/feed?before=` : avis
@@ -991,7 +991,9 @@ lib/
   IMDb / TMDb par leurs identifiants, sinon une recherche du titre sur le site ; pas sur TV ;
   `SiteRating.url`). Tests : `test/ratings_test.dart`, `test/details_people_test.dart`.
 - **Recherche** (`features/search`, API : filtres de `/catalog/{type}/discover` et `/catalog/search`) :
-  barre de filtres `SearchFilterBar` (Tout / Films / Séries / Personnes / Comptes, genre,
+  **toujours « Tout »** (plus de puces Tout / Films / Séries / Personnes / Comptes, demande du
+  développeur, 09/12/2026 ; « Voir tout » d'une section montre ce type seul, en-tête à son nom et
+  flèche de retour vers « Tout ») ; « Filtrer » (genre,
   années, tri) ; `SearchFilters` donne les paramètres de l'API.
   **« Années », « Note » et « Votants » : des intervalles choisis avec un curseur à deux poignées**
   (demande du développeur, 21/11/2026 ; `VxRangeSlider` / `showVxRange`, `core/widgets/range_slider.dart` :

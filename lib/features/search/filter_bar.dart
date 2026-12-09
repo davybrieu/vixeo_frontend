@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/device/layout.dart';
-import '../../core/widgets/chips.dart';
 import '../../core/widgets/choice.dart';
 import '../../core/widgets/filter_menu.dart';
 import '../../core/widgets/range_slider.dart';
@@ -13,8 +11,7 @@ import 'search_filters.dart';
 export '../../core/widgets/chips.dart';
 
 /// [filters] with another type: a genre the type doesn't have (e.g. "Horreur" for TV shows) is
-/// dropped. The type chips and the « Voir tout »
-/// buttons of the search's "Tout" both go through it.
+/// dropped. The « Voir tout » buttons of the search's "Tout" (and their way back) go through it.
 SearchFilters filtersOfKind(SearchFilters filters, SearchKind kind, Map<MediaType, List<Genre>>? genres) {
   final keepGenre = filters.genre == null || genres == null || genresFor(kind, genres).contains(filters.genre);
   return filters.copyWith(kind: kind, genre: keepGenre ? null : () => null);
@@ -37,38 +34,6 @@ String _fold(String s) => s
     .replaceAll(RegExp('[ôö]'), 'o')
     .replaceAll(RegExp('[ùûü]'), 'u')
     .replaceAll('ç', 'c');
-
-/// The types of the search page, in a row of chips (Tout, Films, Séries, Personnes, Comptes): the
-/// filters and the order are at the top right of the page ([SearchFilterButton],
-/// [SearchSortButton]; developer's request, 09/12/2026).
-class SearchKindChips extends ConsumerWidget {
-  const SearchKindChips({super.key, required this.filters, required this.onChanged, this.kinds = SearchKind.values});
-
-  final SearchFilters filters;
-  final ValueChanged<SearchFilters> onChanged;
-  final List<SearchKind> kinds;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final layout = Layout.of(context);
-    final gap = FilterBar.gapOf(layout);
-    final genres = ref.watch(allGenresProvider).value;
-    return FilterBar(
-      child: Row(
-        children: [
-          for (final (i, kind) in kinds.indexed) ...[
-            if (i > 0) SizedBox(width: gap),
-            FilterChipButton(
-              label: kind.label,
-              selected: filters.kind == kind,
-              onPressed: () => onChanged(filtersOfKind(filters, kind, genres)),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
 
 /// « Filtrer » of titles (developer's request, 09/12/2026): [kinds] (when more than one, the
 /// type is a line of the menu: « À voir », J'aime, titles watched), the genre, the years and, with
