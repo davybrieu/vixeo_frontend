@@ -220,13 +220,25 @@ class MemberLine extends StatelessWidget {
 
 /// An icon and a number (comments…), pressable.
 class CountAction extends StatelessWidget {
-  const CountAction({super.key, required this.icon, required this.count, required this.label, this.onPressed, this.color});
+  const CountAction({
+    super.key,
+    required this.icon,
+    required this.count,
+    required this.label,
+    this.onPressed,
+    this.color,
+    this.showZero = false,
+  });
 
   final IconData icon;
   final int count;
   final String label;
   final VoidCallback? onPressed;
   final Color? color;
+
+  /// « 0 » written too (the J'aime, replies and views of a comment, developer's request,
+  /// 09/12/2026); otherwise a count of 0 shows the icon alone.
+  final bool showZero;
 
   @override
   Widget build(BuildContext context) {
@@ -243,7 +255,7 @@ class CountAction extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(icon, size: layout.size(20, tv: 30), color: color ?? VxColors.textSecondary),
-              if (count > 0) ...[
+              if (count > 0 || showZero) ...[
                 SizedBox(width: layout.space(VxSpace.xxs)),
                 Text('$count', style: VxText.body(layout.captionSize, color: color ?? VxColors.textSecondary)),
               ],

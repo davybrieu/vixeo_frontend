@@ -952,8 +952,9 @@ class _CommentPostState extends ConsumerState<CommentPost> {
                 CountAction(
                   icon: c.liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                   count: likes,
+                  showZero: true,
                   color: c.liked ? VxColors.accent : null,
-                  label: [c.liked ? 'Je n’aime plus' : 'J’aime', if (likes > 0) '$likes J’aime'].join(', '),
+                  label: [c.liked ? 'Je n’aime plus' : 'J’aime', '$likes J’aime'].join(', '),
                   onPressed: _like,
                 ),
                 SizedBox(width: layout.space(VxSpace.s)),
@@ -961,16 +962,15 @@ class _CommentPostState extends ConsumerState<CommentPost> {
                 CountAction(
                   icon: Icons.mode_comment_outlined,
                   count: c.repliesCount,
-                  label: [
-                    'Répondre',
-                    if (c.repliesCount > 0) '${c.repliesCount} réponse${c.repliesCount > 1 ? 's' : ''}',
-                  ].join(', '),
+                  showZero: true,
+                  label: ['Répondre', '${c.repliesCount} réponse${c.repliesCount > 1 ? 's' : ''}'].join(', '),
                   onPressed: widget.onReply ?? (widget.openOnPress ? _open : null),
                 ),
                 SizedBox(width: layout.space(VxSpace.s)),
                 CountAction(
                   icon: Icons.bar_chart_rounded,
                   count: c.viewsCount,
+                  showZero: true,
                   label: '${c.viewsCount} vue${c.viewsCount > 1 ? 's' : ''}',
                 ),
                 if (canShareLinks) ...[

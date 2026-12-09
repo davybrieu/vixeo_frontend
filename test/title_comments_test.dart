@@ -646,6 +646,10 @@ void main() {
         find.byWidgetPredicate((w) => w is VxFocusable && w.semanticLabel == label);
     expect(labelled('Répondre, 1 réponse'), findsOneWidget);
     expect(labelled('0 vue'), findsWidgets);
+    // « 0 » written too: no J'aime, no reply, no view yet (developer's request, 09/12/2026).
+    expect(labelled('J’aime, 0 J’aime'), findsWidgets);
+    expect(labelled('Répondre, 0 réponse'), findsWidgets);
+    expect(find.text('0'), findsWidgets);
     await tester.tap(find.text('Le twist final, quel choc.'));
     await tester.pumpAndSettle();
     expect(comments.calls, containsAllInOrder(['thread 1', 'replies 1']));
