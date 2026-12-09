@@ -15,11 +15,20 @@ class CatalogRepository {
   Future<Home> home() async => Home.fromJson(await _api.get('/catalog/home'));
 
   /// One page of a home list ("Voir tout" of a row): `trending`, `popular`, `top_rated`…
-  Future<Paged<MediaItem>> list(MediaType type, String list, {int page = 1}) async => Paged.fromJson(
+  /// Filtered and sorted by the API ([filters], not for the titles friends watched).
+  Future<Paged<MediaItem>> list(
+    MediaType type,
+    String list, {
+    int page = 1,
+    SearchFilters filters = const SearchFilters(),
+  }) async => Paged.fromJson(
     list == friendsWatchedList
         // « Films vus par tes amis » / « Séries vues par tes amis » (vixeo_backend/docs/social.md).
         ? await _api.get('/social/friends/watched', query: {'type': type.name, 'page': page})
-        : await _api.get('/catalog/${type.name}/lists/${Uri.encodeComponent(list)}', query: {'page': page}),
+        : await _api.get(
+            '/catalog/${type.name}/lists/${Uri.encodeComponent(list)}',
+            query: {'page': page, ...filters.listQuery()},
+          ),
     MediaItem.fromJson,
   );
 
@@ -70,14 +79,24 @@ class CatalogRepository {
 
   /// One page (20 titles) of a person's movies or TV shows →
   /// « Voir tout » (the person page has the first 20).
-  Future<Paged<MediaItem>> personCredits(int id, PersonCreditsType sort, {int page = 1}) async => Paged.fromJson(
-    await _api.get('/catalog/person/$id/credits', query: {'type': sort.name, 'page': page}),
+  Future<Paged<MediaItem>> personCredits(
+    int id,
+    PersonCreditsType sort, {
+    int page = 1,
+    SearchFilters filters = const SearchFilters(),
+  }) async => Paged.fromJson(
+    await _api.get('/catalog/person/$id/credits', query: {'type': sort.name, 'page': page, ...filters.listQuery()}),
     MediaItem.fromJson,
   );
 
   /// One page of « Vous pourriez aussi aimer » (the title page has the first 20).
-  Future<Paged<MediaItem>> recommendations(MediaType type, int id, {int page = 1}) async => Paged.fromJson(
-    await _api.get('/catalog/${type.name}/$id/recommendations', query: {'page': page}),
+  Future<Paged<MediaItem>> recommendations(
+    MediaType type,
+    int id, {
+    int page = 1,
+    SearchFilters filters = const SearchFilters(),
+  }) async => Paged.fromJson(
+    await _api.get('/catalog/${type.name}/$id/recommendations', query: {'page': page, ...filters.listQuery()}),
     MediaItem.fromJson,
   );
 
@@ -209,20 +228,19 @@ final personProvider = FutureProvider.autoDispose.family<PersonDetails, int>((re
   return ref.read(catalogRepositoryProvider).person(id);
 });
 
-/// One page of a person's movies or TV shows (id, media type, page).
-final personCreditsProvider = FutureProvider.autoDispose.family<Paged<MediaItem>, (int, PersonCreditsType, int)>((
-  ref,
-  key,
-) {
-  ref.watch(_catalogKeyProvider);
-  return ref.read(catalogRepositoryProvider).personCredits(key.$1, key.$2, page: key.$3);
-});
+/// One page of a person's movies or TV shows (id, media type, page, filters and order).
+final personCreditsProvider = FutureProvider.autoDispose
+    .family<Paged<MediaItem>, (int, PersonCreditsType, int, SearchFilters)>((ref, key) {
+      ref.watch(_catalogKeyProvider);
+      return ref.read(catalogRepositoryProvider).personCredits(key.$1, key.$2, page: key.$3, filters: key.$4);
+    });
 
-/// One page of « Vous pourriez aussi aimer » (type, id, page): its « Voir tout » page.
-final recommendationsProvider = FutureProvider.autoDispose.family<Paged<MediaItem>, (MediaType, int, int)>((ref, key) {
-  ref.watch(_catalogKeyProvider);
-  return ref.read(catalogRepositoryProvider).recommendations(key.$1, key.$2, page: key.$3);
-});
+/// One page of « Vous pourriez aussi aimer » (type, id, page, filters and order): its « Voir tout ».
+final recommendationsProvider = FutureProvider.autoDispose
+    .family<Paged<MediaItem>, (MediaType, int, int, SearchFilters)>((ref, key) {
+      ref.watch(_catalogKeyProvider);
+      return ref.read(catalogRepositoryProvider).recommendations(key.$1, key.$2, page: key.$3, filters: key.$4);
+    });
 
 /// One page of the cast of a title (type, id, page): « Voir tout » of « Distribution ».
 final titleCreditsProvider = FutureProvider.autoDispose.family<Paged<Person>, (MediaType, int, int)>((ref, key) {
@@ -247,10 +265,13 @@ final titlesProvider = FutureProvider.autoDispose.family<Paged<MediaItem>, Title
   return ref.read(catalogRepositoryProvider).titles(query);
 });
 
-/// One page of a home list (type, list, page): the "Voir tout" page of a row.
-final titleListProvider = FutureProvider.autoDispose.family<Paged<MediaItem>, (MediaType, String, int)>((ref, key) {
+/// One page of a home list (type, list, page, filters and order): the "Voir tout" page of a row.
+final titleListProvider = FutureProvider.autoDispose.family<Paged<MediaItem>, (MediaType, String, int, SearchFilters)>((
+  ref,
+  key,
+) {
   ref.watch(_catalogKeyProvider);
-  return ref.read(catalogRepositoryProvider).list(key.$1, key.$2, page: key.$3);
+  return ref.read(catalogRepositoryProvider).list(key.$1, key.$2, page: key.$3, filters: key.$4);
 });
 
 /// The list of the titles the accounts followed watched lately (`GET /social/friends/watched`):
@@ -265,7 +286,7 @@ final friendsWatchedProvider = FutureProvider.autoDispose.family<Section?, Media
   final session = ref.watch(sessionProvider);
   if (!session.isSignedIn || session.profile == null) return null;
   try {
-    final page = await ref.watch(titleListProvider((type, friendsWatchedList, 1)).future);
+    final page = await ref.watch(titleListProvider((type, friendsWatchedList, 1, const SearchFilters())).future);
     if (page.items.isEmpty) return null;
     return Section(
       key: 'friends_${type.name}',

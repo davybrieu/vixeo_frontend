@@ -225,6 +225,19 @@ class SearchFilters {
     };
   }
 
+  /// Query parameters of a « Voir tout » list or a person's titles: the filters, and the order
+  /// chosen ([sort] null: the list's own order, left out).
+  Map<String, Object> listQuery() => {
+    'genre': ?genre?.id,
+    'year_from': ?yearFrom,
+    'year_to': ?yearTo,
+    'min_rating': ?minRating,
+    'max_rating': ?maxRating,
+    'min_votes': ?minVotes,
+    'max_votes': ?maxVotes,
+    'sort': ?sort?.name,
+  };
+
   SearchFilters copyWith({
     SearchKind? kind,
     Genre? Function()? genre,

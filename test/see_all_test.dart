@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vixeo/features/search/search_filters.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/core/widgets/focusable.dart';
@@ -124,7 +125,7 @@ void main() {
       '/title/movie/550',
       overrides: [
         recommendationsProvider.overrideWith((ref, key) async {
-          asked.add(key);
+          asked.add((key.$1, key.$2, key.$3));
           return Paged(items: [_movie(807, 'Le Phare'), _movie(808, 'La Digue')]);
         }),
       ],
@@ -237,9 +238,11 @@ void main() {
 
   testWidgets('person page: « Films » and « Séries » open their own lists', (tester) async {
     final asked = <(int, PersonCreditsType, int)>[];
+    final orders = <SearchSort?>[];
     final overrides = <Override>[
       personCreditsProvider.overrideWith((ref, key) async {
-        asked.add(key);
+        asked.add((key.$1, key.$2, key.$3));
+        orders.add(key.$4.sort);
         return Paged(
           items: [for (var i = 1; i <= 3; i++) MediaItem(id: 200 + i, type: key.$2 == PersonCreditsType.movie ? MediaType.movie : MediaType.tv, title: key.$2 == PersonCreditsType.movie ? 'Film $i' : 'Série $i')],
         );
@@ -251,6 +254,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Films'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp(r'^Film 3')), findsOneWidget);
+    // « Trier » at the top right (developer's request, 09/12/2026): the best known first, by default.
+    await tester.tap(_pressable('Trier : Les plus connus'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mieux notés').last);
+    await tester.pumpAndSettle();
+    expect(orders.last, SearchSort.rating);
+    expect(_pressable('Trier : Mieux notés'), findsOneWidget);
 
     await _pump(tester, '/person/287', overrides: overrides);
     final seeAll = _pressable('Voir tout : Séries');
@@ -263,6 +273,6 @@ void main() {
     expect(find.text('Séries'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp(r'^Série 1')), findsOneWidget);
 
-    expect(asked, [(287, PersonCreditsType.movie, 1), (287, PersonCreditsType.tv, 1)]);
+    expect(asked.toSet(), {(287, PersonCreditsType.movie, 1), (287, PersonCreditsType.tv, 1)});
   });
 }

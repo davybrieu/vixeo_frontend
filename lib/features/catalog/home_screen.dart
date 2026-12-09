@@ -11,6 +11,7 @@ import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/page_header.dart';
 import '../library/library.dart';
 import '../profiles/row_preferences.dart';
+import '../search/search_filters.dart' show SearchFilters;
 import 'catalog_repository.dart';
 import 'hero.dart';
 import 'list_screen.dart';
@@ -31,8 +32,8 @@ class HomeScreen extends ConsumerWidget {
 
     Future<void> refresh() async {
       ref.invalidate(homeProvider);
-      ref.invalidate(titleListProvider((MediaType.tv, friendsWatchedList, 1)));
-      ref.invalidate(titleListProvider((MediaType.movie, friendsWatchedList, 1)));
+      ref.invalidate(titleListProvider((MediaType.tv, friendsWatchedList, 1, const SearchFilters())));
+      ref.invalidate(titleListProvider((MediaType.movie, friendsWatchedList, 1, const SearchFilters())));
       await Future.wait([ref.read(homeProvider.future), ref.read(libraryProvider.notifier).refresh()]);
     }
 

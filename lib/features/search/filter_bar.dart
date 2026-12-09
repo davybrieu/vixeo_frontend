@@ -161,6 +161,7 @@ class SearchSortButton extends StatelessWidget {
     required this.onChanged,
     this.withRating = false,
     this.saved = false,
+    this.ownOrder,
   });
 
   final SearchFilters filters;
@@ -169,8 +170,31 @@ class SearchSortButton extends StatelessWidget {
   final bool withRating;
   final bool saved;
 
+  /// The name of a list's own order (« Voir tout », a person's titles: « Les plus connus »…),
+  /// offered first; [SearchFilters.sort] null means it.
+  final String? ownOrder;
+
   @override
   Widget build(BuildContext context) {
+    if (ownOrder case final own?) {
+      final sort = filters.sort;
+      return SortAction(
+        current: sort?.label ?? own,
+        active: sort != null,
+        onPressed: () async {
+          // « relevance » stands for the list's own order here (never asked to the API).
+          final chosen = await showSortMenu<SearchSort>(
+            context,
+            selected: sort ?? SearchSort.relevance,
+            options: [
+              (SearchSort.relevance, own),
+              for (final s in SearchSort.available(withText: false, withRating: withRating)) (s, s.label),
+            ],
+          );
+          if (chosen != null) onChanged(filters.copyWith(sort: () => chosen == SearchSort.relevance ? null : chosen));
+        },
+      );
+    }
     final order = filters.sortFor(withText: withText);
     final byDefault = filters.copyWith(sort: () => null).sortFor(withText: withText);
     return SortAction(

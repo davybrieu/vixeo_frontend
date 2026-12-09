@@ -5,14 +5,17 @@ import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
+import '../search/filter_bar.dart';
+import '../search/search_filters.dart';
 import '../search/search_screen.dart';
 import 'catalog_repository.dart';
 import 'models.dart';
 import 'widgets.dart';
 
 /// "Voir tout" of a home row: every title of the list (trending movies, popular TV shows…) in a
-/// grid that loads the next page when its end comes into view.
-class TitleListScreen extends ConsumerWidget {
+/// grid that loads the next page when its end comes into view; « Filtrer » and « Trier » at the
+/// top right (developer's request, 09/12/2026; not for the titles friends watched).
+class TitleListScreen extends StatelessWidget {
   const TitleListScreen({super.key, required this.type, required this.list, this.title});
 
   final MediaType type;
@@ -27,16 +30,20 @@ class TitleListScreen extends ConsumerWidget {
       '/browse/${type.name}/$list?title=${Uri.encodeQueryComponent(title)}';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final heading = (title == null || title!.trim().isEmpty) ? (type == MediaType.movie ? 'Films' : 'Séries') : title!;
-    return _SeeAllPage(
+    return _FilteredTitlesPage(
       heading: heading,
-      content: _PagedTitles(page: (page) => titleListProvider((type, list, page))),
+      type: type,
+      ownOrder: 'Ordre de la liste',
+      filterable: list != friendsWatchedList,
+      page: (page, filters) => titleListProvider((type, list, page, filters)),
     );
   }
 }
 
-/// "Voir tout" of « Vous pourriez aussi aimer » on a title page: every recommendation, page by page.
+/// "Voir tout" of « Vous pourriez aussi aimer » on a title page: every recommendation, page by
+/// page, filtered and sorted at the top right.
 class RecommendationsScreen extends StatelessWidget {
   const RecommendationsScreen({super.key, required this.type, required this.id});
 
@@ -46,13 +53,16 @@ class RecommendationsScreen extends StatelessWidget {
   static String location(MediaType type, int id) => '/title/${type.name}/$id/recommendations';
 
   @override
-  Widget build(BuildContext context) => _SeeAllPage(
+  Widget build(BuildContext context) => _FilteredTitlesPage(
     heading: 'Vous pourriez aussi aimer',
-    content: _PagedTitles(page: (page) => recommendationsProvider((type, id, page))),
+    type: type,
+    ownOrder: 'Recommandés d’abord',
+    page: (page, filters) => recommendationsProvider((type, id, page, filters)),
   );
 }
 
-/// "Voir tout" of the movies or TV shows row on a person page.
+/// "Voir tout" of the movies or TV shows row on a person page, filtered and sorted at the top
+/// right (developer's request, 09/12/2026).
 class PersonTitlesScreen extends StatelessWidget {
   const PersonTitlesScreen({super.key, required this.id, required this.sort});
 
@@ -63,13 +73,75 @@ class PersonTitlesScreen extends StatelessWidget {
       '/person/$id/${sort == PersonCreditsType.movie ? 'movies' : 'shows'}';
 
   @override
-  Widget build(BuildContext context) => _SeeAllPage(
+  Widget build(BuildContext context) => _FilteredTitlesPage(
     heading: sort == PersonCreditsType.movie ? 'Films' : 'Séries',
-    content: _PagedTitles(
-      page: (page) => personCreditsProvider((id, sort, page)),
-      empty: const EmptyState(icon: Icons.movie_filter_outlined, title: 'Aucun titre disponible pour ce profil'),
-    ),
+    type: sort == PersonCreditsType.movie ? MediaType.movie : MediaType.tv,
+    ownOrder: 'Les plus connus',
+    page: (page, filters) => personCreditsProvider((id, sort, page, filters)),
+    empty: const EmptyState(icon: Icons.movie_filter_outlined, title: 'Aucun titre disponible pour ce profil'),
   );
+}
+
+/// A « Voir tout » page of titles with « Filtrer » (genre, years, rating, voters) and « Trier »
+/// at the top right, asked to the API: a page may be short, the grid reads the next ones.
+class _FilteredTitlesPage extends StatefulWidget {
+  const _FilteredTitlesPage({
+    required this.heading,
+    required this.type,
+    required this.ownOrder,
+    required this.page,
+    this.filterable = true,
+    this.empty,
+  });
+
+  final String heading;
+  final MediaType type;
+  final String ownOrder;
+  final FutureProvider<Paged<MediaItem>> Function(int page, SearchFilters filters) page;
+  final bool filterable;
+  final Widget? empty;
+
+  @override
+  State<_FilteredTitlesPage> createState() => _FilteredTitlesPageState();
+}
+
+class _FilteredTitlesPageState extends State<_FilteredTitlesPage> {
+  /// The genres of the type ([SearchFilters.kind]: movie or TV show).
+  late SearchFilters _filters = SearchFilters(
+    kind: widget.type == MediaType.movie ? SearchKind.movie : SearchKind.tv,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final filters = _filters;
+    return _SeeAllPage(
+      heading: widget.heading,
+      actions: [
+        if (widget.filterable) ...[
+          SearchFilterButton(filters: filters, onChanged: (f) => setState(() => _filters = f), withRating: true),
+          SearchSortButton(
+            filters: filters,
+            withText: false,
+            onChanged: (f) => setState(() => _filters = f),
+            withRating: true,
+            ownOrder: widget.ownOrder,
+          ),
+        ],
+      ],
+      content: _PagedTitles(
+        // New filters: their own pages.
+        key: ValueKey(filters),
+        page: (page) => widget.page(page, filters),
+        empty: filters.hasTitleFilters
+            ? const EmptyState(
+                icon: Icons.filter_alt_off_outlined,
+                title: 'Aucun résultat',
+                message: 'Aucun titre ne correspond à ces filtres. Modifiez-les avec le bouton en haut à droite.',
+              )
+            : widget.empty,
+      ),
+    );
+  }
 }
 
 /// « Voir tout » of « Distribution » (the whole cast) or « Équipe technique » (everyone else, their
@@ -115,10 +187,13 @@ class CreditsScreen extends ConsumerWidget {
 /// A « Voir tout » page: the header of every page (back arrow, the row's title), then [content]
 /// (a sliver), the end of the page clear of what covers it.
 class _SeeAllPage extends StatelessWidget {
-  const _SeeAllPage({required this.heading, required this.content});
+  const _SeeAllPage({required this.heading, required this.content, this.actions = const []});
 
   final String heading;
   final Widget content;
+
+  /// At the top right (« Filtrer », « Trier »).
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +206,7 @@ class _SeeAllPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // TV: the arrow has the focus on arrival.
-            VxPageHeader(title: heading, back: true, backAutofocus: layout.isLarge),
+            VxPageHeader(title: heading, back: true, backAutofocus: layout.isLarge, actions: actions),
             Expanded(
               child: CustomScrollView(
                 slivers: [
@@ -151,7 +226,7 @@ class _SeeAllPage extends StatelessWidget {
 
 /// Title cards loaded page by page ([PagedGrid]).
 class _PagedTitles extends ConsumerWidget {
-  const _PagedTitles({required this.page, this.empty});
+  const _PagedTitles({super.key, required this.page, this.empty});
 
   final FutureProvider<Paged<MediaItem>> Function(int page) page;
 
