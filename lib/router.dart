@@ -33,6 +33,7 @@ import 'features/messages/conversation_screen.dart';
 import 'features/messages/conversations_screen.dart';
 import 'features/messages/group_screen.dart';
 import 'features/messages/messages.dart' show newGroupLocation;
+import 'features/network/member_reviews.dart';
 import 'features/network/feed_screen.dart';
 import 'features/network/hidden_accounts_screen.dart';
 import 'features/network/list_screen.dart';
@@ -55,7 +56,6 @@ import 'features/social/profile_screen.dart';
 import 'features/shell/app_shell.dart';
 import 'features/shell/back_navigation_guard.dart';
 import 'features/tmdb/review_screen.dart';
-import 'features/tmdb/reviews_screen.dart';
 
 /// Every in-app route requires an authenticated account; profile-specific routes also require an active profile.
 final routerProvider = Provider<GoRouter>((ref) {
@@ -185,7 +185,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             pageBuilder: (_, state) => tab(state, SearchScreen(initialType: state.extra as MediaType?)),
           ),
           // "Mes avis": the profile's ratings and comments (vixeo_backend/docs/avis.md).
-          GoRoute(path: '/reviews', pageBuilder: (_, state) => tab(state, const ReviewsScreen())),
+          GoRoute(path: '/reviews', pageBuilder: (_, state) => tab(state, const MyReviewsScreen())),
           // A review as a publication, with its comments (vixeo_backend/docs/social.md).
           GoRoute(
             path: '/reviews/:id',

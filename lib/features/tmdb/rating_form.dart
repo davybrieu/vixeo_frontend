@@ -122,7 +122,11 @@ class RatingStars extends StatefulWidget {
     this.onSubmitted,
     this.starSize = 30,
     this.autofocus = false,
+    this.alignment = Alignment.center,
   });
+
+  /// Where the stars sit in their room: centered (a rating page) or at the left (a comment).
+  final AlignmentGeometry alignment;
 
   /// 0 (nothing chosen) or 1 to 10 (an older review: 0.5 to 10), on 10.
   final double value;
@@ -194,8 +198,13 @@ class _RatingStarsState extends State<RatingStars> {
             _set(digit);
             return KeyEventResult.handled;
           },
-          child: Center(
-            child: VxFocusable(
+          child: Align(
+            alignment: widget.alignment,
+            // At the left: the first star's drawing against the edge (an icon has a margin of
+            // 1/12 of its size).
+            child: Transform.translate(
+              offset: Offset(widget.alignment == AlignmentDirectional.centerStart ? -size / 12 : 0, 0),
+              child: VxFocusable(
               autofocus: widget.autofocus,
               borderRadius: size * 0.4,
               focusScale: 1.02,
@@ -211,6 +220,7 @@ class _RatingStarsState extends State<RatingStars> {
                   child: StarRow(value: value, size: size),
                 ),
               ),
+            ),
             ),
           ),
         ),

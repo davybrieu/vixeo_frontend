@@ -20,6 +20,7 @@ import 'package:vixeo/features/catalog/widgets.dart';
 import 'package:vixeo/features/library/library.dart';
 import 'package:vixeo/features/tmdb/rating_form.dart';
 import 'package:vixeo/features/tmdb/review_screen.dart';
+import 'package:vixeo/features/network/comment_composer_screen.dart' show CommentComposerScreen;
 import 'package:vixeo/features/tmdb/reviews_screen.dart';
 import 'package:vixeo/features/tmdb/tmdb.dart';
 import 'package:vixeo/features/network/network.dart' show TitleSocial, titleSocialProvider;
@@ -408,8 +409,8 @@ void main() {
       expect(find.bySemanticsLabel('Note TMDb : 7,1 sur 10. Voir les notes'), findsOneWidget);
     });
 
-    testWidgets('rates a movie, then changes and removes the rating', (tester) async {
-      final tmdb = FakeTmdb();
+    testWidgets('« Noter » opens the page to write a review, my rating chosen at first', (tester) async {
+      final tmdb = FakeTmdb()..ratings['movie/3'] = const MyRating(8);
       await pumpPage(
         tester,
         const DetailsScreen(type: MediaType.movie, id: 3),
@@ -417,28 +418,12 @@ void main() {
         overrides: details(movie),
       );
 
-      await tester.tap(find.bySemanticsLabel('Noter'));
-      await tester.pumpAndSettle();
-      // The page « Noter », not a dialog.
-      expect(find.byType(Dialog), findsNothing);
-      expect(find.text('Le Phare'), findsOneWidget);
-      await tapStar(tester, 8);
-      await tester.tap(find.text('Enregistrer'));
-      await tester.pumpAndSettle();
-
-      expect(tmdb.calls, ['rate movie/3 8.0']);
-      expect(find.text('Note enregistrée : 4/5'), findsOneWidget);
-      expect(find.bySemanticsLabel('Ma note : 4 sur 5, modifier'), findsOneWidget);
-
+      // « Commentaires et avis » (developer's request, 09/12/2026): a comment with a rating.
       await tester.tap(find.bySemanticsLabel('Ma note : 4 sur 5, modifier'));
       await tester.pumpAndSettle();
-      expect(find.text('Mon avis'), findsOneWidget);
-      await tester.tap(find.text('Supprimer'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Supprimer')));
-      await tester.pumpAndSettle();
-      expect(tmdb.calls.last, 'unrate movie/3');
-      expect(find.bySemanticsLabel('Noter'), findsOneWidget);
+      expect(find.byType(CommentComposerScreen), findsOneWidget);
+      expect(find.text('Votre note : 4/5'), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
     });
 
     testWidgets('rates an episode from the episode list', (tester) async {

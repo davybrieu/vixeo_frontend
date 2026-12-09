@@ -21,13 +21,13 @@ import '../library/my_list_screen.dart';
 import '../messages/messages.dart' show conversationLocation, startConversation;
 import '../network/actions.dart' show canRecommend, recommendToFriend, showMemberMenu;
 import '../network/hidden_accounts_screen.dart';
+import '../network/member_reviews.dart';
 import '../network/network.dart' show activityProvider, memberListsProvider, myListsProvider;
 import '../network/profile_sections.dart';
 import '../notifications/inbox.dart';
 import '../profiles/covers.dart';
 import '../profiles/profile_editor_screen.dart';
 import '../profiles/settings_rows.dart';
-import '../tmdb/reviews_screen.dart';
 import '../tmdb/tmdb.dart';
 import '../notifications/inbox_screen.dart';
 import '../shell/app_shell.dart' show NavigationBadge, unreadLabel;
@@ -70,11 +70,8 @@ class ProfileScreen extends ConsumerWidget {
     };
     final liked = titles((state) => [for (final item in state.liked) ?item.asMediaItem]);
     final watched = titles((state) => state.watched);
-    // « Mes avis »: the first page (20; the tab shows the latest ones) and how many there are.
-    final reviewsPage = ref.watch(myReviewsProvider((type: null, order: RatedOrder.recent, page: 1)));
     // The number on « Notifications » (read again as the pages change: AppShell's _UnreadWatcher).
     final unread = ref.watch(unreadNotificationsProvider);
-    final reviews = reviewsPage.whenData((page) => page.items);
     final layout = Layout.of(context);
 
     return ProfileView(
@@ -88,7 +85,7 @@ class ProfileScreen extends ConsumerWidget {
           ref.invalidate(activityProvider(username));
           ref.invalidate(myListsProvider);
         }
-        ref.invalidate(myReviewsProvider);
+        ref.invalidate(memberReviewsProvider);
         await ref.read(libraryProvider.notifier).refresh();
       },
       // « Partager le profil » (not on TV), « Notifications » with the number of unread ones
@@ -138,15 +135,15 @@ class ProfileScreen extends ConsumerWidget {
               const ProfileColumn(child: WatchlistCard())
             else
               ProfileListsSection(username: username, mine: true),
-            ProfileReviewsSection(
-              title: 'Mes avis',
-              reviews: reviews,
-              mine: true,
-              compact: true,
-              emptyMessage: 'Notez un film, une série ou un épisode depuis sa fiche : votre avis apparaîtra ici.',
-              onSeeAll: () => context.push('/reviews'),
-              count: reviewsPage.value?.totalResults,
-            ),
+            // My reviews (« Commentaires et avis », developer's request, 09/12/2026): my rated
+            // comments, not the former reviews.
+            if (username.isNotEmpty)
+              ProfileTitleReviewsSection(
+                title: 'Mes avis',
+                username: username,
+                emptyMessage: 'Donnez votre avis sur un film ou une série depuis sa fiche : il apparaîtra ici.',
+                onSeeAll: () => context.push('/reviews'),
+              ),
             ProfileTitlesSection(
               title: 'Mes J’aime',
               titles: liked,
@@ -423,10 +420,8 @@ class PublicProfileScreen extends ConsumerWidget {
     // The first page of each (20 items): the rest is behind « Voir tout ».
     final likedPage = ref.watch(socialLikedProvider((username, 1)));
     final watchedPage = ref.watch(socialWatchedProvider((username, 1)));
-    final reviewsPage = ref.watch(socialReviewsProvider((username, 1)));
     final liked = likedPage.whenData((page) => page.items);
     final watched = watchedPage.whenData((page) => page.items);
-    final reviews = reviewsPage.whenData((page) => page.items);
     AsyncValue<List<MediaItem>> titles(AsyncValue<List<MediaItem>> value) => switch (value.value) {
       final list? => withCatalogDetails(ref, list.take(profileTitlesShown).toList()),
       null when value.hasError => AsyncError<List<MediaItem>>(value.error!, StackTrace.empty),
@@ -437,14 +432,11 @@ class PublicProfileScreen extends ConsumerWidget {
         label: 'Profil',
         sections: [
           ProfileListsSection(username: username),
-          ProfileReviewsSection(
+          ProfileTitleReviewsSection(
             title: 'Ses avis',
-            reviews: reviews,
-            mine: false,
-            compact: true,
-            emptyMessage: 'Ses notes et ses commentaires apparaîtront ici.',
+            username: username,
+            emptyMessage: 'Ses avis sur les films et les séries apparaîtront ici.',
             onSeeAll: () => context.push(_section('reviews')),
-            count: reviewsPage.value?.totalResults,
           ),
           ProfileTitlesSection(
             title: 'Ses J’aime',
@@ -654,7 +646,7 @@ class SocialCollectionScreen extends ConsumerWidget {
       case _Kind.watched:
         return MyListScreen(username: mine ? null : handle, collection: TitleCollection.watched);
       case _Kind.reviews:
-        return ReviewsScreen(username: handle);
+        return MemberReviewsScreen(username: handle ?? '', mine: mine);
       case _Kind.followers || _Kind.following:
         break;
     }

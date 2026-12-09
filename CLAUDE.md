@@ -777,7 +777,15 @@ lib/
     note de mon avis, `TmdbRatings.refreshAfter` ; les étoiles sur le commentaire, `rating`, `StarRow` ;
     sous les onglets, **« Avec avis » (par défaut) / « Sans avis »** (`CommentReviews`, `reviews` de
     l'API) et, avec avis, **« Note minimale »** (1 à 5 étoiles, `min_rating`) ; le tri ajoute
-    « Meilleures notes » et « Moins bonnes notes » avec avis, `CommentSort`) (`/title/:type/:id/comments?title=`, **sans le nom du titre**, demande
+    « Meilleures notes » et « Moins bonnes notes » avec avis, `CommentSort` ; **la première étoile
+    collée à gauche**, `RatingStars(alignment:)`. **Ces avis remplacent les anciens** (même jour) :
+    le bouton « Noter » de la fiche (`RateTitleButton`) ouvre cette page pour écrire, ma note déjà
+    choisie (`openCommentComposer(rating:)`, « Avis publié » ; sans pseudo ou sur TV : la page
+    « Noter » d'avant) ; « Mes avis » / « Ses avis » de la page de profil et leurs pages (`/reviews`,
+    `/member/:username/reviews`) montrent **les commentaires notés** (`member_reviews.dart` :
+    `ProfileTitleReviewsSection`, `MemberReviewsScreen`, `ReviewCommentRow` : affiche, titre, étoiles,
+    début du texte, un appui ouvre le commentaire ; `memberReviewsProvider`, API
+    `/social/profiles/{pseudo}/title-reviews`)) (`/title/:type/:id/comments?title=`, **sans le nom du titre**, demande
     du développeur, 02/12/2026 ; les GIF **s'animent tout seuls**, `NetImage(animated: true)`) ; la page d'un avis montre
     l'avis puis ses commentaires. En-tête « Commentaires » avec **le tri à droite** (icône filtre,
     `showVxChoice` : « Populaires » / « Récents »), puis **« Tous » / « Abonnements »** (`CommentTabs`,

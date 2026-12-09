@@ -362,6 +362,12 @@ class TitleCommentsRepository {
     ),
   );
 
+  /// A member's reviews (« Commentaires et avis »): its comments on titles with a rating, the most
+  /// recent first.
+  Future<TitleCommentPage> memberReviews(String username, {int page = 1}) async => TitleCommentPage.fromJson(
+    await _api.get('/social/profiles/${Uri.encodeComponent(username)}/title-reviews', query: {'page': page}),
+  );
+
   /// The replies to a comment, the oldest first.
   Future<TitleCommentPage> replies(int id, {int page = 1}) async =>
       TitleCommentPage.fromJson(await _api.get('/social/title-comments/$id/replies', query: {'page': page}));
@@ -464,4 +470,10 @@ final titleCommentThreadProvider = FutureProvider.autoDispose.family<TitleCommen
   // Another profile signed in: asked again.
   ref.watch(sessionProvider.select((s) => s.profile?.id));
   return ref.read(titleCommentsRepositoryProvider).thread(id);
+});
+
+/// A page of a member's reviews (its rated comments), 20 at a time.
+final memberReviewsProvider = FutureProvider.autoDispose.family<TitleCommentPage, (String, int)>((ref, key) {
+  ref.watch(sessionProvider.select((s) => s.profile?.id));
+  return ref.read(titleCommentsRepositoryProvider).memberReviews(key.$1, page: key.$2);
 });

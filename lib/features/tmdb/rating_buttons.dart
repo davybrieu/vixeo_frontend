@@ -3,12 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/common.dart';
 import '../catalog/models.dart';
+import '../network/comment_composer_screen.dart' show openCommentComposer;
+import '../network/network.dart' show titleSocialProvider;
+import '../network/title_comments.dart' show CommentTarget;
+import '../network/title_comments_screen.dart' show canWriteComments;
 import 'review_screen.dart';
 import 'tmdb.dart';
 
 /// "Noter" on a movie or TV show page: the same round icon-only button as À voir / Vu, filled
-/// when rated; it opens the page « Noter » / « Mon avis » (no dialog). For every signed-in profile
-/// ([canRateProvider]).
+/// when rated. It opens the page to write a review (« Commentaires et avis », developer's request,
+/// 09/12/2026: a comment with a rating, mine chosen at first); without a username or on a TV, the
+/// page « Noter » / « Mon avis » (no dialog). For every signed-in profile ([canRateProvider]).
 class RateTitleButton extends ConsumerWidget {
   const RateTitleButton({super.key, required this.item});
 
@@ -18,11 +23,20 @@ class RateTitleButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final target = RatingTarget.title(item.type, item.id);
     final rating = ref.watch(titleRatingProvider(target)).value;
+    final comments = canWriteComments(ref);
     return VxIconAction(
       icon: rating == null ? Icons.star_outline_rounded : Icons.star_rounded,
       label: rating == null ? 'Noter' : 'Ma note : ${formatReviewScore(rating.value)} sur 5, modifier',
       active: rating != null,
-      onPressed: () => editRating(
+      onPressed: comments
+          ? () async {
+              final title = (type: item.type, id: item.id);
+              final review = await openCommentComposer(context, target: CommentTarget.title(title), rating: rating?.value);
+              if (review == null || !context.mounted) return;
+              ref.invalidate(titleSocialProvider(title));
+              showVxSnack(context, 'Avis publié', icon: Icons.check_circle_outline_rounded);
+            }
+          : () => editRating(
         context,
         target: target,
         subject: RatingSubject(

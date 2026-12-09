@@ -51,10 +51,14 @@ const commentPhotoMaxBytes = 8 * 1024 * 1024;
 
 /// Opens the page to write a comment on [target] (a reply to [parent]); the comment published, or
 /// null when the page is left.
-Future<TitleComment?> openCommentComposer(BuildContext context, {required CommentTarget target, TitleComment? parent}) =>
-    Navigator.of(context, rootNavigator: true).push<TitleComment>(
-      MaterialPageRoute(builder: (_) => CommentComposerScreen(target: target, parent: parent)),
-    );
+Future<TitleComment?> openCommentComposer(
+  BuildContext context, {
+  required CommentTarget target,
+  TitleComment? parent,
+  double? rating,
+}) => Navigator.of(context, rootNavigator: true).push<TitleComment>(
+  MaterialPageRoute(builder: (_) => CommentComposerScreen(target: target, parent: parent, rating: rating)),
+);
 
 /// The GIF picker over everything: the GIF chosen, or null.
 Future<GiphyGif?> pickGif(BuildContext context) =>
@@ -64,9 +68,12 @@ Future<GiphyGif?> pickGif(BuildContext context) =>
 bool get canAddCommentPhoto => !DeviceInfo.isTv;
 
 class CommentComposerScreen extends ConsumerStatefulWidget {
-  const CommentComposerScreen({super.key, required this.target, this.parent});
+  const CommentComposerScreen({super.key, required this.target, this.parent, this.rating});
 
   final CommentTarget target;
+
+  /// The rating chosen at first (on 10): my current rating of the title, from « Noter ».
+  final double? rating;
 
   /// The comment answered; null: a comment on the title or the review.
   final TitleComment? parent;
@@ -84,7 +91,7 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
 
   /// My rating of the title, on 10 (0: none; « Commentaires et avis », developer's request,
   /// 09/12/2026): optional, on a comment on the title only (not a reply, not a review's).
-  double _rating = 0;
+  late double _rating = widget.rating ?? 0;
 
   bool get _canRate => widget.target.reviewId == null && widget.parent == null;
 
@@ -197,6 +204,7 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
         // The API made it my review's rating too (and the title watched).
         final title = widget.target.title;
         ref.read(tmdbRatingsProvider).refreshAfter(RatingTarget.title(title.type, title.id), rated: true);
+        ref.invalidate(memberReviewsProvider);
       }
       navigator.pop(comment);
     } on ApiException catch (e) {
@@ -773,12 +781,12 @@ class _RatingPicker extends StatelessWidget {
           ],
         ),
         SizedBox(height: layout.space(VxSpace.xxs)),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: SizedBox(
-            width: layout.size(220, tv: 340),
-            child: RatingStars(value: value, starSize: layout.size(24, tv: 36), onChanged: onChanged ?? (_) {}),
-          ),
+        // The first star against the left edge, like the text (developer's request, 09/12/2026).
+        RatingStars(
+          value: value,
+          starSize: layout.size(24, tv: 36),
+          alignment: AlignmentDirectional.centerStart,
+          onChanged: onChanged ?? (_) {},
         ),
       ],
     );

@@ -19,6 +19,7 @@ import 'package:vixeo/features/catalog/widgets.dart';
 import 'package:vixeo/features/library/library.dart';
 import 'package:vixeo/features/library/my_list_screen.dart';
 import 'package:vixeo/features/network/network.dart';
+import 'package:vixeo/features/network/title_comments.dart';
 import 'package:vixeo/features/notifications/inbox.dart';
 import 'package:vixeo/features/profiles/avatars.dart';
 import 'package:vixeo/features/profiles/message_settings_screen.dart';
@@ -128,6 +129,22 @@ class _Tmdb extends TmdbRepository {
   );
 }
 
+/// A member's reviews (« Commentaires et avis »): its rated comments, [titles] in this order.
+TitleCommentPage _reviewsOf(String username, List<String> titles) => TitleCommentPage(
+  comments: [
+    for (final (i, title) in titles.indexed)
+      TitleComment(
+        id: 900 + i,
+        author: SocialProfile(id: 2, username: username, name: username),
+        body: i == 0 ? 'Superbe.' : '',
+        title: (type: MediaType.movie, id: i + 1),
+        titleName: title,
+        rating: 7,
+      ),
+  ],
+  total: titles.length,
+);
+
 const _social = SocialProfile(
   id: 2,
   username: 'lea',
@@ -231,6 +248,9 @@ Future<void> _pump(WidgetTester tester) async {
         networkRepositoryProvider.overrideWithValue(_FakeNetwork()),
         socialProfileProvider.overrideWith((ref, username) async => _social),
         titlesByIdProvider.overrideWith((ref, key) async => const <TitleRef, MediaItem>{}),
+        memberReviewsProvider.overrideWith(
+          (ref, key) async => _reviewsOf(key.$1, [for (var i = 1; i <= 5; i++) 'Film noté $i']),
+        ),
         unreadNotificationsProvider.overrideWith(_ThreeUnread.new),
         profileStatisticsProvider.overrideWith((ref, key) async => _statistics),
       ],
@@ -1041,28 +1061,11 @@ void main() {
     expect(_pressable('Léa, @lea'), findsOneWidget);
   });
 
-  testWidgets('« J’aime » on a member\'s review', (tester) async {
-    final social = await _pumpMember(tester);
-
-    expect(find.text('2'), findsOneWidget);
-    await tester.tap(_pressable('J’aime cet avis'));
-    await tester.pumpAndSettle();
-    expect(social.calls, ['like 31']);
-    expect(find.text('3'), findsOneWidget);
-    expect(_pressable('Je n’aime plus cet avis'), findsOneWidget);
-
-    await tester.tap(_pressable('Je n’aime plus cet avis'));
-    await tester.pumpAndSettle();
-    expect(social.calls, ['like 31', 'unlike 31']);
-    expect(find.text('2'), findsOneWidget);
-  });
-
-  testWidgets('my reviews: their number of likes, no heart to press', (tester) async {
+  testWidgets('my reviews are my rated comments: their stars, a press opens the comment', (tester) async {
     await _pump(tester);
     expect(
       find.byWidgetPredicate(
-        (widget) => widget is VxFocusable && (widget.semanticLabel ?? '').startsWith('Film noté 1,') &&
-            widget.semanticLabel!.endsWith('4 J’aime'),
+        (widget) => widget is VxFocusable && (widget.semanticLabel ?? '') == 'Film noté 1, 3,5 sur 5, Superbe.',
       ),
       findsOneWidget,
     );
@@ -1147,6 +1150,7 @@ Future<_FakeSocial> _pumpMember(
           (ref, key) async => const Paged(items: [MediaItem(id: 13, type: MediaType.movie, title: 'Forrest Gump', year: 1994)]),
         ),
         titlesByIdProvider.overrideWith((ref, key) async => const <TitleRef, MediaItem>{}),
+        memberReviewsProvider.overrideWith((ref, key) async => _reviewsOf(key.$1, ['Fight Club'])),
         profileStatisticsProvider.overrideWith((ref, key) async => _statistics),
       ],
       child: MaterialApp.router(theme: buildVixeoTheme(), routerConfig: router),
