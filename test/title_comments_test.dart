@@ -11,6 +11,7 @@ import 'package:vixeo/features/catalog/models.dart';
 import 'package:vixeo/features/messages/messages.dart' show SharedCard;
 import 'package:vixeo/features/network/comment_composer_screen.dart' show mentionQueryAt, mentionStartAt;
 import 'package:vixeo/features/network/title_comments.dart';
+import 'package:vixeo/features/tmdb/rating_form.dart' show RatingStars, StarRow;
 import 'package:vixeo/features/network/title_comments_screen.dart';
 import 'package:vixeo/features/notifications/inbox.dart';
 import 'package:vixeo/features/social/social_repository.dart';
@@ -40,6 +41,7 @@ TitleComment _comment(
   int replies = 0,
   bool liked = false,
   bool spoilers = false,
+  double? rating,
   String? translation,
   String? language,
   CommentAttachment? attachment,
@@ -52,6 +54,7 @@ TitleComment _comment(
   repliesCount: replies,
   liked: liked,
   spoilers: spoilers,
+  rating: rating,
   isMine: author.id == _lea.id,
   canDelete: author.id == _lea.id,
   title: _fightClub,
@@ -77,22 +80,34 @@ class _FakeComments extends TitleCommentsRepository {
 
   final calls = <String>[];
   var top = <TitleComment>[
-    _comment(1, _max, 'Le twist final, quel choc.', likes: 3, replies: 1),
-    _comment(2, _lea, 'Un classique.'),
-    _comment(4, _max, 'I do not understand.', translation: 'Je ne comprends pas.', language: 'en'),
-    _comment(5, _max, 'Tyler n’existe pas.', spoilers: true),
+    _comment(1, _max, 'Le twist final, quel choc.', likes: 3, replies: 1, rating: 9),
+    _comment(2, _lea, 'Un classique.', rating: 6),
+    _comment(4, _max, 'I do not understand.', translation: 'Je ne comprends pas.', language: 'en', rating: 7),
+    _comment(5, _max, 'Tyler n’existe pas.', spoilers: true, rating: 8),
+    _comment(6, _lea, 'Quelqu’un l’a vu au cinéma ?'),
   ];
   var answers = <TitleComment>[_comment(3, _lea, 'Je ne l’avais pas vu venir.', parent: 1)];
 
   @override
   Future<TitleCommentPage> comments(
     CommentTarget target, {
-    bool popular = true,
+    CommentSort sort = CommentSort.popular,
     bool following = false,
+    CommentReviews? reviews,
+    double? minRating,
     int page = 1,
   }) async {
-    calls.add('comments ${popular ? 'popular' : 'recent'} ${following ? 'following' : 'all'} $page');
-    return TitleCommentPage(comments: popular ? top : top.reversed.toList(), total: top.length);
+    calls.add(
+      'comments ${sort.api} ${following ? 'following' : 'all'} ${reviews?.api ?? '-'}'
+      '${minRating == null ? '' : ' ≥$minRating'} $page',
+    );
+    // A review's rating: only those that have one, at least [minRating].
+    final found = switch (reviews) {
+      CommentReviews.withReview => top.where((c) => c.rating != null && c.rating! >= (minRating ?? 0)).toList(),
+      CommentReviews.withoutReview => top.where((c) => c.rating == null).toList(),
+      null => top,
+    };
+    return TitleCommentPage(comments: sort == CommentSort.popular ? found : found.reversed.toList(), total: found.length);
   }
 
   @override
@@ -120,12 +135,16 @@ class _FakeComments extends TitleCommentsRepository {
     CommentTarget target,
     String body, {
     bool spoilers = false,
+    double? rating,
     int? parentId,
     CommentPhoto? photo,
     String? gifId,
   }) async {
-    calls.add('add ${parentId ?? '-'} $body${spoilers ? ' (spoilers)' : ''}${gifId == null ? '' : ' (gif $gifId)'}');
-    return _comment(9, _lea, body, parent: parentId, attachment: gifId == null ? null : _swing.attachment);
+    calls.add(
+      'add ${parentId ?? '-'} $body${spoilers ? ' (spoilers)' : ''}${gifId == null ? '' : ' (gif $gifId)'}'
+      '${rating == null ? '' : ' (rating $rating)'}',
+    );
+    return _comment(9, _lea, body, parent: parentId, rating: rating, attachment: gifId == null ? null : _swing.attachment);
   }
 
   @override
@@ -288,18 +307,21 @@ void main() {
     expect((card.kind, card.path, card.subtitle, card.excerpt), ('comment', '/comments/14', 'Commentaire de @max', 'Quelle fin !'));
   });
 
-  testWidgets('« Commentaires » as in Bingers: tabs, sort, J’aime, a translation, spoilers', (tester) async {
+  testWidgets('« Commentaires et avis » as in Bingers: tabs, sort, J’aime, a translation, spoilers', (tester) async {
     final comments = _FakeComments();
     await _pump(tester, comments, '/title/movie/550/comments?title=Fight%20Club');
 
-    expect(find.text('Commentaires'), findsOneWidget);
+    expect(find.text('Commentaires et avis'), findsOneWidget);
     // Not the title's name (developer's request, 02/12/2026).
     expect(find.text('Fight Club'), findsNothing);
     expect(find.text('Tous'), findsOneWidget);
     expect(find.text('Abonnements'), findsOneWidget);
     expect(find.text('Le twist final, quel choc.'), findsOneWidget);
     expect(find.text('Un classique.'), findsOneWidget);
-    expect(comments.calls, ['comments popular all 1']);
+    expect(comments.calls, ['comments popular all with 1']);
+    // With a review by default: the stars of each one, not the comments without a rating.
+    expect(find.bySemanticsLabel('Note : 4,5 sur 5'), findsOneWidget);
+    expect(find.text('Quelqu’un l’a vu au cinéma ?'), findsNothing);
 
     // A J'aime, shown at once.
     await tester.tap(find.bySemanticsLabel(RegExp('^J’aime, 3 J’aime')));
@@ -326,13 +348,46 @@ void main() {
     // « Abonnements », then the sort of the header.
     await tester.tap(find.text('Abonnements'));
     await tester.pumpAndSettle();
-    expect(comments.calls.last, 'comments popular following 1');
+    expect(comments.calls.last, 'comments popular following with 1');
     await tester.tap(find.bySemanticsLabel('Trier : Populaires'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Récents'));
     await tester.pumpAndSettle();
-    expect(comments.calls.last, 'comments recent following 1');
+    expect(comments.calls.last, 'comments recent following with 1');
     expect(find.bySemanticsLabel('Trier : Récents'), findsOneWidget);
+  });
+
+  testWidgets('« Avec avis »: a minimum rating and a sort by rating; « Sans avis »: the others', (tester) async {
+    final comments = _FakeComments();
+    await _pump(tester, comments, '/title/movie/550/comments');
+
+    // At least 4 stars (8 on 10).
+    await tester.tap(find.text('Note minimale'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('4 étoiles et plus'));
+    await tester.pumpAndSettle();
+    expect(comments.calls.last, 'comments popular all with ≥8.0 1');
+    expect(find.text('Note ≥ 4/5'), findsOneWidget);
+    expect(find.text('Un classique.'), findsNothing);
+
+    // The best rated first.
+    await tester.tap(find.bySemanticsLabel('Trier : Populaires'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Meilleures notes'));
+    await tester.pumpAndSettle();
+    expect(comments.calls.last, 'comments rating all with ≥8.0 1');
+
+    // Without a review: no rating to filter nor to sort by.
+    await tester.tap(find.bySemanticsLabel('Afficher : Avec avis'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sans avis'));
+    await tester.pumpAndSettle();
+    expect(comments.calls.last, 'comments popular all without 1');
+    expect(find.text('Quelqu’un l’a vu au cinéma ?'), findsOneWidget);
+    expect(find.text('Note minimale'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Trier : Populaires'));
+    await tester.pumpAndSettle();
+    expect(find.text('Meilleures notes'), findsNothing);
   });
 
   testWidgets('« + » opens the page to write: « Publier » once there is something, mine at the top', (tester) async {
@@ -351,9 +406,14 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Revu hier soir.');
     await tester.tap(find.bySemanticsLabel(RegExp('^Contient des spoilers')));
     await tester.pump();
+    // An optional rating (« Commentaires et avis »): the middle of the stars, 2,5/5.
+    expect(find.text('Votre note (facultatif)'), findsOneWidget);
+    await tester.tap(find.descendant(of: find.byType(RatingStars), matching: find.byType(StarRow)));
+    await tester.pump();
+    expect(find.text('Votre note : 2,5/5'), findsOneWidget);
     await tester.tap(find.text('Publier'));
     await tester.pumpAndSettle();
-    expect(comments.calls.last, 'add - Revu hier soir. (spoilers)');
+    expect(comments.calls.last, 'add - Revu hier soir. (spoilers) (rating 5.0)');
     // Back on the comments, mine first.
     expect(find.text('Revu hier soir.'), findsOneWidget);
     expect(

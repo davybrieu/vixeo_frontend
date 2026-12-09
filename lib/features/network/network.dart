@@ -552,23 +552,6 @@ class NetworkRepository {
     (await _api.get('/social/titles/${title.type.name}/${title.id}'))['data'] as Map<String, dynamic>,
   );
 
-  /// Every review of a title (with a comment), the most liked first ([popular]) or the most recent.
-  Future<({List<SocialReview> reviews, bool hasMore})> titleReviews(
-    TitleRef title, {
-    bool popular = true,
-    int page = 1,
-  }) async {
-    final json = await _api.get(
-      '/social/titles/${title.type.name}/${title.id}/reviews',
-      query: {'sort': popular ? 'popular' : 'recent', 'page': page},
-    );
-    final meta = json['meta'] is Map ? json['meta'] as Map : const {};
-    return (
-      reviews: _list(json['data'], SocialReview.fromJson),
-      hasMore: (meta['current_page'] as int? ?? 1) < (meta['last_page'] as int? ?? 1),
-    );
-  }
-
   /// A viewing (an episode watched to the end): in the profile's « Activité » and the feed.
   Future<void> logViewing(int profileId, MediaItem title, {int? season, int? episode}) => _api.post(
     '/profiles/$profileId/diary',

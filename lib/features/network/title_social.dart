@@ -13,7 +13,7 @@ import '../profiles/avatars.dart';
 import '../social/profile_view.dart' show AccountTile, ProfileHeader;
 import '../tmdb/tmdb.dart' show formatReviewScore;
 import 'network.dart';
-import 'review_screen.dart' show TitleReviewsScreen;
+import 'title_comments_screen.dart' show TitleCommentsScreen;
 import 'widgets.dart';
 
 /// The social part of a title page (vixeo_backend/docs/social.md): the followed members who watched
@@ -55,7 +55,7 @@ class TitleSocialSection extends ConsumerWidget {
           SectionHeader(
             'Avis populaires',
             onSeeAll: social.reviewsCount > social.reviews.length
-                ? () => context.push(TitleReviewsScreen.location(type, id, title: name))
+                ? () => context.push(TitleCommentsScreen.location(type, id, title: name))
                 : null,
             count: social.reviewsCount,
           ),

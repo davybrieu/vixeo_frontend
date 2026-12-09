@@ -712,9 +712,9 @@ lib/
     **les mêmes que ceux d'un titre** (`CommentsFeed`, voir « Commentaires façon Bingers » ; l'avis
     en tête de la page ; `CommentsSection` ne sert plus qu'aux listes) ; un avis ou un commentaire avec spoilers est caché derrière « Contient des spoilers ·
     Afficher » (`SpoilerText`), sauf pour son auteur ; la page de note a aussi
-    « Contient des spoilers » (`MyRating.spoilers`, `contains_spoilers`). « Avis » sur la fiche :
-    « Voir tout » → `TitleReviewsScreen` (`/title/:type/:id/reviews`, Populaires / Récents ; titre
-    « Avis », sans le nom du film, demande du développeur, 02/12/2026).
+    « Contient des spoilers » (`MyRating.spoilers`, `contains_spoilers`). **Plus de page « Avis »
+    d'un titre** (`TitleReviewsScreen`, `/title/:type/:id/reviews` supprimés, demande du développeur,
+    09/12/2026) : « Commentaires et avis » la remplace (voir « Commentaires façon Bingers »).
   - **Listes** (demande du développeur, 23/11/2026 : « À voir » et les listes fusionnées) :
     **« À voir »** (anciennement « À voir » : le groupe `favorite` de la synchro,
     `LibraryState.toWatch`) est **la première des listes**, **jamais supprimée**, sans titre ni
@@ -769,8 +769,15 @@ lib/
     captures de Bingers ; `title_comments.dart`, `title_comments_screen.dart`,
     `comment_composer_screen.dart` ; API : `vixeo_backend/docs/social.md`) : **le même système pour
     un film ou une série et pour un avis** (`CommentsFeed(target: CommentTarget.title / .review)`).
-    « Commentaires » sous le résumé de la fiche (avec leur nombre, `TitleSocial.commentsCount`)
-    ouvre `TitleCommentsScreen` (`/title/:type/:id/comments?title=`, **sans le nom du titre**, demande
+    **« Commentaires et avis »** (demande du développeur, 09/12/2026 : la ligne « Avis » et sa page
+    supprimées) sous le résumé de la fiche (avec leur nombre, `TitleSocial.commentsCount`)
+    ouvre `TitleCommentsScreen` (titre « Commentaires et avis » ; **une note facultative** dans la page
+    pour écrire, `_RatingPicker` : « Votre note (facultatif) », 5 étoiles par demi-étoiles, « Retirer »,
+    sur un commentaire du titre seulement, ni réponse ni commentaire d'avis ; l'API en fait aussi la
+    note de mon avis, `TmdbRatings.refreshAfter` ; les étoiles sur le commentaire, `rating`, `StarRow` ;
+    sous les onglets, **« Avec avis » (par défaut) / « Sans avis »** (`CommentReviews`, `reviews` de
+    l'API) et, avec avis, **« Note minimale »** (1 à 5 étoiles, `min_rating`) ; le tri ajoute
+    « Meilleures notes » et « Moins bonnes notes » avec avis, `CommentSort`) (`/title/:type/:id/comments?title=`, **sans le nom du titre**, demande
     du développeur, 02/12/2026 ; les GIF **s'animent tout seuls**, `NetImage(animated: true)`) ; la page d'un avis montre
     l'avis puis ses commentaires. En-tête « Commentaires » avec **le tri à droite** (icône filtre,
     `showVxChoice` : « Populaires » / « Récents »), puis **« Tous » / « Abonnements »** (`CommentTabs`,
@@ -1049,7 +1056,7 @@ lib/
 - **Raccourcis de la fiche** (`TitleShortcuts`, `catalog/title_shortcuts.dart`, demande du
   développeur, 28/11/2026 : des lignes à la place des sections) : sous le résumé, « Où regarder »
   (logos des plateformes du pays choisi), « Voir la bande-annonce » (icône, pas de flèche),
-  « Commentaires », « Avis » (leur nombre) et « Vu par » (avatars), chacune avec son aperçu et une
+  « Commentaires et avis » (leur nombre ; plus de ligne « Avis », 09/12/2026) et « Vu par » (avatars), chacune avec son aperçu et une
   flèche à droite. **Des lignes simples, comme Bingers** (demande du développeur, 30/11/2026) : ni
   fond ni bordure, le texte aligné sur le résumé (posé dans la colonne de la page, sans marge en
   plus), un trait entre deux lignes, aucun au-dessus de la première (`_ShortcutRow`, l'anneau de

@@ -11,7 +11,6 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
 import '../network/network.dart';
-import '../network/review_screen.dart' show TitleReviewsScreen;
 import '../network/title_comments_screen.dart' show TitleCommentsScreen;
 import '../profiles/avatars.dart';
 import '../social/profile_view.dart' show AccountTile, ProfileHeader;
@@ -54,7 +53,6 @@ class TitleShortcuts extends ConsumerWidget {
       ...(data['buy'] as List? ?? const []),
     ].whereType<Map<String, dynamic>>().take(4).toList();
     final friends = social?.friends.take(4).toList() ?? const [];
-    final reviews = social?.reviewsCount ?? 0;
     final comments = social?.commentsCount ?? 0;
     final trailer = title.trailers.firstOrNull ?? title.trailer;
     final inset = _ShortcutRow.insetOf(layout);
@@ -80,15 +78,11 @@ class TitleShortcuts extends ConsumerWidget {
           arrow: false,
           onTap: () => openTrailer(context, ref, trailer),
         ),
+      // Comments and reviews together (developer's request, 09/12/2026: no more « Avis » row).
       _ShortcutRow(
-        label: 'Commentaires',
+        label: 'Commentaires et avis',
         preview: count(comments),
         onTap: () => context.push(TitleCommentsScreen.location(title.type, title.id, title: title.title)),
-      ),
-      _ShortcutRow(
-        label: 'Avis',
-        preview: count(reviews),
-        onTap: () => context.push(TitleReviewsScreen.location(title.type, title.id, title: title.title)),
       ),
       _ShortcutRow(
         label: 'Vu par',

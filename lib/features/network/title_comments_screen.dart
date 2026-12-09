@@ -20,7 +20,10 @@ import '../catalog/models.dart';
 import '../catalog/widgets.dart' show titlePath;
 import '../notifications/inbox.dart' show socialAvailable, timeAgo;
 import '../profiles/avatars.dart';
+import '../../core/widgets/chips.dart' show FilterBar, FilterChipButton;
 import '../social/profile_view.dart' show AccountTile, ProfileHeader;
+import '../tmdb/rating_form.dart' show StarRow;
+import '../tmdb/tmdb.dart' show formatReviewScore;
 import 'actions.dart';
 import 'comment_composer_screen.dart';
 import 'network.dart';
@@ -41,7 +44,7 @@ int _atLeastZero(int value) => value < 0 ? 0 : value;
 /// Whether the active profile writes comments here: a member with a username, not on a TV.
 bool canWriteComments(WidgetRef ref) => socialAvailable(ref.watch(sessionProvider)) && !DeviceInfo.isTv;
 
-/// « Commentaires » of a title.
+/// « Commentaires et avis » of a title (developer's request, 09/12/2026: no more « Avis » page).
 class TitleCommentsScreen extends StatelessWidget {
   const TitleCommentsScreen({super.key, required this.type, required this.id, this.title});
 
@@ -59,12 +62,14 @@ class TitleCommentsScreen extends StatelessWidget {
   /// Without the title's name under the header (developer's request, 02/12/2026).
   @override
   Widget build(BuildContext context) =>
-      CommentsFeed(title: 'Commentaires', target: CommentTarget.title((type: type, id: id)), header: const []);
+      CommentsFeed(title: 'Commentaires et avis', target: CommentTarget.title((type: type, id: id)), header: const []);
 }
 
 /// The comments of a title or a review on a page: [header] first (the review…), then « Tous » /
 /// « Abonnements », the comments 20 at a time as the page scrolls, and « + » (a member, not on a
-/// TV). The sort (« Populaires » / « Récents ») is in the header, before [actions].
+/// TV). The sort (« Populaires » / « Récents », and by rating) is in the header, before [actions].
+/// A title's (« Commentaires et avis », developer's request, 09/12/2026): « Avec avis » (the
+/// comments with a rating, by default, with a minimum rating) or « Sans avis » under the tabs.
 class CommentsFeed extends ConsumerStatefulWidget {
   const CommentsFeed({
     super.key,
@@ -94,8 +99,14 @@ class CommentsFeed extends ConsumerStatefulWidget {
 class _CommentsFeedState extends ConsumerState<CommentsFeed> {
   final _scroll = ScrollController();
   final _comments = <TitleComment>[];
-  bool _popular = true;
+  CommentSort _sort = CommentSort.popular;
   bool _following = false;
+
+  /// A title's comments: with a review (by default) or without; a review's: all.
+  late CommentReviews? _reviews = widget.target.reviewId == null ? CommentReviews.withReview : null;
+
+  /// At least this rating (on 10), with a review; null: any.
+  double? _minRating;
   int _page = 0;
   bool _hasMore = true;
   bool _loading = false;
@@ -134,7 +145,14 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
     try {
       final page = await ref
           .read(titleCommentsRepositoryProvider)
-          .comments(widget.target, popular: _popular, following: _following, page: _page + 1);
+          .comments(
+            widget.target,
+            sort: _sort,
+            following: _following,
+            reviews: _reviews,
+            minRating: _minRating,
+            page: _page + 1,
+          );
       if (!mounted || generation != _generation) return;
       setState(() {
         final known = {for (final c in _comments) c.id};
@@ -150,15 +168,55 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
   }
 
   Future<void> _chooseSort() async {
-    final choice = await showVxChoice<bool>(
+    final choice = await showVxChoice<CommentSort>(
       context,
       title: 'Trier les commentaires',
-      options: const [(true, 'Populaires'), (false, 'Récents')],
-      selected: _popular,
+      options: [
+        for (final sort in CommentSort.values)
+          if (!sort.byRating || _reviews == CommentReviews.withReview) (sort, sort.label),
+      ],
+      selected: _sort,
     );
-    final popular = choice?.$1;
-    if (popular == null || popular == _popular || !mounted) return;
-    setState(() => _popular = popular);
+    final sort = choice?.$1;
+    if (sort == null || sort == _sort || !mounted) return;
+    setState(() => _sort = sort);
+    _load(reset: true);
+  }
+
+  Future<void> _chooseReviews() async {
+    final choice = await showVxChoice<CommentReviews>(
+      context,
+      title: 'Afficher',
+      options: [for (final reviews in CommentReviews.values) (reviews, reviews.label)],
+      selected: _reviews,
+    );
+    final reviews = choice?.$1;
+    if (reviews == null || reviews == _reviews || !mounted) return;
+    setState(() {
+      _reviews = reviews;
+      // Without a review: no rating to sort or filter by.
+      if (reviews == CommentReviews.withoutReview) {
+        _minRating = null;
+        if (_sort.byRating) _sort = CommentSort.popular;
+      }
+    });
+    _load(reset: true);
+  }
+
+  /// « Note minimale »: 1 to 5 stars (2 to 10 for the API), or any.
+  Future<void> _chooseMinRating() async {
+    final choice = await showVxChoice<double>(
+      context,
+      title: 'Note minimale',
+      options: [
+        (null, 'Toutes les notes'),
+        for (var stars = 1; stars <= 5; stars++)
+          (stars * 2.0, stars == 5 ? '5 étoiles' : '$stars étoile${stars > 1 ? 's' : ''} et plus'),
+      ],
+      selected: _minRating,
+    );
+    if (choice == null || choice.$1 == _minRating || !mounted) return;
+    setState(() => _minRating = choice.$1);
     _load(reset: true);
   }
 
@@ -212,7 +270,7 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
       actions: [
         VxHeaderAction(
           icon: Icons.filter_list_rounded,
-          label: 'Trier : ${_popular ? 'Populaires' : 'Récents'}',
+          label: 'Trier : ${_sort.label}',
           onPressed: _chooseSort,
         ),
         ...widget.actions,
@@ -228,10 +286,41 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
           SizedBox(height: layout.space(VxSpace.s)),
         ],
         CommentTabs(following: _following, onSelected: _tab, autofocus: true),
+        if (_reviews case final reviews?) ...[
+          SizedBox(height: layout.space(VxSpace.s)),
+          FilterBar(
+            child: FilterBar.chips(layout, [
+              FilterChipButton(
+                label: reviews.label,
+                dropdown: true,
+                selected: true,
+                semanticLabel: 'Afficher : ${reviews.label}',
+                onPressed: _chooseReviews,
+              ),
+              if (reviews == CommentReviews.withReview)
+                FilterChipButton(
+                  label: _minRating == null ? 'Note minimale' : 'Note ≥ ${formatReviewScore(_minRating!)}/5',
+                  dropdown: true,
+                  selected: _minRating != null,
+                  onPressed: _chooseMinRating,
+                ),
+            ]),
+          ),
+        ],
         SizedBox(height: layout.space(VxSpace.xs)),
         if (_comments.isEmpty && !_loading)
           _error != null
               ? ErrorPanel(error: _error!, onRetry: () => _load(reset: true))
+              : _reviews == CommentReviews.withReview
+              ? EmptyState(
+                  icon: Icons.star_outline_rounded,
+                  title: 'Aucun avis',
+                  message: _minRating != null || _following
+                      ? 'Aucun avis ne correspond à ces filtres.'
+                      : canWrite
+                      ? 'Personne n’a encore donné son avis : appuyez sur « + » et ajoutez une note.'
+                      : 'Personne n’a encore donné son avis.',
+                )
               : _following
               ? const EmptyState(
                   icon: Icons.people_outline_rounded,
@@ -778,6 +867,14 @@ class _CommentPostState extends ConsumerState<CommentPost> {
             ],
           ),
           SizedBox(height: layout.space(VxSpace.xs)),
+          // Its author's rating (« Commentaires et avis »).
+          if (c.rating case final rating?) ...[
+            Semantics(
+              label: 'Note : ${formatReviewScore(rating)} sur 5',
+              child: ExcludeSemantics(child: StarRow(value: rating, size: layout.size(16, tv: 24))),
+            ),
+            SizedBox(height: layout.space(VxSpace.xs)),
+          ],
           if (_covered)
             _SpoilerCover(onReveal: () => setState(() => _revealed = true))
           else ...[

@@ -16,6 +16,8 @@ import '../../core/widgets/page_header.dart';
 import '../profiles/avatars.dart';
 import '../social/profile_view.dart' show ProfileHeader;
 import '../social/social_repository.dart';
+import '../tmdb/rating_form.dart' show RatingStars;
+import '../tmdb/tmdb.dart' show RatingTarget, formatReviewScore, tmdbRatingsProvider;
 import 'title_comments.dart';
 import 'title_comments_screen.dart' show CommentMedia;
 
@@ -79,6 +81,12 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
   GiphyGif? _gif;
   bool _spoilers = false;
   bool _sending = false;
+
+  /// My rating of the title, on 10 (0: none; « Commentaires et avis », developer's request,
+  /// 09/12/2026): optional, on a comment on the title only (not a reply, not a review's).
+  double _rating = 0;
+
+  bool get _canRate => widget.target.reviewId == null && widget.parent == null;
 
   @override
   void initState() {
@@ -183,7 +191,13 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
             parentId: widget.parent?.id,
             photo: _photo,
             gifId: _gif?.id,
+            rating: _canRate && _rating > 0 ? _rating : null,
           );
+      if (comment.rating != null) {
+        // The API made it my review's rating too (and the title watched).
+        final title = widget.target.title;
+        ref.read(tmdbRatingsProvider).refreshAfter(RatingTarget.title(title.type, title.id), rated: true);
+      }
       navigator.pop(comment);
     } on ApiException catch (e) {
       showVxSnackOn(messenger, e.message, icon: Icons.error_outline_rounded);
@@ -228,6 +242,13 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
                   children: [
                     if (parent != null) ...[
                       _Answering(parent: parent),
+                      SizedBox(height: layout.space(VxSpace.s)),
+                    ],
+                    if (_canRate) ...[
+                      _RatingPicker(
+                        value: _rating,
+                        onChanged: _sending ? null : (value) => setState(() => _rating = value),
+                      ),
                       SizedBox(height: layout.space(VxSpace.s)),
                     ],
                     TextField(
@@ -712,6 +733,54 @@ class _PoweredByGiphy extends StatelessWidget {
         ),
         textAlign: TextAlign.center,
       ),
+    );
+  }
+}
+
+/// « Votre note (facultatif) »: 5 stars by half stars above the text, and « Retirer » once chosen.
+class _RatingPicker extends StatelessWidget {
+  const _RatingPicker({required this.value, required this.onChanged});
+
+  /// On 10; 0: none.
+  final double value;
+  final ValueChanged<double>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final caption = VxText.body(layout.captionSize, weight: FontWeight.w600, color: VxColors.textSecondary);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                value > 0 ? 'Votre note : ${formatReviewScore(value)}/5' : 'Votre note (facultatif)',
+                style: caption,
+              ),
+            ),
+            if (value > 0)
+              VxFocusable(
+                borderRadius: layout.size(8, tv: 12),
+                semanticLabel: 'Retirer la note',
+                onPressed: onChanged == null ? null : () => onChanged!(0),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: layout.space(VxSpace.xs), vertical: layout.space(VxSpace.xxs)),
+                  child: Text('Retirer', style: VxText.body(layout.captionSize, weight: FontWeight.w600, color: VxColors.accent)),
+                ),
+              ),
+          ],
+        ),
+        SizedBox(height: layout.space(VxSpace.xxs)),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox(
+            width: layout.size(220, tv: 340),
+            child: RatingStars(value: value, starSize: layout.size(24, tv: 36), onChanged: onChanged ?? (_) {}),
+          ),
+        ),
+      ],
     );
   }
 }

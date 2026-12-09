@@ -526,10 +526,11 @@ void main() {
       expect(find.text('Bandes-annonces'), findsNothing);
     });
 
-    testWidgets('« Commentaires » opens the comments of the title', (tester) async {
+    testWidgets('« Commentaires et avis » opens the comments of the title; no « Avis » row', (tester) async {
       await pumpPage(tester, const DetailsScreen(type: MediaType.movie, id: 3), tmdb: FakeTmdb(), overrides: details(full));
 
-      final comments = find.text('Commentaires');
+      expect(find.text('Avis'), findsNothing);
+      final comments = find.text('Commentaires et avis');
       await tester.ensureVisible(comments);
       await tester.pumpAndSettle();
       await tester.tap(comments);

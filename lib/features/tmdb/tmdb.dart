@@ -334,6 +334,12 @@ class TmdbRatings {
     if (profileId == null) return;
     final repository = _ref.read(tmdbRepositoryProvider);
     rating == null ? await repository.unrate(profileId, target) : await repository.rate(profileId, target, rating);
+    refreshAfter(target, rated: rating != null);
+  }
+
+  /// What shows the rating of [target] is read again, after it was written here or by the API (a
+  /// comment with a rating, « Commentaires et avis »); [rated]: the title is watched now.
+  void refreshAfter(RatingTarget target, {required bool rated}) {
     if (target.isEpisode) {
       _ref.invalidate(seasonRatingsProvider((target.id, target.season!)));
     } else {
@@ -341,7 +347,7 @@ class TmdbRatings {
     }
     // « Mes avis » and the profile page: read again (the pages they show).
     _ref.invalidate(myReviewsProvider);
-    if (rating != null && _ref.read(libraryProvider.exists)) {
+    if (rated && _ref.read(libraryProvider.exists)) {
       // In the background: a failed read changes nothing to the saved review.
       unawaited(_ref.read(libraryProvider.notifier).refresh().catchError((Object _) {}));
     }

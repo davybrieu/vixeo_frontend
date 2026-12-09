@@ -413,17 +413,6 @@ final routerProvider = Provider<GoRouter>((ref) {
               id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
             ),
           ),
-          // « Avis populaires » of a title page: every review of the title.
-          GoRoute(
-            path: '/title/:type/:id/reviews',
-            redirect: (context, state) =>
-                socialOnly(context, state) == null ? null : '/title/${state.pathParameters['type']}/${state.pathParameters['id']}',
-            builder: (_, state) => TitleReviewsScreen(
-              type: MediaType.parse(state.pathParameters['type']),
-              id: idOf(state) ?? 0,
-              title: state.uri.queryParameters['title'],
-            ),
-          ),
           // « Affiches, arrière-plans, logos » of a title: a profile's choice.
           GoRoute(
             path: '/title/:type/:id/images',

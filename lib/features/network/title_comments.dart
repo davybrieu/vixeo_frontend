@@ -75,6 +75,7 @@ class TitleComment {
     this.parentId,
     this.reviewId,
     this.spoilers = false,
+    this.rating,
     this.createdAt,
     this.likesCount = 0,
     this.repliesCount = 0,
@@ -96,6 +97,7 @@ class TitleComment {
       author: SocialProfile.fromJson((json['author'] as Map<String, dynamic>?) ?? const {'id': 0}),
       body: json['body'] as String? ?? '',
       spoilers: json['contains_spoilers'] as bool? ?? false,
+      rating: (json['rating'] as num?)?.toDouble(),
       createdAt: DateTime.tryParse(json['created_at'] as String? ?? '')?.toLocal(),
       likesCount: json['likes_count'] as int? ?? 0,
       repliesCount: json['replies_count'] as int? ?? 0,
@@ -123,6 +125,10 @@ class TitleComment {
   /// May be empty with a photo or a GIF.
   final String body;
   final bool spoilers;
+
+  /// Its author's rating of the title, on 10 (shown on 5); null: a comment without a review
+  /// (« Commentaires et avis », developer's request, 09/12/2026).
+  final double? rating;
   final DateTime? createdAt;
   final int likesCount;
   final int repliesCount;
@@ -301,22 +307,58 @@ typedef GifPage = ({bool available, List<GiphyGif> gifs, bool hasMore});
 /// A photo chosen for a comment, sent with it.
 typedef CommentPhoto = ({Uint8List bytes, String filename});
 
+/// How the comments are sorted: the most liked, the most recent, or by their rating (the best or
+/// the worst first; only the comments with a review).
+enum CommentSort {
+  popular('popular', 'Populaires'),
+  recent('recent', 'Récents'),
+  bestRated('rating', 'Meilleures notes'),
+  worstRated('rating_asc', 'Moins bonnes notes');
+
+  const CommentSort(this.api, this.label);
+
+  final String api;
+  final String label;
+
+  bool get byRating => this == bestRated || this == worstRated;
+}
+
+/// « Commentaires et avis »: the comments with a rating (a review, by default) or without.
+enum CommentReviews {
+  withReview('with', 'Avec avis'),
+  withoutReview('without', 'Sans avis');
+
+  const CommentReviews(this.api, this.label);
+
+  final String api;
+  final String label;
+}
+
 class TitleCommentsRepository {
   TitleCommentsRepository(this._api);
 
   final ApiClient _api;
 
-  /// The comments of [target] (not the replies): the most liked first ([popular]) or the most
-  /// recent; [following]: only those of the profiles followed, and mine (« Abonnements »).
+  /// The comments of [target] (not the replies), sorted by [sort]; [following]: only those of the
+  /// profiles followed, and mine (« Abonnements »); [reviews]: only those with a rating (at least
+  /// [minRating], on 10) or without.
   Future<TitleCommentPage> comments(
     CommentTarget target, {
-    bool popular = true,
+    CommentSort sort = CommentSort.popular,
     bool following = false,
+    CommentReviews? reviews,
+    double? minRating,
     int page = 1,
   }) async => TitleCommentPage.fromJson(
     await _api.get(
       target.path,
-      query: {'sort': popular ? 'popular' : 'recent', if (following) 'filter': 'following', 'page': page},
+      query: {
+        'sort': sort.api,
+        if (following) 'filter': 'following',
+        'reviews': ?reviews?.api,
+        if (reviews == CommentReviews.withReview && minRating != null) 'min_rating': minRating,
+        'page': page,
+      },
     ),
   );
 
@@ -343,11 +385,13 @@ class TitleCommentsRepository {
     );
   }
 
-  /// Comments [target], or answers [parentId]; with a [photo] or a GIF ([gifId]).
+  /// Comments [target], or answers [parentId]; with a [photo] or a GIF ([gifId]); with a [rating]
+  /// (on 10, a comment on the title only): also my review's rating.
   Future<TitleComment> add(
     CommentTarget target,
     String body, {
     bool spoilers = false,
+    double? rating,
     int? parentId,
     CommentPhoto? photo,
     String? gifId,
@@ -360,12 +404,23 @@ class TitleCommentsRepository {
         length: photo.bytes.length,
         filename: photo.filename,
         field: 'photo',
-        fields: {'body': body, 'contains_spoilers': spoilers ? '1' : '0', 'parent_id': ?parentId?.toString()},
+        fields: {
+          'body': body,
+          'contains_spoilers': spoilers ? '1' : '0',
+          'parent_id': ?parentId?.toString(),
+          'rating': ?rating?.toString(),
+        },
       );
     } else {
       json = await _api.post(
         target.path,
-        body: {'body': body, 'contains_spoilers': spoilers, 'parent_id': ?parentId, 'gif_id': ?gifId},
+        body: {
+          'body': body,
+          'contains_spoilers': spoilers,
+          'parent_id': ?parentId,
+          'gif_id': ?gifId,
+          'rating': ?rating,
+        },
       );
     }
     return TitleComment.fromJson(json['data'] as Map<String, dynamic>);
