@@ -77,7 +77,9 @@ void main() {
     // The rows the app adds (the titles the accounts followed watched) come first, movies then
     // TV shows (developer's request, 07/12/2026).
     expect(y('Films vus par tes amis'), lessThan(y('Séries vues par tes amis')));
-    expect(y('Séries vues par tes amis'), lessThan(y('Films du moment')));
+    expect(y('Séries vues par tes amis'), lessThan(y('Au cinéma près de chez vous')));
+    // Then the films at the cinemas near the device (developer's request, 09/12/2026).
+    expect(y('Au cinéma près de chez vous'), lessThan(y('Films du moment')));
 
     await tester.tap(find.bySemanticsLabel('Descendre : Films du moment'));
     await tester.pumpAndSettle();
@@ -89,7 +91,7 @@ void main() {
 
     // Kept on the device, for this profile.
     final saved = RowPreferences.fromJson(storage.values['vixeo.rows.home.7']);
-    expect(saved.order, ['friends_movie', 'friends_tv', 'tv_popular', 'movie_trending']);
+    expect(saved.order, ['friends_movie', 'friends_tv', 'cinemas_nearby', 'tv_popular', 'movie_trending']);
     expect(saved.hidden, {'tv_popular'});
     expect(saved.visible(home.sections, (s) => s.key).map((s) => s.title), ['Films du moment']);
 
