@@ -8,8 +8,6 @@ import '../../core/theme.dart';
 import '../../core/widgets/card.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
-import '../../core/widgets/tabs.dart';
-import '../catalog/models.dart';
 import '../social/review_likes.dart';
 import '../tmdb/rating_form.dart' show StarRow;
 import '../tmdb/review_screen.dart' show RatingSubject, ReviewScreen;

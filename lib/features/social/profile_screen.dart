@@ -22,6 +22,7 @@ import '../messages/messages.dart' show conversationLocation, startConversation;
 import '../network/actions.dart' show canRecommend, recommendToFriend, showMemberMenu;
 import '../network/hidden_accounts_screen.dart';
 import '../network/member_reviews.dart';
+import '../network/title_comments.dart' show memberReviewsProvider;
 import '../network/network.dart' show activityProvider, memberListsProvider, myListsProvider;
 import '../network/profile_sections.dart';
 import '../notifications/inbox.dart';
