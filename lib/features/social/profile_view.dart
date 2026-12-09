@@ -19,7 +19,6 @@ import '../catalog/models.dart';
 import '../catalog/widgets.dart';
 import '../profiles/avatars.dart';
 import '../profiles/covers.dart';
-import '../tmdb/reviews_screen.dart';
 import '../tmdb/tmdb.dart';
 import 'social_links.dart';
 import 'social_repository.dart';
@@ -33,9 +32,6 @@ import 'social_repository.dart';
 
 /// Titles shown in a row of a profile page (the most recently added).
 const profileTitlesShown = 20;
-
-/// Reviews shown in the « Avis » tab of a profile page (the most recent).
-const profileReviewsShown = 10;
 
 /// Titles shown in a grid of a tab (« Aimés », « Vus »), before « Voir tout ».
 const profileGridShown = 18;
@@ -592,72 +588,6 @@ class ProfileTitlesSection extends ConsumerWidget {
             itemBuilder: (context, i) => LayoutBuilder(
               builder: (context, c) => PosterCard(item: shown[i], width: c.maxWidth),
             ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Reviews of a profile (« Mes avis », « Ses avis »): the latest [profileReviewsShown], the same rows as the
-/// « Mes avis » page; the round arrow ([onSeeAll]) opens them all. [mine]: a review opens
-/// « Mon avis » to change it; otherwise, the title. None: the [EmptyState] of the app.
-class ProfileReviewsSection extends StatelessWidget {
-  const ProfileReviewsSection({
-    super.key,
-    required this.title,
-    required this.reviews,
-    required this.emptyMessage,
-    required this.mine,
-    this.emptyTitle = 'Aucun avis',
-    this.onSeeAll,
-    this.count,
-    this.compact = false,
-  });
-
-  final String title;
-  final AsyncValue<List<RatedItem>> reviews;
-  final String emptyMessage;
-  final String emptyTitle;
-  final bool mine;
-  final VoidCallback? onSeeAll;
-
-  /// Every review « Voir tout » opens, next to its button (null: unknown).
-  final int? count;
-
-  /// One section among others (the « Profil » tab): the 3 latest; none is its title and
-  /// [emptyMessage], not an [EmptyState].
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final layout = Layout.of(context);
-    final all = reviews.value;
-    if (all == null) {
-      return reviews.hasError
-          ? ProfileSectionMessage(title: title, message: 'Impossible de charger les avis.')
-          : ProfileSectionLoading(title: title, height: layout.size(96, tv: 160));
-    }
-    if (all.isEmpty) {
-      return compact
-          ? ProfileSectionMessage(title: title, message: emptyMessage)
-          : EmptyState(icon: Icons.star_outline_rounded, title: emptyTitle, message: emptyMessage);
-    }
-
-    final latest = all.take(compact ? 3 : profileReviewsShown).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionHeader(title, onSeeAll: onSeeAll, count: count),
-        ProfileColumn(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (i, item) in latest.indexed) ...[
-                if (i > 0) SizedBox(height: layout.listGap),
-                ReviewRow(item: item, mine: mine),
-              ],
-            ],
           ),
         ),
       ],

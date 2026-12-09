@@ -785,7 +785,13 @@ lib/
     `/member/:username/reviews`) montrent **les commentaires notés** (`member_reviews.dart` :
     `ProfileTitleReviewsSection`, `MemberReviewsScreen`, `ReviewCommentRow` : affiche, titre, étoiles,
     début du texte, un appui ouvre le commentaire ; `memberReviewsProvider`, API
-    `/social/profiles/{pseudo}/title-reviews`)) (`/title/:type/:id/comments?title=`, **sans le nom du titre**, demande
+    `/social/profiles/{pseudo}/title-reviews`). **L'ancien système d'avis n'existe plus pour les
+    films et séries** (demande du développeur, 09/12/2026) : l'API a recopié les anciens avis en
+    commentaires notés ; **une note seule suffit à publier** ; la fin de lecture (film, série) et le
+    premier lancement ouvrent aussi la page pour écrire ; la page « Mes avis » à filtres
+    (`ReviewsScreen`, `reviews_screen.dart`) et `ProfileReviewsSection` sont supprimées. Restent :
+    les notes des épisodes (étoile des cartes d'épisode, page « Noter » `ReviewScreen`) et, sans pseudo
+    ou sur TV, la page « Noter » d'un titre.) (`/title/:type/:id/comments?title=`, **sans le nom du titre**, demande
     du développeur, 02/12/2026 ; les GIF **s'animent tout seuls**, `NetImage(animated: true)`) ; la page d'un avis montre
     l'avis puis ses commentaires. En-tête « Commentaires » avec **le tri à droite** (icône filtre,
     `showVxChoice` : « Populaires » / « Récents »), puis **« Tous » / « Abonnements »** (`CommentTabs`,

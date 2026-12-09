@@ -348,6 +348,7 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 09/12/2026 | **Plus d'ancien système d'avis** pour les films et séries : les avis sont les commentaires notés (une note seule suffit) ; « Noter », la fin de lecture et le premier lancement ouvrent la page pour écrire ; plus de page « Mes avis » à filtres. |
 | 09/12/2026 | Note d'un commentaire : **la première étoile collée à gauche**, alignée sur le texte. Les avis sont les commentaires notés : « Noter » ouvre la page pour écrire, et la page de profil montre les commentaires notés (affiche, titre, étoiles, texte), plus les anciens avis. |
 | 09/12/2026 | Fiche : **« Commentaires et avis »**, une seule ligne (plus de ligne ni de page « Avis »). Sa page : une note facultative en écrivant (étoiles au-dessus du texte), les étoiles sur chaque commentaire noté, sous les onglets les puces « Avec avis » (par défaut) / « Sans avis » et, avec avis, « Note minimale » ; tri « Meilleures notes » / « Moins bonnes notes ». |
 | 08/12/2026 | **La date de sortie, pas l'année seule** : « 10 déc. 2026 », mois abrégé (`formatShortDate`, `MediaItem.released`), sous les affiches, sur la fiche d'un film, la grande image, « Sorties au cinéma »… Fiche d'une série : ses dates exactes de début et de fin (« 17 avr. 2011 – 19 mai 2019 », « 3 oct. 2019 – » en cours). |

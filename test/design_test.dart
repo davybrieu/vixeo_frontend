@@ -22,7 +22,6 @@ import 'package:vixeo/features/profiles/profile_settings_screen.dart';
 import 'package:vixeo/features/profiles/settings_rows.dart';
 import 'package:vixeo/features/search/filter_bar.dart';
 import 'package:vixeo/features/search/search_screen.dart';
-import 'package:vixeo/features/tmdb/reviews_screen.dart';
 import 'package:vixeo/features/tmdb/tmdb.dart';
 
 // The design charter (docs/charte-graphique.md) applied: the main pages share their header.
@@ -116,7 +115,7 @@ List<double> headerLayout(WidgetTester tester, String title) => [
 ];
 
 void main() {
-  testWidgets('Recherche, À voir and Mes avis share the same header and spacing', (tester) async {
+  testWidgets('Recherche and À voir share the same header and spacing', (tester) async {
     await pumpPage(tester, const SearchScreen());
     expect(find.byType(VxPageHeader), findsOneWidget);
     final search = headerLayout(tester, 'Recherche');
@@ -125,12 +124,7 @@ void main() {
     expect(find.byType(VxPageHeader), findsOneWidget);
     final myList = headerLayout(tester, 'À voir');
 
-    await pumpPage(tester, const ReviewsScreen());
-    expect(find.byType(VxPageHeader), findsOneWidget);
-    final reviews = headerLayout(tester, 'Mes avis');
-
     expect(myList, search);
-    expect(reviews, search);
   });
 
   testWidgets('« À voir » asks its titles in one request, never one per card', (tester) async {

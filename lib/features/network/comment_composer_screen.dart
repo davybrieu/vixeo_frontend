@@ -123,9 +123,12 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
     );
   }
 
-  bool get _dirty => _field.text.trim().isNotEmpty || _photo != null || _gif != null;
+  /// A draft to lose: a text, a photo, a GIF, or a rating other than the one given at first.
+  bool get _dirty =>
+      _field.text.trim().isNotEmpty || _photo != null || _gif != null || (_canRate && _rating != (widget.rating ?? 0));
 
-  bool get _canPublish => _dirty && !_sending && _field.text.trim().length <= commentMaxLength;
+  /// Something to publish: a draft, or a rating (a rating alone is a review).
+  bool get _canPublish => (_dirty || (_canRate && _rating > 0)) && !_sending && _field.text.trim().length <= commentMaxLength;
 
   /// « ✕ », Retour: with a draft, « Abandonner le commentaire ? » first.
   Future<void> _close() async {

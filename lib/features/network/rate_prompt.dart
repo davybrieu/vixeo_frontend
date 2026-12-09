@@ -11,7 +11,11 @@ import '../auth/session.dart';
 import '../catalog/models.dart';
 import '../library/library.dart';
 import '../profiles/profile_preferences_screen.dart';
+import '../catalog/widgets.dart' show titlePath;
 import '../tmdb/review_screen.dart' show RatingSubject, ReviewScreen;
+import 'comment_composer_screen.dart' show openCommentComposer;
+import 'title_comments.dart' show CommentTarget;
+import 'title_comments_screen.dart' show canWriteComments;
 import '../tmdb/tmdb.dart';
 import 'network.dart';
 
@@ -95,10 +99,19 @@ class _RateAfterWatchingCardState extends ConsumerState<RateAfterWatchingCard> {
     return f.episode == null ? f.title.title : '${f.title.title} · S${f.season} · É${f.episode}';
   }
 
-  /// The page « Noter » (no dialog), in place of the player: once saved, back to the title page.
+  /// A movie or a show: the title page in place of the player, and over it the page to write a
+  /// review (« Commentaires et avis », developer's request, 09/12/2026). An episode: the page
+  /// « Noter » (no dialog), in place of the player; once saved, back to the title page.
   void _rate() {
     final f = widget.finished;
     final episode = f.episode != null;
+    if (!episode && canWriteComments(ref)) {
+      final root = Navigator.of(context, rootNavigator: true).context;
+      final title = (type: f.title.type, id: f.title.id);
+      context.pushReplacement(titlePath(title.type, title.id));
+      openCommentComposer(root, target: CommentTarget.title(title));
+      return;
+    }
     context.pushReplacement(
       ReviewScreen.location(ratingTargetOf(f)),
       extra: RatingSubject(

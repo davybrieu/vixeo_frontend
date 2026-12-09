@@ -606,7 +606,7 @@ class _FollowButtonState extends ConsumerState<_FollowButton> {
 /// The whole « À voir », J'aime, titles watched, reviews, followers or followed
 /// profiles of a member (`/member/:username/watchlist`…) or of the active profile
 /// (`/profile/social/liked`…; mine « À voir » is `/lists/watchlist`, my reviews `/reviews`). The titles
-/// and the reviews are the pages of « À voir » and « Mes avis » (`MyListScreen`, `ReviewsScreen`:
+/// and the reviews are the pages of « À voir » and « Mes avis » (`MyListScreen`, `MemberReviewsScreen`:
 /// search, filters, order); followers and followed profiles: back button, title and the members
 /// (`AccountTile`). Another section: « Page
 /// introuvable » (no former address is kept).

@@ -12,7 +12,8 @@ import '../auth/session.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/models.dart';
 import '../notifications/inbox.dart' show socialAvailable;
-import '../tmdb/review_screen.dart' show RatingSubject, editRating;
+import 'comment_composer_screen.dart' show openCommentComposer;
+import 'title_comments.dart' show CommentTarget;
 import '../tmdb/tmdb.dart';
 import 'feed_screen.dart' show SuggestionCard;
 import 'network.dart';
@@ -44,29 +45,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   /// What was rated here: `movie:550` → the rating and comment.
   final _rated = <String, MyRating>{};
 
-  /// The page « Noter » of [title] (no dialog); back here once saved.
+  /// The page to write a review of [title] (« Commentaires et avis », developer's request,
+  /// 09/12/2026: a comment with a rating); back here once published.
   Future<void> _rate(MediaItem title) async {
     final key = itemIdOf(title.type, title.id);
-    final outcome = await editRating(
+    final review = await openCommentComposer(
       context,
-      target: RatingTarget.title(title.type, title.id),
-      subject: RatingSubject(
-        title: title.title,
-        subtitle: [title.type == MediaType.movie ? 'Film' : 'Série', if (title.year != null) '${title.year}'].join(' · '),
-        imageUrl: title.posterUrl,
-        current: _rated[key],
-        titleLink: false,
-      ),
+      target: CommentTarget.title((type: title.type, id: title.id)),
+      rating: _rated[key]?.value,
     );
-    if (outcome == null || !mounted) return;
-    final (rating,) = outcome;
-    setState(() {
-      if (rating == null) {
-        _rated.remove(key);
-      } else {
-        _rated[key] = rating;
-      }
-    });
+    final rating = review?.rating;
+    if (rating == null || !mounted) return;
+    setState(() => _rated[key] = MyRating(rating));
   }
 
   /// Done or skipped: never again for this profile, then the home page.

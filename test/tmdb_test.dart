@@ -21,7 +21,6 @@ import 'package:vixeo/features/library/library.dart';
 import 'package:vixeo/features/tmdb/rating_form.dart';
 import 'package:vixeo/features/tmdb/review_screen.dart';
 import 'package:vixeo/features/network/comment_composer_screen.dart' show CommentComposerScreen;
-import 'package:vixeo/features/tmdb/reviews_screen.dart';
 import 'package:vixeo/features/tmdb/tmdb.dart';
 import 'package:vixeo/features/network/network.dart' show TitleSocial, titleSocialProvider;
 
@@ -633,131 +632,6 @@ void main() {
       episodeName: 'La route',
     );
     final show = RatedItem(type: RatedType.tv, id: 1400, title: 'Orbite 9', value: 6, year: 2019);
-
-    testWidgets('everything at first (Tout), then by type and by search', (tester) async {
-      final tmdb = FakeTmdb()..ratedItems = [dune, episode, show];
-      await pumpPage(tester, const Scaffold(body: ReviewsScreen()), tmdb: tmdb);
-
-      expect(find.text('Mes avis'), findsOneWidget);
-      expect(find.bySemanticsLabel('Tout, sélectionné'), findsOneWidget);
-      expect(find.text('Dune'), findsOneWidget);
-      expect(find.text('Les Hautes Terres'), findsOneWidget);
-      expect(find.text('Orbite 9'), findsOneWidget);
-      expect(find.text('« Une claque visuelle. »'), findsOneWidget);
-
-      await tester.tap(find.text('Épisodes'));
-      await tester.pumpAndSettle();
-      expect(find.text('Dune'), findsNothing);
-      expect(find.text('Saison 1, épisode 2 · La route'), findsOneWidget);
-      // The rating as 5 stars (4 and a half: 9 on 10), no button to change or remove it on the list.
-      expect(find.text('4,5/5'), findsOneWidget);
-      final stars = find.descendant(of: find.byType(StarRow), matching: find.byType(Icon));
-      expect(tester.widgetList<Icon>(stars).map((i) => i.icon), [
-        for (var i = 0; i < 4; i++) Icons.star_rounded,
-        Icons.star_half_rounded,
-      ]);
-      expect(find.byType(VxIconAction), findsNothing);
-      expect(find.text('Modifier'), findsNothing);
-      expect(find.text('Supprimer'), findsNothing);
-
-      await tester.tap(find.text('Tout'));
-      await tester.pumpAndSettle();
-      // Title, episode or comment, without accents or case.
-      await tester.enterText(find.byType(TextField), 'CLAQUE');
-      await tester.pumpAndSettle();
-      expect(find.text('Dune'), findsOneWidget);
-      expect(find.text('Orbite 9'), findsNothing);
-      await tester.enterText(find.byType(TextField), 'hautes');
-      await tester.pumpAndSettle();
-      expect(find.text('Les Hautes Terres'), findsOneWidget);
-      await tester.enterText(find.byType(TextField), 'introuvable');
-      await tester.pumpAndSettle();
-      expect(find.text('Aucun résultat'), findsOneWidget);
-    });
-
-    testWidgets('20 reviews first, the next ones as the list scrolls; the type asked to the API', (tester) async {
-      final tmdb = FakeTmdb()
-        ..ratedItems = [
-          for (var i = 1; i <= 25; i++) RatedItem(type: RatedType.movie, id: i, title: 'Film $i', value: 7),
-          episode,
-        ];
-      await pumpPage(tester, const Scaffold(body: ReviewsScreen()), tmdb: tmdb);
-
-      expect(tmdb.pages, ['all recent 1']);
-      expect(find.text('Film 1'), findsOneWidget);
-
-      await tester.scrollUntilVisible(find.text('Les Hautes Terres'), 400, scrollable: find.byType(Scrollable).last);
-      expect(tmdb.pages, ['all recent 1', 'all recent 2']);
-
-      // The type: asked to the API, from its first page.
-      await tester.tap(find.text('Épisodes'));
-      await tester.pumpAndSettle();
-      expect(tmdb.pages.last, 'episode recent 1');
-      expect(find.text('Saison 1, épisode 2 · La route'), findsOneWidget);
-      expect(find.text('Film 1'), findsNothing);
-    });
-
-    testWidgets('a review opens its page, where it is changed or removed', (tester) async {
-      final tmdb = FakeTmdb()..ratedItems = [episode, dune];
-      await pumpPage(tester, const Scaffold(body: ReviewsScreen()), tmdb: tmdb);
-
-      await tester.tap(find.text('Dune'));
-      await tester.pumpAndSettle();
-      expect(find.text('Mon avis'), findsOneWidget);
-      expect(find.text('Film · 2021'), findsOneWidget);
-      expect(find.text('4 / 5'), findsOneWidget);
-      expect(find.text('Une claque visuelle.'), findsOneWidget);
-      await tapStar(tester, 6);
-      await tester.enterText(find.byType(TextField), 'Moins bien revu.');
-      await tester.tap(find.text('Enregistrer'));
-      await tester.pumpAndSettle();
-      expect(tmdb.calls, ['rate movie/438631 6.0 « Moins bien revu. »']);
-      // Back on the list: changed, and on top (rated again).
-      expect(find.text('Mon avis'), findsNothing);
-      expect(find.text('Note enregistrée : 3/5'), findsOneWidget);
-      expect(find.text('3/5'), findsOneWidget);
-      expect(find.text('« Moins bien revu. »'), findsOneWidget);
-      expect(tester.getTopLeft(find.text('Dune')).dy, lessThan(tester.getTopLeft(find.text('Les Hautes Terres')).dy));
-
-      await tester.tap(find.text('Dune'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('TMDb'), findsNothing);
-      await tester.tap(find.text('Supprimer'));
-      await tester.pumpAndSettle();
-      expect(find.text('Votre note et votre commentaire de « Dune » seront supprimés.'), findsOneWidget);
-      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Supprimer')));
-      await tester.pumpAndSettle();
-      expect(tmdb.calls.last, 'unrate movie/438631');
-      expect(find.text('Mon avis'), findsNothing);
-      expect(find.text('Dune'), findsNothing);
-      expect(find.text('Avis supprimé'), findsOneWidget);
-
-      // An episode's page opens the TV show.
-      await tester.tap(find.text('Les Hautes Terres'));
-      await tester.pumpAndSettle();
-      expect(find.text('Saison 1, épisode 2 · La route'), findsOneWidget);
-      await tester.tap(find.text('Voir la série'));
-      await tester.pumpAndSettle();
-      expect(find.text('Fiche 1399'), findsOneWidget);
-    });
-
-    testWidgets('TV: on the page of a review, the stars have the focus', (tester) async {
-      final tmdb = FakeTmdb()..ratedItems = [dune];
-      await pumpPage(
-        tester,
-        const Scaffold(body: ReviewsScreen()),
-        tmdb: tmdb,
-        size: const Size(1920, 1080),
-      );
-
-      await tester.tap(find.text('Dune'));
-      await tester.pumpAndSettle();
-      final focused = FocusManager.instance.primaryFocus!.context!;
-      expect(focused.findAncestorWidgetOfExactType<RatingStars>(), isNotNull);
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pump();
-      expect(find.text('4,5 / 5'), findsOneWidget);
-    });
 
     test('a review has an address', () {
       expect(ReviewScreen.location(dune.target), '/reviews/movie/438631');
