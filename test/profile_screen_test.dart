@@ -230,6 +230,7 @@ Future<void> _pump(WidgetTester tester) async {
       GoRoute(path: '/lists/watchlist', builder: (_, _) => page('Page À voir')),
       GoRoute(path: '/lists/:id', builder: (_, state) => page('Liste ${state.pathParameters['id']}')),
       GoRoute(path: '/title/:type/:id', builder: (_, state) => page('Fiche ${state.pathParameters['id']}')),
+      GoRoute(path: '/comments/:id', builder: (_, state) => page('Commentaire ${state.pathParameters['id']}')),
       GoRoute(path: '/reviews', builder: (_, _) => page('Page Mes avis')),
       GoRoute(path: '/settings', builder: (_, _) => page('Page Paramètres')),
       GoRoute(path: '/notifications', builder: (_, _) => page('Page Notifications')),
@@ -481,10 +482,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(social.calls, ['follow max']);
 
-    // Their review opens the title, not « Mon avis ».
+    // Their review (a rated comment) opens the comment and its replies.
     await tester.tap(find.text('Fight Club').first);
     await tester.pumpAndSettle();
-    expect(find.text('Fiche 550'), findsOneWidget);
+    expect(find.text('Commentaire 900'), findsOneWidget);
   });
 
   testWidgets('a member\'s activity and statistics', (tester) async {
@@ -1124,6 +1125,7 @@ Future<_FakeSocial> _pumpMember(
       GoRoute(path: '/', builder: (_, _) => const PublicProfileScreen(username: 'max')),
       GoRoute(path: '/member/:username/:section', builder: (_, state) => page('Page ${state.pathParameters['section']}')),
       GoRoute(path: '/title/:type/:id', builder: (_, state) => page('Fiche ${state.pathParameters['id']}')),
+      GoRoute(path: '/comments/:id', builder: (_, state) => page('Commentaire ${state.pathParameters['id']}')),
       GoRoute(path: '/lists/:id', builder: (_, state) => page('Liste ${state.pathParameters['id']}')),
     ],
   );
