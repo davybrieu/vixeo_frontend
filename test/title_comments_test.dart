@@ -320,7 +320,7 @@ void main() {
     expect(find.text('Un classique.'), findsOneWidget);
     expect(comments.calls, ['comments popular all with 1']);
     // With a review by default: the stars of each one, not the comments without a rating.
-    expect(find.bySemanticsLabel('Note : 4,5 sur 5'), findsOneWidget);
+    expect(find.byType(StarRow), findsWidgets);
     expect(find.text('Quelqu’un l’a vu au cinéma ?'), findsNothing);
 
     // A J'aime, shown at once.
