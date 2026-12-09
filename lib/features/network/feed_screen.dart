@@ -81,7 +81,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           options: [for (final t in FeedTab.values) (t, t.label)],
           selected: _tab,
         );
-        if (choice != null) _select(choice.$1);
+        if (choice?.$1 case final tab?) _select(tab);
       }),
     ],
     onReset: () => _tab == FeedTab.forYou ? null : () => _select(FeedTab.forYou),
