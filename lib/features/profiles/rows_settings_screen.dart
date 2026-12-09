@@ -31,6 +31,8 @@ class RowsSettingsScreen extends ConsumerWidget {
             // The rows the app adds, first: the titles the accounts followed watched (shown when some).
             (key: 'friends_movie', title: 'Films vus par tes amis'),
             (key: 'friends_tv', title: 'Séries vues par tes amis'),
+            // The films at the cinemas near the device (shown when its position is allowed).
+            (key: 'cinemas_nearby', title: 'Au cinéma près de chez vous'),
             ...[for (final s in h.sections) (key: s.key, title: s.title)],
           ],
         );

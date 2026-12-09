@@ -43,6 +43,11 @@ abstract class DeviceLocator {
   /// The system's settings that fix [problem]: the location service, or the app's permissions.
   /// False when nothing opened.
   Future<bool> openSettings(LocationProblem problem);
+
+  /// The device's position **without asking anything**: only when the person already allowed it
+  /// and the location service is on (the « Au cinéma près de chez vous » row of the home and the
+  /// « Au cinéma » section of a film, developer's request, 09/12/2026); null otherwise.
+  Future<GeoPoint?> locateIfAllowed();
 }
 
 class GeolocatorLocator implements DeviceLocator {
@@ -71,6 +76,19 @@ class GeolocatorLocator implements DeviceLocator {
         // Not on this platform (the web).
       }
       throw const LocationFailure(LocationProblem.unavailable);
+    }
+  }
+
+  @override
+  Future<GeoPoint?> locateIfAllowed() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return null;
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.always && permission != LocationPermission.whileInUse) return null;
+      return await locate();
+    } catch (_) {
+      // No location on this device (a TV), not on this platform, too long.
+      return null;
     }
   }
 

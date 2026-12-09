@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../../core/local_store.dart';
 import '../auth/session.dart';
+import '../catalog/catalog_repository.dart';
 import '../catalog/models.dart';
 import 'location.dart';
 
@@ -308,6 +309,25 @@ class CinemasRepository {
     ),
   );
 
+  /// `GET /cinemas/nearby?tmdb_id=`: the cinemas near [point] that show this film on [date], the
+  /// nearest first (20), each with this film's showtimes only.
+  Future<CinemasPage> showing(int tmdbId, GeoPoint point, String date) async => CinemasPage.fromJson(
+    await _api.get(
+      '/cinemas/nearby',
+      query: {'lat': point.lat, 'lng': point.lng, 'date': date, 'tmdb_id': tmdbId},
+    ),
+  );
+
+  /// `GET /cinemas/nearby/movies`: the TMDb ids of the films shown near [point] today, those of the
+  /// most cinemas first (40 at most).
+  Future<List<int>> moviesNearby(GeoPoint point) async {
+    final json = await _api.get('/cinemas/nearby/movies', query: {'lat': point.lat, 'lng': point.lng});
+    return [
+      for (final item in json['data'] is List ? json['data'] as List : const [])
+        if (item is Map && item['tmdb_id'] is int) item['tmdb_id'] as int,
+    ];
+  }
+
   /// `GET /cinemas/places`: towns and addresses of France.
   Future<List<CinemaPlace>> places(String search) async {
     final json = await _api.get('/cinemas/places', query: {'q': search});
@@ -378,6 +398,59 @@ final cinemaOriginProvider = FutureProvider<CinemaOrigin>((ref) async {
 final nearbyCinemasProvider = FutureProvider.autoDispose.family<Paged<NearbyCinema>, NearbyQuery>((ref, query) {
   ref.watch(sessionProvider.select((session) => session.profile?.id));
   return ref.read(cinemasRepositoryProvider).nearby(query);
+});
+
+/// The device's position when the person already allowed it (never asks; once per launch, again
+/// with [ref.invalidate]); null without it: the home row and the film's section are not shown.
+final devicePositionProvider = FutureProvider<GeoPoint?>((ref) async {
+  try {
+    return await ref.read(deviceLocatorProvider).locateIfAllowed();
+  } catch (_) {
+    return null;
+  }
+});
+
+/// The `list` of the « Au cinéma près de chez vous » row: its « Voir tout » is « Sorties ».
+const nearbyCinemasList = 'cinemas';
+
+/// « Au cinéma près de chez vous » (developer's request, 09/12/2026): a home row made by the app,
+/// the films shown today in the cinemas near the device, those of the most cinemas first (20).
+/// Null without the device's position (never asked here), or when nothing is shown nearby or it
+/// fails: the home never waits for it. Its key (`cinemas_nearby`) is arranged and hidden like the
+/// others (« Rangées de l’accueil »).
+final cinemasNearbyRowProvider = FutureProvider.autoDispose<Section?>((ref) async {
+  final session = ref.watch(sessionProvider);
+  if (!session.isSignedIn || session.profile == null) return null;
+  try {
+    final point = await ref.watch(devicePositionProvider.future);
+    if (point == null) return null;
+    final ids = await ref.read(cinemasRepositoryProvider).moviesNearby(point);
+    if (ids.isEmpty) return null;
+    final refs = [for (final id in ids.take(20)) (type: MediaType.movie, id: id)];
+    final titles = await ref.watch(titlesByIdProvider(titlesKey(refs)).future);
+    final items = [
+      for (final title in refs) ?titles[title],
+    ];
+    if (items.isEmpty) return null;
+    return Section(
+      key: 'cinemas_nearby',
+      title: 'Au cinéma près de chez vous',
+      type: MediaType.movie,
+      list: nearbyCinemasList,
+      items: items,
+      total: ids.length,
+    );
+  } catch (_) {
+    return null;
+  }
+});
+
+/// « Au cinéma » of a film's page: the cinemas near the device showing it on a day (`yyyy-mm-dd`);
+/// null without the device's position.
+final filmShowtimesProvider = FutureProvider.autoDispose.family<CinemasPage?, (int, String)>((ref, key) async {
+  final point = await ref.watch(devicePositionProvider.future);
+  if (point == null) return null;
+  return ref.read(cinemasRepositoryProvider).showing(key.$1, point, key.$2);
 });
 
 /// Towns and addresses for a search of 3 letters or more.

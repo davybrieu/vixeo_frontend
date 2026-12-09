@@ -9,6 +9,7 @@ import '../../core/device/layout.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/page_header.dart';
+import '../cinemas/cinemas.dart';
 import '../library/library.dart';
 import '../profiles/row_preferences.dart';
 import '../search/search_filters.dart' show SearchFilters;
@@ -34,6 +35,7 @@ class HomeScreen extends ConsumerWidget {
       ref.invalidate(homeProvider);
       ref.invalidate(titleListProvider((MediaType.tv, friendsWatchedList, 1, const SearchFilters())));
       ref.invalidate(titleListProvider((MediaType.movie, friendsWatchedList, 1, const SearchFilters())));
+      ref.invalidate(devicePositionProvider);
       await Future.wait([ref.read(homeProvider.future), ref.read(libraryProvider.notifier).refresh()]);
     }
 
@@ -55,7 +57,10 @@ class HomeScreen extends ConsumerWidget {
         final friends = [
           for (final type in const [MediaType.movie, MediaType.tv]) ?ref.watch(friendsWatchedProvider(type)).value,
         ];
-        final sections = [...friends, ...data.sections];
+        // « Au cinéma près de chez vous » next, when the device's position is allowed (developer's
+        // request, 09/12/2026).
+        final cinemas = ref.watch(cinemasNearbyRowProvider).value;
+        final sections = [...friends, ?cinemas, ...data.sections];
         final shown = Home(
           featured: data.featured,
           sections: rowPreferences.visible(sections, (section) => section.key),
@@ -68,6 +73,15 @@ class HomeScreen extends ConsumerWidget {
             : _LargeHome(home: shown, resume: resume);
       },
     );
+  }
+}
+
+/// « Voir tout » of a row: the whole list; « Sorties » for the films at the cinema nearby.
+void _seeAll(BuildContext context, Section section) {
+  if (section.list == nearbyCinemasList) {
+    context.go('/releases');
+  } else {
+    context.push(TitleListScreen.location(section.type, section.list, section.title));
   }
 }
 
@@ -107,7 +121,7 @@ class _PhoneHome extends StatelessWidget {
           _HomeRow(
             section: section,
             // The round arrow on the right of the title: the whole list.
-            onSeeAll: () => context.push(TitleListScreen.location(section.type, section.list, section.title)),
+            onSeeAll: () => _seeAll(context, section),
           ),
         ],
       ],
@@ -203,8 +217,7 @@ class _LargeHomeState extends State<_LargeHome> {
                   for (final (index, section) in widget.home.sections.indexed) ...[
                     _HomeRow(
                       section: section,
-                      onSeeAll: () =>
-                          context.push(TitleListScreen.location(section.type, section.list, section.title)),
+                      onSeeAll: () => _seeAll(context, section),
                       onFocused: _hero.select,
                       onHovered: _hero.hover,
                       // Nothing to resume: the first card of the first list takes the focus.

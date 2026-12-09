@@ -10,10 +10,12 @@ import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/core/widgets/common.dart';
 import 'package:vixeo/core/widgets/focusable.dart';
 import 'package:vixeo/features/catalog/catalog_repository.dart';
-import 'package:vixeo/features/catalog/models.dart' show MediaItem, MediaType, RatingSite, SiteRating, TitleRatings;
+import 'package:vixeo/features/catalog/models.dart'
+    show MediaItem, MediaType, RatingSite, SiteRating, TitleDetails, TitleRatings;
 import 'package:vixeo/features/cinemas/cinema_place_screen.dart';
 import 'package:vixeo/features/cinemas/cinemas.dart';
 import 'package:vixeo/features/cinemas/cinemas_screen.dart';
+import 'package:vixeo/features/cinemas/film_cinemas.dart';
 import 'package:vixeo/features/cinemas/location.dart';
 
 // « Sorties » (developer's request, 30/11/2026): the cinemas near the device's position (or a
@@ -54,6 +56,9 @@ class _Locator implements DeviceLocator {
     settings.add(problem);
     return true;
   }
+
+  @override
+  Future<GeoPoint?> locateIfAllowed() async => result is GeoPoint ? result as GeoPoint : null;
 }
 
 Map<String, dynamic> _cinema({String id = 'ugc', String name = 'UGC Ciné Cité Les Halles', String? logo}) => {
@@ -399,5 +404,75 @@ void main() {
     await tester.tap(find.text('Actualiser'));
     await tester.pumpAndSettle();
     expect(setup.asked.length, greaterThan(asked));
+  });
+
+  // « Au cinéma près de chez vous » on a film's page (developer's request, 09/12/2026).
+  Future<List<String>> pumpFilm(WidgetTester tester, {bool today = true}) async {
+    tester.view.physicalSize = const Size(430, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final asked = <String>[];
+    final todayKey = cinemaDateKey(DateTime.now());
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          externalLinksProvider.overrideWithValue(_RecordingLinks()),
+          filmShowtimesProvider.overrideWith((ref, key) async {
+            asked.add('${key.$1} ${key.$2}');
+            return CinemasPage.fromJson(_page(key.$2 == todayKey && today ? [_cinema()] : []));
+          }),
+        ],
+        child: MaterialApp(
+          theme: buildVixeoTheme(),
+          home: const Scaffold(
+            body: SingleChildScrollView(
+              child: FilmCinemasSection(
+                title: TitleDetails(id: 693134, type: MediaType.movie, title: 'Dune : Deuxième partie'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return asked;
+  }
+
+  testWidgets('a film\'s page: the cinemas near the device that show it, with their showtimes', (tester) async {
+    final asked = await pumpFilm(tester);
+    expect(asked, ['693134 ${cinemaDateKey(DateTime.now())}']);
+    expect(find.text('Au cinéma près de chez vous'), findsOneWidget);
+    expect(find.text('UGC Ciné Cité Les Halles'), findsOneWidget);
+    expect(find.text('1,1 km · 7 place de la Rotonde · Paris'), findsOneWidget);
+    expect(find.byType(ShowtimeChip), findsNWidgets(2));
+    // Not the film again: it is its page.
+    expect(find.text('Dune : Deuxième partie'), findsNothing);
+
+    // Another day: nothing there.
+    await tester.tap(find.text('Demain'));
+    await tester.pumpAndSettle();
+    expect(asked.length, 2);
+    expect(find.text('Aucune séance'), findsOneWidget);
+    expect(find.byType(ShowtimeChip), findsNothing);
+  });
+
+  testWidgets('a film\'s page: no section without a showtime nearby today (or without a position)', (tester) async {
+    await pumpFilm(tester, today: false);
+    expect(find.text('Au cinéma près de chez vous'), findsNothing);
+  });
+
+  test('the device\'s position is never asked for the home row nor a film\'s page', () async {
+    final locator = _Locator((lat: 48.853, lng: 2.369));
+    final container = ProviderContainer(overrides: [deviceLocatorProvider.overrideWithValue(locator)]);
+    addTearDown(container.dispose);
+    expect(await container.read(devicePositionProvider.future), (lat: 48.853, lng: 2.369));
+    expect(locator.asked, 0);
+
+    final refused = ProviderContainer(
+      overrides: [deviceLocatorProvider.overrideWithValue(_Locator(LocationProblem.denied))],
+    );
+    addTearDown(refused.dispose);
+    expect(await refused.read(devicePositionProvider.future), isNull);
   });
 }

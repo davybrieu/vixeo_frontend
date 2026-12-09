@@ -328,6 +328,29 @@ class ExpandedCinemas extends Notifier<Set<String>> {
 /// rating (IMDb, else TMDb: [titleItems]) and their showtimes of the day, folded at first. A press on
 /// the card unfolds or folds its films; a press on the logo opens the cinema's website (developer's request,
 /// 07/12/2026).
+/// A cinema's logo alone (the icon of its website), no background nor rounded corners; without
+/// one, its initials.
+class CinemaLogo extends StatelessWidget {
+  const CinemaLogo({super.key, required this.cinema, required this.size});
+
+  final NearbyCinema cinema;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: NetImage(
+      url: cinema.logoUrl,
+      seed: cinema.name.hashCode,
+      fit: BoxFit.contain,
+      plain: true,
+      fallback: Center(
+        child: Text(cinema.initials, style: VxText.title(size * 0.36, color: VxColors.text)),
+      ),
+    ),
+  );
+}
+
 class CinemaCard extends ConsumerWidget {
   const CinemaCard({super.key, required this.cinema, this.titleItems = const {}});
 
@@ -341,20 +364,8 @@ class CinemaCard extends ConsumerWidget {
     final padding = layout.size(14, tv: 22);
     final site = cinema.ticketingUrl ?? cinema.website;
     final siteUri = site == null ? null : Uri.tryParse(site);
-    final logoSize = layout.size(44, tv: 68);
     final collapsed = !ref.watch(expandedCinemasProvider).contains(cinema.id);
-    final logo = SizedBox.square(
-      dimension: logoSize,
-      child: NetImage(
-        url: cinema.logoUrl,
-        seed: cinema.name.hashCode,
-        fit: BoxFit.contain,
-        plain: true,
-        fallback: Center(
-          child: Text(cinema.initials, style: VxText.title(logoSize * 0.36, color: VxColors.text)),
-        ),
-      ),
-    );
+    final logo = CinemaLogo(cinema: cinema, size: layout.size(44, tv: 68));
 
     return Container(
       padding: EdgeInsets.all(padding),

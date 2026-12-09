@@ -17,6 +17,7 @@ import '../../core/widgets/menu.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/focus_navigation.dart';
 import '../auth/session.dart';
+import '../cinemas/film_cinemas.dart';
 import '../library/actions.dart';
 import '../network/actions.dart' show canRecommend, recommendToFriend;
 import '../profiles/no_spoiler.dart';
@@ -994,6 +995,9 @@ List<Widget> _lowerSections(BuildContext context, Layout layout, TitleDetails t)
   final gap = SizedBox(height: layout.sectionGap);
   return [
     if (t.type == MediaType.tv && t.seasons.isNotEmpty) ...[gap, _Episodes(title: t)],
+    // The cinemas near the device showing the film (developer's request, 09/12/2026): nothing
+    // without the device's position or a showtime today.
+    if (t.type == MediaType.movie) FilmCinemasSection(title: t, gap: layout.sectionGap),
     if (t.cast.isNotEmpty) ...[gap, _PeopleRow(title: t, crew: false)],
     if (t.crew.isNotEmpty) ...[gap, _PeopleRow(title: t, crew: true)],
     if (t.recommended.isNotEmpty) ...[
