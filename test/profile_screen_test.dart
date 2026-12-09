@@ -654,7 +654,14 @@ void main() {
     // No channels in a member's list.
     expect(find.text('Chaînes TV'), findsNothing);
 
-    await tester.tap(find.text('Séries'));
+    // « Filtrer » at the top right (developer's request, 09/12/2026): « Type : Séries ».
+    await tester.tap(
+      find.byWidgetPredicate((w) => w is VxFocusable && (w.semanticLabel ?? '').startsWith('Filtrer')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Type : Tout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Séries').last);
     await tester.pumpAndSettle();
     expect(find.byType(PosterCard), findsOneWidget);
 

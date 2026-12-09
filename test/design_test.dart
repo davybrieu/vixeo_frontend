@@ -20,7 +20,7 @@ import 'package:vixeo/features/library/my_list_screen.dart';
 import 'package:vixeo/features/profiles/profile_preferences_screen.dart';
 import 'package:vixeo/features/profiles/profile_settings_screen.dart';
 import 'package:vixeo/features/profiles/settings_rows.dart';
-import 'package:vixeo/features/search/filter_bar.dart';
+import 'package:vixeo/core/widgets/focusable.dart';
 import 'package:vixeo/features/search/search_screen.dart';
 import 'package:vixeo/features/tmdb/tmdb.dart';
 
@@ -106,13 +106,17 @@ Future<void> pumpPage(
   await tester.pumpAndSettle();
 }
 
-/// Where the title, the search field and the filters of a page header are.
-List<double> headerLayout(WidgetTester tester, String title) => [
-  tester.getTopLeft(find.text(title)).dy,
-  tester.getTopLeft(find.byType(VxSearchField)).dy,
-  tester.getTopLeft(find.byType(FilterBar)).dy,
-  tester.getTopLeft(find.byType(VxSearchField)).dx,
-];
+/// Where the title, the search field and « Filtrer » (top right, developer's request, 09/12/2026)
+/// of a page header are.
+List<double> headerLayout(WidgetTester tester, String title) {
+  final filter = find.byWidgetPredicate((w) => w is VxFocusable && (w.semanticLabel ?? '').startsWith('Filtrer'));
+  return [
+    tester.getTopLeft(find.text(title)).dy,
+    tester.getTopLeft(find.byType(VxSearchField)).dy,
+    tester.getTopLeft(filter).dy,
+    tester.getTopLeft(find.byType(VxSearchField)).dx,
+  ];
+}
 
 void main() {
   testWidgets('Recherche and À voir share the same header and spacing', (tester) async {
