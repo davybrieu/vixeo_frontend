@@ -68,10 +68,18 @@ class SearchFilterButton extends ConsumerWidget {
     final active = filters.hasTitleFilters || (typeInMenu && filters.kind != SearchKind.all);
 
     Future<void> open() async {
-      final f = filters;
+      // The menu stays open: it shows the filters as they are after each choice.
+      var current = filters;
+      void onChanged(SearchFilters changed) {
+        current = changed;
+        this.onChanged(changed);
+      }
+
       await showFilterMenu(
         context,
-        items: [
+        items: () {
+          final f = current;
+          return [
           if (typeInMenu)
             FilterMenuItem('Type', f.kind.label, () async {
               final choice = await showVxChoice<SearchKind>(
@@ -107,8 +115,13 @@ class SearchFilterButton extends ConsumerWidget {
               if (range != null) onChanged(f.copyWith(minVotes: () => range.$1, maxVotes: () => range.$2));
             }),
           ],
-        ],
-        onReset: active ? () => onChanged(cleared(f, kind: typeInMenu)) : null,
+        ];
+        },
+        onReset: () {
+          final f = current;
+          final on = f.hasTitleFilters || (typeInMenu && f.kind != SearchKind.all);
+          return on ? () => onChanged(cleared(f, kind: typeInMenu)) : null;
+        },
       );
     }
 

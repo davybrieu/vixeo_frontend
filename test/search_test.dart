@@ -140,12 +140,20 @@ Future<void> openFilter(WidgetTester tester, String item) async {
   await tester.pumpAndSettle();
 }
 
+/// « Filtrer » stays open after a choice (developer's request, 09/12/2026): a tap outside closes it.
+Future<void> closeFilterMenu(WidgetTester tester) async {
+  if (find.text('Filtrer').evaluate().isEmpty) return;
+  await tester.tapAt(const Offset(4, 4));
+  await tester.pumpAndSettle();
+}
+
 /// « Réinitialiser les filtres » of « Filtrer ».
 Future<void> resetFilters(WidgetTester tester) async {
   await tester.tap(headerAction('Filtrer'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Réinitialiser les filtres'));
   await tester.pumpAndSettle();
+  await closeFilterMenu(tester);
 }
 
 /// [option] of « Trier » ([chip] « Tri : ») or of a line of « Filtrer ».
@@ -158,6 +166,7 @@ Future<void> choose(WidgetTester tester, String chip, String option) async {
   }
   await tester.tap(find.text(option).last);
   await tester.pumpAndSettle();
+  if (chip != 'Tri :') await closeFilterMenu(tester);
 }
 
 /// Opens the two-thumb slider of [chip] and moves its thumbs with the arrow keys, like a remote:
@@ -180,6 +189,7 @@ Future<void> slide(WidgetTester tester, String chip, {int start = 0, int end = 0
   }
   await tester.tap(find.text('Appliquer'));
   await tester.pumpAndSettle();
+  await closeFilterMenu(tester);
 }
 
 void main() {
@@ -368,6 +378,9 @@ void main() {
     expect(find.text('Sans limite de votants'), findsOneWidget);
     await tester.tap(find.text('Appliquer'));
     await tester.pumpAndSettle();
+    // Still open, with the new value; a tap outside closes it.
+    expect(find.text('Votants : tous'), findsOneWidget);
+    await closeFilterMenu(tester);
     expect(fake.titleQueries.last.filters.minVotes, isNull);
     await choose(tester, 'Tri :', 'Mieux notés');
     expect(fake.titleQueries.last.filters.sort, SearchSort.rating);

@@ -14,7 +14,6 @@ import '../../core/widgets/choice.dart';
 import '../../core/widgets/filter_menu.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
-import '../../core/widgets/tabs.dart';
 import '../../core/widgets/page_header.dart';
 import '../auth/session.dart';
 import '../catalog/models.dart';
@@ -102,8 +101,10 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
   CommentSort _sort = CommentSort.popular;
   bool _following = false;
 
-  /// A title's comments: with a review (by default) or without; a review's: all.
-  late CommentReviews? _reviews = widget.target.reviewId == null ? CommentReviews.withReview : null;
+  /// A title's comments with a review, without, or both (null, by default); a review's: all.
+  CommentReviews? _reviews;
+
+  bool get _onTitle => widget.target.reviewId == null;
 
   /// At least this rating (on 10), with a review; null: any.
   double? _minRating;
@@ -181,13 +182,15 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
     _load(reset: true);
   }
 
-  /// A filter other than the default ones (with a review, any rating).
-  bool get _filtered => _reviews == CommentReviews.withoutReview || _minRating != null;
+  /// A filter other than the default ones (everyone, with and without a review, any rating).
+  bool get _filtered => _following || _reviews != null || _minRating != null;
 
   void _resetFilters() {
     setState(() {
-      _reviews = CommentReviews.withReview;
+      _following = false;
+      _reviews = null;
       _minRating = null;
+      if (_sort.byRating) _sort = CommentSort.popular;
     });
     _load(reset: true);
   }
@@ -196,15 +199,15 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
     final choice = await showVxChoice<CommentReviews>(
       context,
       title: 'Afficher',
-      options: [for (final reviews in CommentReviews.values) (reviews, reviews.label)],
+      options: [(null, 'Les deux'), for (final reviews in CommentReviews.values) (reviews, reviews.label)],
       selected: _reviews,
     );
-    final reviews = choice?.$1;
-    if (reviews == null || reviews == _reviews || !mounted) return;
+    if (choice == null || choice.$1 == _reviews || !mounted) return;
+    final reviews = choice.$1;
     setState(() {
       _reviews = reviews;
-      // Without a review: no rating to sort or filter by.
-      if (reviews == CommentReviews.withoutReview) {
+      // Not only reviews: no rating to sort or filter by.
+      if (reviews != CommentReviews.withReview) {
         _minRating = null;
         if (_sort.byRating) _sort = CommentSort.popular;
       }
@@ -229,8 +232,16 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
     _load(reset: true);
   }
 
-  void _tab(bool following) {
-    if (following == _following) return;
+  /// « Comptes »: everyone (by default) or only the accounts I follow, and mine.
+  Future<void> _chooseAccounts() async {
+    final choice = await showVxChoice<bool>(
+      context,
+      title: 'Comptes',
+      options: const [(false, 'Tous'), (true, 'Abonnements')],
+      selected: _following,
+    );
+    final following = choice?.$1;
+    if (following == null || following == _following || !mounted) return;
     setState(() => _following = following);
     _load(reset: true);
   }
@@ -296,24 +307,25 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
         await widget.onRefresh?.call();
         await _load(reset: true);
       },
-      // « Filtrer » (with or without a review, the minimum rating) and « Trier » at the top right,
-      // as on every page (developer's request, 09/12/2026).
+      // « Filtrer » (everyone or the accounts I follow, with or without a review or both, the
+      // minimum rating) and « Trier » at the top right, as on every page; no « Tous » /
+      // « Abonnements » tabs (developer's request, 09/12/2026).
       actions: [
-        if (_reviews case final reviews?)
-          FilterAction(
+        FilterAction(
             active: _filtered,
             onPressed: () => showFilterMenu(
               context,
-              items: [
-                FilterMenuItem('Afficher', reviews.label, _chooseReviews),
-                if (reviews == CommentReviews.withReview)
+              items: () => [
+                FilterMenuItem('Comptes', _following ? 'Abonnements' : 'Tous', _chooseAccounts),
+                if (_onTitle) FilterMenuItem('Afficher', _reviews?.label ?? 'Les deux', _chooseReviews),
+                if (_reviews == CommentReviews.withReview)
                   FilterMenuItem(
                     'Note minimale',
                     _minRating == null ? 'toutes' : '${formatReviewScore(_minRating!)}/5',
                     _chooseMinRating,
                   ),
               ],
-              onReset: _filtered ? _resetFilters : null,
+              onReset: () => _filtered ? _resetFilters : null,
             ),
           ),
         SortAction(current: _sort.label, active: _sort != CommentSort.popular, onPressed: _chooseSort),
@@ -329,8 +341,6 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
           ),
           SizedBox(height: layout.space(VxSpace.s)),
         ],
-        CommentTabs(following: _following, onSelected: _tab, autofocus: true),
-        SizedBox(height: layout.space(VxSpace.xs)),
         if (_comments.isEmpty && !_loading)
           _error != null
               ? ErrorPanel(error: _error!, onRetry: () => _load(reset: true))
@@ -352,8 +362,10 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
                 )
               : EmptyState(
                   icon: Icons.forum_outlined,
-                  title: 'Aucun commentaire',
-                  message: canWrite
+                  title: _onTitle ? 'Aucun commentaire ni avis' : 'Aucun commentaire',
+                  message: _reviews != null
+                      ? 'Aucun commentaire ne correspond à ces filtres.'
+                      : canWrite
                       ? 'Personne n’a encore commenté : appuyez sur « + » pour lancer la conversation.'
                       : 'Personne n’a encore commenté.',
                 ),
@@ -372,24 +384,6 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
       ],
     );
   }
-}
-
-/// « Tous » / « Abonnements » of the comments.
-class CommentTabs extends StatelessWidget {
-  const CommentTabs({super.key, required this.following, required this.onSelected, this.autofocus = false});
-
-  final bool following;
-  final ValueChanged<bool> onSelected;
-  final bool autofocus;
-
-  /// The tabs of every page (developer's request, 02/12/2026): [VxTabs].
-  @override
-  Widget build(BuildContext context) => VxTabs(
-    labels: const ['Tous', 'Abonnements'],
-    selected: following ? 1 : 0,
-    autofocus: autofocus,
-    onSelected: (i) => onSelected(i == 1),
-  );
 }
 
 /// « + » at the bottom right of the comments: writes one (its own page).

@@ -485,14 +485,15 @@ lib/
 - **Onglets et boutons d'en-tête : les mêmes partout** (demande du développeur, 02/12/2026) :
   tout onglet est **`VxTabs`** (`core/widgets/tabs.dart`), fait des puces des jours de « Sorties »
   (`FilterChipButton`, `core/widgets/chips.dart`, avec `FilterBar` ; `search/filter_bar.dart` les
-  réexporte) : page de profil, « Affiches / Arrière-plans / Logos »,
-  « Tous / Abonnements » des commentaires (`CommentTabs`). Une action de page écrite avec un mot
+  réexporte) : page de profil, « Affiches / Arrière-plans / Logos ». Une action de page écrite avec un mot
   (« Publier », « Enregistrer », « Continuer ») est un **`VxButton(dense: true)`**, jamais un texte
   seul ; une action sans mot est une icône (`VxHeaderAction`). Charte, § 7 et § 13.
 - **Filtres et tri : le même système partout** (demande du développeur, 09/12/2026 ;
   `core/widgets/filter_menu.dart`) : en haut à droite de la page, **`FilterAction`** (« Filtrer »,
   vert quand un filtre est actif) ouvre `showFilterMenu` (une ligne par filtre, `FilterMenuItem` :
-  « Genre : Drame », un appui ouvre son choix ; « Réinitialiser les filtres », qui garde l'ordre) et
+  « Genre : Drame », un appui ouvre son choix ; « Réinitialiser les filtres », qui garde l'ordre ;
+  **le menu reste ouvert** après un choix, avec les nouvelles valeurs : seul un appui à côté ou Retour
+  le ferme, demande du développeur, 09/12/2026) et
   **`SortAction`** (« Trier : … », `showSortMenu`). Recherche (`SearchFilterButton`,
   `SearchSortButton` ; plus de puces de types : toujours « Tout » ; rien pour Personnes et
   Comptes), « À voir », J'aime et titres vus, les miens et ceux d'un membre (le type dans « Filtrer »,
@@ -790,7 +791,7 @@ lib/
     pour écrire, `_RatingPicker` : « Votre note (facultatif) », 5 étoiles par demi-étoiles, « Retirer »,
     sur un commentaire du titre seulement, ni réponse ni commentaire d'avis ; l'API en fait aussi la
     note de mon avis, `TmdbRatings.refreshAfter` ; les étoiles sur le commentaire, `rating`, `StarRow` ;
-    sous les onglets, **« Avec avis » (par défaut) / « Sans avis »** (`CommentReviews`, `reviews` de
+    dans « Filtrer », **« Afficher : Les deux » (par défaut, demande du développeur, 09/12/2026) / « Avec avis » / « Sans avis »** (`CommentReviews`, `reviews` de
     l'API) et, avec avis, **« Note minimale »** (1 à 5 étoiles, `min_rating`) ; le tri ajoute
     « Meilleures notes » et « Moins bonnes notes » avec avis, `CommentSort` ; **la première étoile
     collée à gauche**, `RatingStars(alignment:)`. **Ces avis remplacent les anciens** (même jour) :
@@ -809,8 +810,9 @@ lib/
     ou sur TV, la page « Noter » d'un titre.) (`/title/:type/:id/comments?title=`, **sans le nom du titre**, demande
     du développeur, 02/12/2026 ; les GIF **s'animent tout seuls**, `NetImage(animated: true)`) ; la page d'un avis montre
     l'avis puis ses commentaires. En-tête « Commentaires » avec **le tri à droite** (icône filtre,
-    `showVxChoice` : « Populaires » / « Récents »), puis **« Tous » / « Abonnements »** (`CommentTabs`,
-    les onglets `VxTabs` ; « Abonnements » = les comptes suivis et les miens, `filter=following`), les
+    `showVxChoice` : « Populaires » / « Récents »), puis, dans « Filtrer » (plus d'onglets, demande du
+    développeur, 09/12/2026), **« Comptes : Tous / Abonnements »** (« Abonnements » = les comptes suivis
+    et les miens, `filter=following`), les
     commentaires 20 par 20 **l'un sous l'autre, séparés par un trait** (`CommentPost` : avatar, nom
     et date, « … », le texte avec ses **mentions** « @pseudo » en vert (`MentionText`, un appui ouvre
     la page du membre ; l'API notifie le membre mentionné, `title_comment_mention`) ; **« Traduit depuis l’anglais · Afficher l’original »** quand l'API l'a

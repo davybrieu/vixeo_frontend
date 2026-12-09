@@ -263,11 +263,13 @@ class _MemberReviewsScreenState extends ConsumerState<MemberReviewsScreen> {
 
   /// « Filtrer », top right: the type, the genre, the rating and the years, each with its choice.
   Future<void> _chooseFilter(List<String> genres) async {
-    final f = _filters;
     double? half(double? v) => v == null ? null : v / 2;
+    // The menu stays open: each line reads the filters as they are now.
     await showFilterMenu(
       context,
-      items: [
+      items: () {
+        final f = _filters;
+        return [
         FilterMenuItem('Type', _typeLabel(f.type), () async {
           final type = await showVxChoice<MediaType>(
             context,
@@ -303,8 +305,9 @@ class _MemberReviewsScreenState extends ConsumerState<MemberReviewsScreen> {
           final picked = await pickYearRange(context, from: f.yearFrom, to: f.yearTo);
           if (picked != null) _apply(_filters.copyWith(years: picked));
         }),
-      ],
-      onReset: f.filtered ? () => _apply(ReviewFilters(sort: f.sort)) : null,
+      ];
+      },
+      onReset: () => _filters.filtered ? () => _apply(ReviewFilters(sort: _filters.sort)) : null,
     );
   }
 

@@ -357,14 +357,14 @@ void main() {
     expect(find.text('Commentaires et avis'), findsOneWidget);
     // Not the title's name (developer's request, 02/12/2026).
     expect(find.text('Fight Club'), findsNothing);
-    expect(find.text('Tous'), findsOneWidget);
-    expect(find.text('Abonnements'), findsOneWidget);
+    // No « Tous » / « Abonnements » tabs: in « Filtrer » (developer's request, 09/12/2026).
+    expect(find.text('Abonnements'), findsNothing);
     expect(find.text('Le twist final, quel choc.'), findsOneWidget);
     expect(find.text('Un classique.'), findsOneWidget);
-    expect(comments.calls, ['comments popular all with 1']);
-    // With a review by default: the stars of each one, not the comments without a rating.
+    expect(comments.calls, ['comments popular all - 1']);
+    // With and without a review by default: the stars of the reviews, and the other comments.
     expect(find.byType(StarRow), findsWidgets);
-    expect(find.text('Quelqu’un l’a vu au cinéma ?'), findsNothing);
+    expect(find.text('Quelqu’un l’a vu au cinéma ?'), findsOneWidget);
 
     // A J'aime, shown at once.
     await tester.tap(find.bySemanticsLabel(RegExp('^J’aime, 3 J’aime')));
@@ -388,32 +388,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Tyler n’existe pas.'), findsOneWidget);
 
-    // « Abonnements », then the sort of the header.
-    await tester.tap(find.text('Abonnements'));
+    // « Filtrer » → « Comptes : Abonnements », then the sort of the header.
+    await tester.tap(find.bySemanticsLabel('Filtrer'));
     await tester.pumpAndSettle();
-    expect(comments.calls.last, 'comments popular following with 1');
+    await tester.tap(find.text('Comptes : Tous'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abonnements').last);
+    await tester.pumpAndSettle();
+    expect(comments.calls.last, 'comments popular following - 1');
+    expect(find.text('Comptes : Abonnements'), findsOneWidget);
+    // « Filtrer » stays open after a choice: a tap outside closes it.
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.bySemanticsLabel('Trier : Populaires'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Récents'));
     await tester.pumpAndSettle();
-    expect(comments.calls.last, 'comments recent following with 1');
+    expect(comments.calls.last, 'comments recent following - 1');
     expect(find.bySemanticsLabel('Trier : Récents'), findsOneWidget);
   });
 
   testWidgets('« Avec avis »: a minimum rating and a sort by rating; « Sans avis »: the others', (tester) async {
     final comments = _FakeComments();
     await _pump(tester, comments, '/title/movie/550/comments');
+    Future<void> close() async {
+      // « Filtrer » stays open after a choice (developer's request, 09/12/2026): a tap outside.
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+    }
 
-    // « Filtrer » at the top right (developer's request, 09/12/2026): at least 4 stars (8 on 10).
+    // « Filtrer » at the top right: « Afficher : Les deux » by default; « Avec avis », at least 4
+    // stars (8 on 10), in the same menu.
     await tester.tap(find.bySemanticsLabel('Filtrer'));
     await tester.pumpAndSettle();
+    expect(find.textContaining('Note minimale'), findsNothing);
+    await tester.tap(find.text('Afficher : Les deux'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Avec avis').last);
+    await tester.pumpAndSettle();
+    expect(comments.calls.last, 'comments popular all with 1');
     await tester.tap(find.text('Note minimale : toutes'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('4 étoiles et plus'));
     await tester.pumpAndSettle();
     expect(comments.calls.last, 'comments popular all with ≥8.0 1');
+    await close();
     expect(find.bySemanticsLabel('Filtrer, filtres actifs'), findsOneWidget);
     expect(find.text('Un classique.'), findsNothing);
+    expect(find.text('Quelqu’un l’a vu au cinéma ?'), findsNothing);
 
     // The best rated first.
     await tester.tap(find.bySemanticsLabel('Trier : Populaires'));
@@ -427,20 +450,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Afficher : Avec avis'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sans avis'));
+    await tester.tap(find.text('Sans avis').last);
     await tester.pumpAndSettle();
     expect(comments.calls.last, 'comments popular all without 1');
-    expect(find.text('Quelqu’un l’a vu au cinéma ?'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Filtrer, filtres actifs'));
-    await tester.pumpAndSettle();
     expect(find.textContaining('Note minimale'), findsNothing);
-    // « Réinitialiser les filtres »: back to the reviews.
+    // « Réinitialiser les filtres »: both again.
     await tester.tap(find.text('Réinitialiser les filtres'));
     await tester.pumpAndSettle();
-    expect(comments.calls.last, 'comments popular all with 1');
-    await tester.tap(find.bySemanticsLabel('Trier : Populaires'));
-    await tester.pumpAndSettle();
-    expect(find.text('Meilleures notes'), findsOneWidget);
+    expect(comments.calls.last, 'comments popular all - 1');
+    await close();
+    expect(find.text('Quelqu’un l’a vu au cinéma ?'), findsOneWidget);
+    expect(find.bySemanticsLabel('Filtrer'), findsOneWidget);
   });
 
   testWidgets('« + » asks « Un avis » or « Un commentaire »: a comment has no rating, mine at the top', (tester) async {
@@ -581,12 +601,15 @@ void main() {
     expect(comments.calls.last, 'reviews {genre: Drame, sort: likes}');
     expect(find.bySemanticsLabel('Filtrer, filtres actifs'), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Filtrer, filtres actifs'));
-    await tester.pumpAndSettle();
+    // Still open, with the new value: the type next.
+    expect(find.text('Genre : Drame'), findsOneWidget);
     await tester.tap(find.text('Type : Tout'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Séries'));
+    await tester.tap(find.text('Séries').last);
     await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+
     expect(comments.calls.last, 'reviews {type: tv, genre: Drame, sort: likes}');
     expect(find.text('Aucun résultat'), findsOneWidget);
   });

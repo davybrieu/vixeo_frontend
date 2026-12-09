@@ -433,6 +433,9 @@ void main() {
         }
         await tester.tap(find.text('Appliquer'));
         await tester.pumpAndSettle();
+        // « Filtrer » stays open after a choice: a tap outside closes it.
+        await tester.tapAt(const Offset(4, 4));
+        await tester.pumpAndSettle();
       }
 
       List<String> order() {

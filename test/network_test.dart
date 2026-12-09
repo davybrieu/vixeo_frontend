@@ -601,4 +601,8 @@ Future<void> _showFollowing(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('Abonnements').last);
   await tester.pumpAndSettle();
+  // The menu stays open, with the new value; a tap outside closes it.
+  expect(find.text('Afficher : Abonnements'), findsOneWidget);
+  await tester.tapAt(const Offset(4, 4));
+  await tester.pumpAndSettle();
 }

@@ -340,7 +340,8 @@ enum CommentSort {
   bool get byRating => this == bestRated || this == worstRated;
 }
 
-/// « Commentaires et avis »: the comments with a rating (a review, by default) or without.
+/// « Commentaires et avis »: the comments with a rating (a review) or without; null: both, by
+/// default (developer's request, 09/12/2026).
 enum CommentReviews {
   withReview('with', 'Avec avis'),
   withoutReview('without', 'Sans avis');

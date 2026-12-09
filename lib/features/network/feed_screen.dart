@@ -73,7 +73,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   /// « Filtrer »: « Afficher : Pour toi / Abonnements ».
   Future<void> _chooseTab() => showFilterMenu(
     context,
-    items: [
+    items: () => [
       FilterMenuItem('Afficher', _tab.label, () async {
         final choice = await showVxChoice<FeedTab>(
           context,
@@ -84,7 +84,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         if (choice != null) _select(choice.$1);
       }),
     ],
-    onReset: _tab == FeedTab.forYou ? null : () => _select(FeedTab.forYou),
+    onReset: () => _tab == FeedTab.forYou ? null : () => _select(FeedTab.forYou),
   );
 
   Future<void> _refresh() async {

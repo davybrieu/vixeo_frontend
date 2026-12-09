@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../device/layout.dart';
+import '../theme.dart';
 import 'choice.dart';
+import 'focusable.dart';
 import 'page_header.dart';
 
 // The same filters and order on every page that has them (developer's request, 09/12/2026): two
@@ -18,23 +21,115 @@ class FilterMenuItem {
   final Future<void> Function() onPressed;
 }
 
-/// « Filtrer »: [items], then « Réinitialiser les filtres » when [onReset] is given (a filter is on).
-Future<void> showFilterMenu(BuildContext context, {required List<FilterMenuItem> items, VoidCallback? onReset}) async {
-  final choice = await showVxChoice<int>(
-    context,
-    title: 'Filtrer',
-    options: [
-      for (final (i, item) in items.indexed) (i, '${item.label} : ${item.value}'),
-      if (onReset != null) (-1, 'Réinitialiser les filtres'),
-    ],
-    selected: null,
+/// « Filtrer »: the lines of [items], then « Réinitialiser les filtres » when [onReset] gives an
+/// action (a filter is on). **The menu stays open** (developer's request, 09/12/2026): a line opens
+/// its own choice over it, then the menu shows the new values ([items] and [onReset] are read
+/// again); « Réinitialiser » too. Only Retour or a tap outside closes it.
+Future<void> showFilterMenu(
+  BuildContext context, {
+  required List<FilterMenuItem> Function() items,
+  VoidCallback? Function()? onReset,
+}) {
+  final layout = Layout.of(context);
+  final large = !layout.isPhone;
+  final sheet = _FilterSheet(items: items, onReset: onReset, large: large);
+  if (!large) {
+    return showModalBottomSheet<void>(
+      useRootNavigator: true,
+      context: context,
+      backgroundColor: VxColors.surface,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.7),
+        child: sheet,
+      ),
+    );
+  }
+  return showDialog<void>(
+    context: context,
+    builder: (dialogContext) => Dialog(
+      backgroundColor: VxColors.surface,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: layout.isLarge ? layout.tv(620) : 420,
+          maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.8,
+        ),
+        child: sheet,
+      ),
+    ),
   );
-  final index = choice?.$1;
-  if (index == null || !context.mounted) return;
-  if (index == -1) {
-    onReset?.call();
-  } else {
-    await items[index].onPressed();
+}
+
+class _FilterSheet extends StatefulWidget {
+  const _FilterSheet({required this.items, required this.onReset, required this.large});
+
+  final List<FilterMenuItem> Function() items;
+  final VoidCallback? Function()? onReset;
+  final bool large;
+
+  @override
+  State<_FilterSheet> createState() => _FilterSheetState();
+}
+
+class _FilterSheetState extends State<_FilterSheet> {
+  /// The line whose choice was just made: it keeps the focus (TV).
+  int _last = 0;
+
+  Future<void> _open(int index, FilterMenuItem item) async {
+    _last = index;
+    await item.onPressed();
+    // The page has its new filters: the menu shows them, still open.
+    if (mounted) setState(() {});
+  }
+
+  void _reset(VoidCallback reset) {
+    reset();
+    setState(() => _last = 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final s = layout.isLarge ? layout.tv(1) * 1.6 : 1.0;
+    final items = widget.items();
+    final reset = widget.onReset?.call();
+    Widget line(String label, {required VoidCallback onPressed, bool autofocus = false, bool accent = false}) =>
+        VxFocusable(
+          key: ValueKey(label),
+          autofocus: autofocus,
+          borderRadius: 12 * s,
+          semanticLabel: label,
+          onPressed: onPressed,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12 * s, vertical: 13 * s),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(label, style: VxText.body(16 * s, color: accent ? VxColors.accent : VxColors.text)),
+                ),
+                if (!accent) Icon(Icons.chevron_right_rounded, size: 22 * s, color: VxColors.textMuted),
+              ],
+            ),
+          ),
+        );
+    return ListView(
+      shrinkWrap: true,
+      padding: EdgeInsets.fromLTRB(12 * s, 0, 12 * s, 16 * s),
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(12 * s, widget.large ? 20 * s : 0, 12 * s, 12 * s),
+          child: Text('Filtrer', style: VxText.title(20 * s)),
+        ),
+        for (final (i, item) in items.indexed)
+          line(
+            '${item.label} : ${item.value}',
+            autofocus: i == _last.clamp(0, items.length - 1),
+            onPressed: () => _open(i, item),
+          ),
+        if (reset != null) line('Réinitialiser les filtres', accent: true, onPressed: () => _reset(reset)),
+      ],
+    );
   }
 }
 
