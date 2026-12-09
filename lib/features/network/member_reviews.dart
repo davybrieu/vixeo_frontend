@@ -7,13 +7,17 @@ import 'package:go_router/go_router.dart';
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/choice.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
+import '../../core/widgets/page_header.dart' show VxHeaderAction;
 import '../auth/session.dart';
 import '../catalog/catalog_repository.dart' show TitleRef, titlesByIdProvider, titlesKey;
 import '../catalog/models.dart';
 import '../catalog/widgets.dart' show titlePath;
 import '../notifications/inbox.dart' show timeAgo;
+import '../search/filter_bar.dart' show pickRatingRange, pickYearRange;
+import '../search/search_filters.dart' show RangeStops, ratingRangeLabel, yearRangeLabel;
 import '../social/profile_view.dart' show ProfileColumn, ProfileSectionLoading, ProfileSectionMessage;
 import '../tmdb/rating_form.dart' show StarRow;
 import '../tmdb/tmdb.dart' show formatReviewScore;
@@ -52,6 +56,9 @@ class ReviewCommentRow extends StatelessWidget {
         name,
         if (rating != null) '${formatReviewScore(rating)} sur 5',
         if (text.isNotEmpty) text,
+        _count(review.repliesCount, 'commentaire'),
+        _count(review.likesCount, 'J’aime', plural: 'J’aime'),
+        _count(review.viewsCount, 'vue'),
       ].join(', '),
       onPressed: () => context.push('/comments/${review.id}'),
       child: Padding(
@@ -100,11 +107,48 @@ class ReviewCommentRow extends StatelessWidget {
                       style: VxText.body(layout.bodySize, color: VxColors.textSoft, height: 1.35),
                     ),
                   ],
+                  // Its comments, J'aime and views (developer's request, 09/12/2026).
+                  SizedBox(height: layout.space(VxSpace.xs)),
+                  _ReviewCounts(review: review),
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+String _count(int n, String one, {String? plural}) => '$n ${n > 1 ? (plural ?? '${one}s') : one}';
+
+/// A review's comments, J'aime and views, each with its icon.
+class _ReviewCounts extends StatelessWidget {
+  const _ReviewCounts({required this.review});
+
+  final TitleComment review;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final style = VxText.body(layout.captionSize, color: VxColors.textSecondary);
+    final size = layout.size(16, tv: 24);
+    Widget item(IconData icon, int n) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: size, color: VxColors.textSecondary),
+        SizedBox(width: layout.space(VxSpace.xxs)),
+        Text('$n', style: style),
+      ],
+    );
+    return ExcludeSemantics(
+      child: Wrap(
+        spacing: layout.space(VxSpace.m),
+        children: [
+          item(Icons.chat_bubble_outline_rounded, review.repliesCount),
+          item(review.liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, review.likesCount),
+          item(Icons.bar_chart_rounded, review.viewsCount),
+        ],
       ),
     );
   }
@@ -129,7 +173,7 @@ class ProfileTitleReviewsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = Layout.of(context);
-    final page = ref.watch(memberReviewsProvider((username, 1)));
+    final page = ref.watch(memberReviewsProvider((username, 1, const ReviewFilters())));
     final data = page.value;
     if (data == null) {
       return page.hasError
@@ -178,6 +222,9 @@ class _MemberReviewsScreenState extends ConsumerState<MemberReviewsScreen> {
   /// Pages read so far (the next one when the end comes near).
   int _pages = 1;
 
+  /// Type, genre, rating and years, and the sort (developer's request, 09/12/2026).
+  ReviewFilters _filters = const ReviewFilters();
+
   @override
   void initState() {
     super.initState();
@@ -192,9 +239,92 @@ class _MemberReviewsScreenState extends ConsumerState<MemberReviewsScreen> {
     super.dispose();
   }
 
+  (String, int, ReviewFilters) _key(int page) => (widget.username, page, _filters);
+
   void _more() {
-    final last = ref.read(memberReviewsProvider((widget.username, _pages))).value;
+    final last = ref.read(memberReviewsProvider(_key(_pages))).value;
     if (last != null && last.hasMore) setState(() => _pages++);
+  }
+
+  void _apply(ReviewFilters filters) {
+    if (filters == _filters || !mounted) return;
+    setState(() {
+      _filters = filters;
+      _pages = 1;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  static String _typeLabel(MediaType? type) => switch (type) {
+    MediaType.movie => 'Films',
+    MediaType.tv => 'Séries',
+    _ => 'Tout',
+  };
+
+  /// « Filtrer », top right: the type, the genre, the rating and the years, each with its choice.
+  Future<void> _chooseFilter(List<String> genres) async {
+    final f = _filters;
+    final rating = ratingRangeLabel(f.minRating == null ? null : f.minRating! / 2, f.maxRating == null ? null : f.maxRating! / 2);
+    final choice = await showVxChoice<String>(
+      context,
+      title: 'Filtrer',
+      options: [
+        ('type', 'Type : ${_typeLabel(f.type)}'),
+        ('genre', 'Genre : ${f.genre ?? 'Tous'}'),
+        ('rating', rating ?? 'Note : toutes'),
+        ('years', yearRangeLabel(f.yearFrom, f.yearTo) ?? 'Années : toutes'),
+        if (f.filtered) ('reset', 'Réinitialiser les filtres'),
+      ],
+      selected: null,
+    );
+    if (!mounted) return;
+    switch (choice?.$1) {
+      case 'type':
+        final type = await showVxChoice<MediaType>(
+          context,
+          title: 'Type',
+          options: const [(null, 'Tout'), (MediaType.movie, 'Films'), (MediaType.tv, 'Séries')],
+          selected: f.type,
+        );
+        if (type != null) _apply(_filters.copyWith(type: (type.$1,)));
+      case 'genre':
+        final genre = await showVxChoice<String>(
+          context,
+          title: 'Genre',
+          options: [(null, 'Tous les genres'), for (final g in genres) (g, g)],
+          selected: f.genre,
+        );
+        if (genre != null) _apply(_filters.copyWith(genre: (genre.$1,)));
+      case 'rating':
+        final picked = await pickRatingRange(
+          context,
+          title: 'Note',
+          min: f.minRating == null ? null : f.minRating! / 2,
+          max: f.maxRating == null ? null : f.maxRating! / 2,
+          stops: RangeStops.reviewRatings,
+        );
+        // On 5 in the app, on 10 for the API.
+        if (picked != null) {
+          _apply(_filters.copyWith(rating: (picked.$1 == null ? null : picked.$1! * 2, picked.$2 == null ? null : picked.$2! * 2)));
+        }
+      case 'years':
+        final picked = await pickYearRange(context, from: f.yearFrom, to: f.yearTo);
+        if (picked != null) _apply(_filters.copyWith(years: picked));
+      case 'reset':
+        _apply(ReviewFilters(sort: f.sort));
+    }
+  }
+
+  /// « Trier », top right.
+  Future<void> _chooseSort() async {
+    final choice = await showVxChoice<ReviewSort>(
+      context,
+      title: 'Trier par',
+      options: [for (final s in ReviewSort.values) (s, s.label)],
+      selected: _filters.sort,
+    );
+    final sort = choice?.$1;
+    if (sort != null) _apply(_filters.copyWith(sort: sort));
   }
 
   @override
@@ -212,8 +342,9 @@ class _MemberReviewsScreenState extends ConsumerState<MemberReviewsScreen> {
         ],
       );
     }
-    final pages = [for (var p = 1; p <= _pages; p++) ref.watch(memberReviewsProvider((widget.username, p)))];
+    final pages = [for (var p = 1; p <= _pages; p++) ref.watch(memberReviewsProvider(_key(p)))];
     final reviews = [for (final page in pages) ...?page.value?.comments];
+    final genres = pages.first.value?.genres ?? const <String>[];
     // One request per page of 20 (the API gives 100 titles at most at once).
     final posters = {
       for (final page in pages) ..._posters(ref, page.value?.comments ?? const []),
@@ -223,6 +354,20 @@ class _MemberReviewsScreenState extends ConsumerState<MemberReviewsScreen> {
     return NetworkPage(
       title: title,
       controller: _scroll,
+      actions: [
+        VxHeaderAction(
+          icon: Icons.tune_rounded,
+          label: _filters.filtered ? 'Filtrer, filtres actifs' : 'Filtrer',
+          active: _filters.filtered,
+          onPressed: () => _chooseFilter(genres),
+        ),
+        VxHeaderAction(
+          icon: Icons.sort_rounded,
+          label: 'Trier : ${_filters.sort.label}',
+          active: _filters.sort != ReviewSort.recent,
+          onPressed: _chooseSort,
+        ),
+      ],
       onRefresh: () async {
         setState(() => _pages = 1);
         ref.invalidate(memberReviewsProvider);
@@ -231,6 +376,12 @@ class _MemberReviewsScreenState extends ConsumerState<MemberReviewsScreen> {
         if (reviews.isEmpty && !loading)
           error != null
               ? ErrorPanel(error: error, onRetry: () => ref.invalidate(memberReviewsProvider))
+              : _filters.filtered
+              ? const EmptyState(
+                  icon: Icons.filter_alt_off_outlined,
+                  title: 'Aucun résultat',
+                  message: 'Aucun avis ne correspond à ces filtres. Modifiez-les avec le bouton en haut à droite.',
+                )
               : EmptyState(
                   icon: Icons.star_outline_rounded,
                   title: 'Aucun avis',
@@ -246,15 +397,4 @@ class _MemberReviewsScreenState extends ConsumerState<MemberReviewsScreen> {
       ],
     );
   }
-}
-
-/// « Mes avis » (`/reviews`): my reviews, as a member sees them.
-class MyReviewsScreen extends ConsumerWidget {
-  const MyReviewsScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => MemberReviewsScreen(
-    username: ref.watch(sessionProvider.select((s) => s.profile?.username?.trim() ?? '')),
-    mine: true,
-  );
 }

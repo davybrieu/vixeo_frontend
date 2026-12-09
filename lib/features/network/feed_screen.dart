@@ -141,16 +141,20 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const VxPageHeader(title: 'Fil d’actualité'),
-          // « Pour toi » / « Abonnements », under the title, on the reading column.
+          // « Pour toi » / « Abonnements », under the title, against the left edge of the reading
+          // column (developer's request, 09/12/2026), a gap above the content.
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: layout.gutter),
+            padding: EdgeInsets.fromLTRB(layout.gutter, 0, layout.gutter, layout.space(VxSpace.m)),
             child: Center(
               child: ConstrainedBox(
                 constraints: column,
-                child: VxTabs(
-                  labels: [for (final t in FeedTab.values) t.label],
-                  selected: tab.index,
-                  onSelected: (i) => _select(FeedTab.values[i]),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: VxTabs(
+                    labels: [for (final t in FeedTab.values) t.label],
+                    selected: tab.index,
+                    onSelected: (i) => _select(FeedTab.values[i]),
+                  ),
                 ),
               ),
             ),

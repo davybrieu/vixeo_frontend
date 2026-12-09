@@ -238,7 +238,13 @@ String translatedFrom(String? language) {
 /// A page of comments (20): the comments of a title or a review, or the replies to a comment.
 @immutable
 class TitleCommentPage {
-  const TitleCommentPage({required this.comments, this.page = 1, this.lastPage = 1, this.total = 0});
+  const TitleCommentPage({
+    required this.comments,
+    this.page = 1,
+    this.lastPage = 1,
+    this.total = 0,
+    this.genres = const [],
+  });
 
   factory TitleCommentPage.fromJson(Map<String, dynamic> json) {
     final meta = json['meta'] is Map ? json['meta'] as Map : const {};
@@ -250,6 +256,7 @@ class TitleCommentPage {
       page: meta['current_page'] as int? ?? 1,
       lastPage: meta['last_page'] as int? ?? 1,
       total: meta['total'] as int? ?? comments.length,
+      genres: [for (final g in (meta['genres'] as List? ?? const [])) if (g is String && g.isNotEmpty) g],
     );
   }
 
@@ -259,6 +266,9 @@ class TitleCommentPage {
 
   /// Comments in all (every page).
   final int total;
+
+  /// « Mes avis »: the genres of all the member's reviews, to filter by.
+  final List<String> genres;
 
   bool get hasMore => page < lastPage;
 }
@@ -371,8 +381,15 @@ class TitleCommentsRepository {
 
   /// A member's reviews (« Commentaires et avis »): its comments on titles with a rating, the most
   /// recent first.
-  Future<TitleCommentPage> memberReviews(String username, {int page = 1}) async => TitleCommentPage.fromJson(
-    await _api.get('/social/profiles/${Uri.encodeComponent(username)}/title-reviews', query: {'page': page}),
+  Future<TitleCommentPage> memberReviews(
+    String username, {
+    int page = 1,
+    ReviewFilters filters = const ReviewFilters(),
+  }) async => TitleCommentPage.fromJson(
+    await _api.get(
+      '/social/profiles/${Uri.encodeComponent(username)}/title-reviews',
+      query: {'page': page, ...filters.query},
+    ),
   );
 
   /// The replies to a comment, the oldest first.
@@ -510,7 +527,96 @@ final titleCommentThreadProvider = FutureProvider.autoDispose.family<TitleCommen
 });
 
 /// A page of a member's reviews (its rated comments), 20 at a time.
-final memberReviewsProvider = FutureProvider.autoDispose.family<TitleCommentPage, (String, int)>((ref, key) {
+/// A page of a member's reviews: (username, page, filters).
+final memberReviewsProvider = FutureProvider.autoDispose.family<TitleCommentPage, (String, int, ReviewFilters)>((
+  ref,
+  key,
+) {
   ref.watch(sessionProvider.select((s) => s.profile?.id));
-  return ref.read(titleCommentsRepositoryProvider).memberReviews(key.$1, page: key.$2);
+  return ref.read(titleCommentsRepositoryProvider).memberReviews(key.$1, page: key.$2, filters: key.$3);
 });
+
+/// How « Mes avis » is sorted (developer's request, 09/12/2026).
+enum ReviewSort {
+  recent('recent', 'Avis les plus récents'),
+  oldest('oldest', 'Avis les plus anciens'),
+  bestRated('rating', 'Meilleures notes'),
+  worstRated('rating_asc', 'Moins bonnes notes'),
+  newestTitles('year', 'Sortis récemment'),
+  oldestTitles('year_asc', 'Sortis il y a longtemps'),
+  comments('comments', 'Les plus commentés'),
+  likes('likes', 'Les plus aimés'),
+  views('views', 'Les plus vus');
+
+  const ReviewSort(this.api, this.label);
+
+  final String api;
+  final String label;
+}
+
+/// « Mes avis » filtered (developer's request, 09/12/2026): movies or shows, a genre, the rating
+/// (on 10) and the title's years, and sorted.
+@immutable
+class ReviewFilters {
+  const ReviewFilters({
+    this.type,
+    this.genre,
+    this.minRating,
+    this.maxRating,
+    this.yearFrom,
+    this.yearTo,
+    this.sort = ReviewSort.recent,
+  });
+
+  final MediaType? type;
+  final String? genre;
+  final double? minRating;
+  final double? maxRating;
+  final int? yearFrom;
+  final int? yearTo;
+  final ReviewSort sort;
+
+  /// Something narrows the list (the sort aside).
+  bool get filtered =>
+      type != null || genre != null || minRating != null || maxRating != null || yearFrom != null || yearTo != null;
+
+  Map<String, Object> get query => {
+    'type': ?type?.name,
+    'genre': ?genre,
+    'min_rating': ?minRating,
+    'max_rating': ?maxRating,
+    'year_from': ?yearFrom,
+    'year_to': ?yearTo,
+    if (sort != ReviewSort.recent) 'sort': sort.api,
+  };
+
+  ReviewFilters copyWith({
+    (MediaType?,)? type,
+    (String?,)? genre,
+    (double?, double?)? rating,
+    (int?, int?)? years,
+    ReviewSort? sort,
+  }) => ReviewFilters(
+    type: type == null ? this.type : type.$1,
+    genre: genre == null ? this.genre : genre.$1,
+    minRating: rating == null ? minRating : rating.$1,
+    maxRating: rating == null ? maxRating : rating.$2,
+    yearFrom: years == null ? yearFrom : years.$1,
+    yearTo: years == null ? yearTo : years.$2,
+    sort: sort ?? this.sort,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReviewFilters &&
+      other.type == type &&
+      other.genre == genre &&
+      other.minRating == minRating &&
+      other.maxRating == maxRating &&
+      other.yearFrom == yearFrom &&
+      other.yearTo == yearTo &&
+      other.sort == sort;
+
+  @override
+  int get hashCode => Object.hash(type, genre, minRating, maxRating, yearFrom, yearTo, sort);
+}

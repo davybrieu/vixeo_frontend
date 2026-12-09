@@ -7,10 +7,11 @@ import 'package:vixeo/core/api/api_client.dart';
 import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/features/auth/models.dart';
 import 'package:vixeo/features/auth/session.dart';
-import 'package:vixeo/features/catalog/catalog_repository.dart' show TitleRef;
+import 'package:vixeo/features/catalog/catalog_repository.dart' show TitleRef, titlesByIdProvider;
 import 'package:vixeo/features/catalog/models.dart';
 import 'package:vixeo/features/messages/messages.dart' show SharedCard;
 import 'package:vixeo/features/network/comment_composer_screen.dart' show mentionQueryAt, mentionStartAt;
+import 'package:vixeo/features/network/member_reviews.dart';
 import 'package:vixeo/features/network/title_comments.dart';
 import 'package:vixeo/features/tmdb/rating_form.dart' show RatingStars, StarRow;
 import 'package:vixeo/features/network/title_comments_screen.dart';
@@ -148,6 +149,17 @@ class _FakeComments extends TitleCommentsRepository {
     return _comment(9, _lea, body, parent: parentId, rating: rating, attachment: gifId == null ? null : _swing.attachment);
   }
 
+  @override
+  Future<TitleCommentPage> memberReviews(
+    String username, {
+    int page = 1,
+    ReviewFilters filters = const ReviewFilters(),
+  }) async {
+    calls.add('reviews ${filters.query}');
+    final found = top.where((c) => c.rating != null && (filters.type != MediaType.tv)).toList();
+    return TitleCommentPage(comments: found, total: found.length, genres: const ['Action', 'Drame']);
+  }
+
   /// My review of a title: Léa's rated comment.
   @override
   Future<TitleComment?> myReview(TitleRef title) async {
@@ -212,6 +224,7 @@ Future<void> _pump(WidgetTester tester, _FakeComments comments, String location)
         path: '/comments/:id',
         builder: (_, state) => CommentThreadScreen(id: int.parse(state.pathParameters['id']!)),
       ),
+      GoRoute(path: '/reviews', builder: (_, _) => const MemberReviewsScreen(username: 'lea', mine: true)),
       GoRoute(path: '/title/:type/:id', builder: (_, state) => Text('Fiche ${state.pathParameters['id']}')),
     ],
   );
@@ -220,6 +233,7 @@ Future<void> _pump(WidgetTester tester, _FakeComments comments, String location)
       overrides: [
         sessionProvider.overrideWith(_Signed.new),
         titleCommentsRepositoryProvider.overrideWithValue(comments),
+        titlesByIdProvider.overrideWith((ref, key) async => const <TitleRef, MediaItem>{}),
         socialSearchProvider.overrideWith(
           (ref, query) async => query.toLowerCase().startsWith('le')
               ? const [SocialProfile(id: 7, username: 'lea', name: 'Léa')]
@@ -530,6 +544,41 @@ void main() {
     await tester.tap(find.text('Publier'));
     await tester.pumpAndSettle();
     expect(comments.calls.last, contains('(gif swing1)'));
+  });
+
+  testWidgets('« Mes avis »: comments, J’aime and views; filters and sort at the top right', (tester) async {
+    final comments = _FakeComments();
+    await _pump(tester, comments, '/reviews');
+
+    // « Le twist final, quel choc. »: 1 reply, 3 J'aime, 0 views.
+    expect(
+      find.bySemanticsLabel(RegExp('Le twist final, quel choc\\., 1 commentaire, 3 J’aime, 0 vue')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.bySemanticsLabel(RegExp('^Trier')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Les plus aimés'));
+    await tester.pumpAndSettle();
+    expect(comments.calls.last, 'reviews {sort: likes}');
+
+    await tester.tap(find.bySemanticsLabel('Filtrer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Genre : Tous'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Drame'));
+    await tester.pumpAndSettle();
+    expect(comments.calls.last, 'reviews {genre: Drame, sort: likes}');
+    expect(find.bySemanticsLabel('Filtrer, filtres actifs'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Filtrer, filtres actifs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Type : Tout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Séries'));
+    await tester.pumpAndSettle();
+    expect(comments.calls.last, 'reviews {type: tv, genre: Drame, sort: likes}');
+    expect(find.text('Aucun résultat'), findsOneWidget);
   });
 
   testWidgets('« … »: hide, report or block the author of a comment; mine: delete', (tester) async {

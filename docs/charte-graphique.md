@@ -348,6 +348,7 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 09/12/2026 | « Fil d'actualité » : **« Pour toi » / « Abonnements » contre le bord gauche** de la colonne, avec un espace avant le contenu. « Mes avis » : chaque avis montre **ses commentaires, J'aime et vues** (icônes) ; **en haut à droite, « Filtrer »** (type, genre, note, années ; vert quand un filtre est actif) **et « Trier »** (récents, anciens, notes, date de sortie, commentaires, J'aime, vues). |
 | 09/12/2026 | Fiche (téléphone) : **« Partager » et « Personnaliser » restent en haut à droite de l'affiche** et défilent avec elle ; seul le retour reste fixé en haut de l'écran. |
 | 09/12/2026 | **Un seul avis par titre, modifiable** : « + » demande d'abord **« Un avis » ou « Un commentaire »** ; un avis demande sa note (plus « facultatif » ni « Retirer »), un commentaire n'a pas d'étoiles ; « Un avis » (et « Noter ») **modifie le mien** quand il existe (« Enregistrer » à la place de « Publier ») ; « … » d'un de mes commentaires : « Modifier mon avis » / « Modifier le commentaire ». |
 | 09/12/2026 | Page d'un profil : **les boutons du haut (partager, notifications, « ⋮ ») restent sur la bannière** et défilent avec elle (plus fixes en haut de l'écran). « Notifications » : **aucune marge avant l'image ou l'avatar** (le point « non lue » est posé sur le coin de l'avatar). |

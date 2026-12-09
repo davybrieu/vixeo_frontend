@@ -697,7 +697,7 @@ lib/
     « Profil », boutons ronds). Tablette, ordinateur et TV : le rail, avec « Paramètres » en plus.
     **Pas de « Fil d'actualité » ni de « Messages » sur TV** (la TV sert à regarder ; ce qui aide à
     choisir est sur la fiche).
-  - **« Fil d'actualité »** (renommé de « Fil » le 23/11/2026, demande du développeur ;
+  - **« Fil d'actualité »** (renommé de « Fil » le 23/11/2026, demande du développeur ; onglets **contre le bord gauche** de la colonne, un espace avant le contenu, 09/12/2026 ;
     `FeedScreen`, adresse `/feed`) : il montre **les avis, les titres vus, les J'aime et les listes**
     (demande du développeur, 23/11/2026) ; **deux onglets** (`VxTabs`, `core/widgets/tabs.dart`) :
     **« Pour toi », par défaut** (`feedProvider(FeedTab.forYou)`, `GET /social/feed/for-you?page=` :
@@ -784,7 +784,7 @@ lib/
     « Noter » d'avant) ; « Mes avis » / « Ses avis » de la page de profil et leurs pages (`/reviews`,
     `/member/:username/reviews`) montrent **les commentaires notés** (`member_reviews.dart` :
     `ProfileTitleReviewsSection`, `MemberReviewsScreen`, `ReviewCommentRow` : affiche, titre, étoiles,
-    début du texte, un appui ouvre le commentaire ; `memberReviewsProvider`, API
+    début du texte, **ses commentaires, J'aime et vues** (`_ReviewCounts`), un appui ouvre le commentaire ; **en haut à droite de la page, « Filtrer »** (type, genre parmi `meta.genres`, note, années ; `ReviewFilters`) **et « Trier »** (`ReviewSort` : récents, anciens, notes, date de sortie, commentaires, J'aime, vues ; demande du développeur, 09/12/2026) ; `memberReviewsProvider`, API
     `/social/profiles/{pseudo}/title-reviews`). **L'ancien système d'avis n'existe plus pour les
     films et séries** (demande du développeur, 09/12/2026) : l'API a recopié les anciens avis en
     commentaires notés ; **une note seule suffit à publier** ; **un seul avis par titre, modifiable** (demande du développeur, 09/12/2026) : « + » demande « Un avis » ou « Un commentaire » (`showVxChoice`) ; un avis demande sa note, un commentaire n'en a pas ; « Un avis », « Noter », la fin de lecture et le premier lancement passent par `openReviewComposer` (`GET …/my-review` : le mien est modifié, `CommentComposerScreen(editing:)`, `PUT /social/title-comments/{id}`, « Enregistrer » ; sinon écrit) ; « … » de mes commentaires : « Modifier mon avis » / « Modifier le commentaire » (pas de nouvelle photo en modifiant, un GIF oui) ; la fin de lecture (film, série) et le
