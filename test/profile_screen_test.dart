@@ -1022,7 +1022,7 @@ void main() {
     await _pump(tester);
     expect(
       find.byWidgetPredicate(
-        (widget) => widget is VxFocusable && (widget.semanticLabel ?? '') == 'Film noté 1, 3,5 sur 5, Superbe.',
+        (widget) => widget is VxFocusable && (widget.semanticLabel ?? '') == 'Film noté 1, 3,5 sur 5, Superbe., 0 commentaire, 0 J’aime, 0 vue',
       ),
       findsOneWidget,
     );
