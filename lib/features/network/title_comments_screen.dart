@@ -226,9 +226,29 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
     _load(reset: true);
   }
 
+  /// « + »: on a title, « Un avis » or « Un commentaire » first (developer's request, 09/12/2026);
+  /// a review edits mine when I have one (one per member and title), otherwise writes it.
   Future<void> _write() async {
-    final comment = await openCommentComposer(context, target: widget.target);
+    final target = widget.target;
+    var review = false;
+    if (target.reviewId == null) {
+      final choice = await showVxChoice<bool>(
+        context,
+        title: 'Publier',
+        options: const [(true, 'Un avis'), (false, 'Un commentaire')],
+        selected: null,
+      );
+      if (choice == null || choice.$1 == null || !mounted) return;
+      review = choice.$1!;
+    }
+    final comment = review
+        ? await openReviewComposer(context, target.title)
+        : await openCommentComposer(context, target: target);
     if (comment == null || !mounted) return;
+    if (_comments.any((c) => c.id == comment.id)) {
+      _replace(comment);
+      return;
+    }
     // Mine at the top.
     setState(() => _comments.insert(0, comment));
     _countChanged(1);
@@ -716,6 +736,8 @@ class _CommentPostState extends ConsumerState<CommentPost> {
   Future<void> _menu() => showActionSheet(
     context,
     actions: [
+      if (_c.isMine && canWriteComments(ref))
+        sheetAction(Icons.edit_outlined, _c.rating != null ? 'Modifier mon avis' : 'Modifier le commentaire', _edit),
       if (_c.canDelete)
         sheetAction(Icons.delete_outline_rounded, 'Supprimer le commentaire', _delete, danger: true),
       if (!_c.isMine) ...[
@@ -725,6 +747,20 @@ class _CommentPostState extends ConsumerState<CommentPost> {
       ],
     ],
   );
+
+  /// « Modifier »: the page to write, with my comment (a review: its stars too).
+  Future<void> _edit() async {
+    final comment = _c;
+    final updated = await openCommentComposer(
+      context,
+      target: comment.target,
+      editing: comment,
+      review: comment.rating != null && comment.parentId == null && comment.reviewId == null,
+    );
+    if (updated == null || !mounted) return;
+    widget.onChanged?.call(updated);
+    showVxSnack(context, comment.rating != null ? 'Avis modifié' : 'Commentaire modifié', icon: Icons.check_circle_outline_rounded);
+  }
 
   Future<void> _hide() async {
     final messenger = ScaffoldMessenger.of(context);

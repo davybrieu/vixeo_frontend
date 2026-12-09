@@ -439,6 +439,36 @@ class TitleCommentsRepository {
     return TitleComment.fromJson(json['data'] as Map<String, dynamic>);
   }
 
+  /// My review of [title] (my comment on it with a rating: one per member and title), or null.
+  Future<TitleComment?> myReview(TitleRef title) async {
+    final json = await _api.get('/social/titles/${title.type.name}/${title.id}/my-review');
+    final data = json['data'];
+    return data is Map<String, dynamic> ? TitleComment.fromJson(data) : null;
+  }
+
+  /// Edits my comment [id] (developer's request, 09/12/2026: a review is edited, not written again):
+  /// its text, spoilers and [rating] (on 10; null: none), its photo or GIF removed or replaced by a GIF.
+  Future<TitleComment> update(
+    int id,
+    String body, {
+    bool spoilers = false,
+    double? rating,
+    bool removeAttachment = false,
+    String? gifId,
+  }) async {
+    final json = await _api.put(
+      '/social/title-comments/$id',
+      body: {
+        'body': body,
+        'contains_spoilers': spoilers,
+        'rating': rating,
+        'remove_attachment': removeAttachment,
+        'gif_id': ?gifId,
+      },
+    );
+    return TitleComment.fromJson(json['data'] as Map<String, dynamic>);
+  }
+
   Future<void> delete(int id) => _api.delete('/social/title-comments/$id');
 
   Future<({bool liked, int likesCount})> like(int id, {required bool liked}) async {

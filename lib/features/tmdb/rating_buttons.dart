@@ -3,9 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/common.dart';
 import '../catalog/models.dart';
-import '../network/comment_composer_screen.dart' show openCommentComposer;
+import '../network/comment_composer_screen.dart' show openReviewComposer;
 import '../network/network.dart' show titleSocialProvider;
-import '../network/title_comments.dart' show CommentTarget;
 import '../network/title_comments_screen.dart' show canWriteComments;
 import 'review_screen.dart';
 import 'tmdb.dart';
@@ -31,10 +30,11 @@ class RateTitleButton extends ConsumerWidget {
       onPressed: comments
           ? () async {
               final title = (type: item.type, id: item.id);
-              final review = await openCommentComposer(context, target: CommentTarget.title(title), rating: rating?.value);
+              // My review: edited when I have one (one per member and title), otherwise written.
+              final review = await openReviewComposer(context, title, rating: rating?.value);
               if (review == null || !context.mounted) return;
               ref.invalidate(titleSocialProvider(title));
-              showVxSnack(context, 'Avis publié', icon: Icons.check_circle_outline_rounded);
+              showVxSnack(context, 'Avis enregistré', icon: Icons.check_circle_outline_rounded);
             }
           : () => editRating(
         context,

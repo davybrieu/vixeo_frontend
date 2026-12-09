@@ -13,6 +13,7 @@ import '../../core/widgets/choice.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
+import '../catalog/catalog_repository.dart' show TitleRef;
 import '../profiles/avatars.dart';
 import '../social/profile_view.dart' show ProfileHeader;
 import '../social/social_repository.dart';
@@ -49,16 +50,45 @@ const commentMaxLength = 500;
 /// A photo sent with a comment, at most (the API's 8 MB).
 const commentPhotoMaxBytes = 8 * 1024 * 1024;
 
-/// Opens the page to write a comment on [target] (a reply to [parent]); the comment published, or
-/// null when the page is left.
+/// Opens the page to write a comment on [target] (a reply to [parent]), or a review of the title
+/// ([review]: its rating asked), or to edit my comment [editing]; the comment published, or null
+/// when the page is left.
 Future<TitleComment?> openCommentComposer(
   BuildContext context, {
   required CommentTarget target,
   TitleComment? parent,
   double? rating,
+  bool review = false,
+  TitleComment? editing,
 }) => Navigator.of(context, rootNavigator: true).push<TitleComment>(
-  MaterialPageRoute(builder: (_) => CommentComposerScreen(target: target, parent: parent, rating: rating)),
+  MaterialPageRoute(
+    builder: (_) =>
+        CommentComposerScreen(target: target, parent: parent, rating: rating, review: review, editing: editing),
+  ),
 );
+
+/// My review of [title] (developer's request, 09/12/2026: one per member and title): the page to
+/// edit it when I have one, otherwise to write it ([rating]: the stars chosen at first). The review
+/// published, or null when the page is left.
+Future<TitleComment?> openReviewComposer(BuildContext context, TitleRef title, {double? rating}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  TitleComment? mine;
+  try {
+    // Not a widget's ref: the page that asked may be gone (the end of the player).
+    mine = await ProviderScope.containerOf(context, listen: false).read(titleCommentsRepositoryProvider).myReview(title);
+  } on ApiException catch (e) {
+    showVxSnackOn(messenger, e.message, icon: Icons.error_outline_rounded);
+    return null;
+  }
+  if (!context.mounted) return null;
+  return openCommentComposer(
+    context,
+    target: CommentTarget.title(title),
+    review: true,
+    editing: mine,
+    rating: mine == null ? rating : null,
+  );
+}
 
 /// The GIF picker over everything: the GIF chosen, or null.
 Future<GiphyGif?> pickGif(BuildContext context) =>
@@ -68,12 +98,26 @@ Future<GiphyGif?> pickGif(BuildContext context) =>
 bool get canAddCommentPhoto => !DeviceInfo.isTv;
 
 class CommentComposerScreen extends ConsumerStatefulWidget {
-  const CommentComposerScreen({super.key, required this.target, this.parent, this.rating});
+  const CommentComposerScreen({
+    super.key,
+    required this.target,
+    this.parent,
+    this.rating,
+    this.review = false,
+    this.editing,
+  });
 
   final CommentTarget target;
 
   /// The rating chosen at first (on 10): my current rating of the title, from « Noter ».
   final double? rating;
+
+  /// A review of the title: its rating asked (one per member and title); otherwise a comment
+  /// without a rating.
+  final bool review;
+
+  /// My comment being edited (« Modifier »): its text, rating and attachment to start from.
+  final TitleComment? editing;
 
   /// The comment answered; null: a comment on the title or the review.
   final TitleComment? parent;
@@ -83,17 +127,25 @@ class CommentComposerScreen extends ConsumerStatefulWidget {
 }
 
 class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
-  final _field = TextEditingController();
+  late final _field = TextEditingController(text: widget.editing?.body ?? '');
   CommentPhoto? _photo;
   GiphyGif? _gif;
-  bool _spoilers = false;
+  late bool _spoilers = widget.editing?.spoilers ?? false;
   bool _sending = false;
 
-  /// My rating of the title, on 10 (0: none; « Commentaires et avis », developer's request,
-  /// 09/12/2026): optional, on a comment on the title only (not a reply, not a review's).
-  late double _rating = widget.rating ?? 0;
+  /// The photo or GIF of the comment being edited, until removed or replaced.
+  late CommentAttachment? _kept = widget.editing?.attachment;
 
-  bool get _canRate => widget.target.reviewId == null && widget.parent == null;
+  /// My rating of the title, on 10 (0: none yet; « Commentaires et avis », developer's request,
+  /// 09/12/2026): asked for a review only, never on a reply nor a review's comment.
+  late double _rating = widget.editing?.rating ?? widget.rating ?? 0;
+
+  bool get _editing => widget.editing != null;
+
+  /// The rating at first: a draft changes it.
+  double get _initialRating => widget.editing?.rating ?? widget.rating ?? 0;
+
+  bool get _canRate => widget.review && widget.target.reviewId == null && widget.parent == null;
 
   @override
   void initState() {
@@ -123,12 +175,26 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
     );
   }
 
-  /// A draft to lose: a text, a photo, a GIF, or a rating other than the one given at first.
-  bool get _dirty =>
-      _field.text.trim().isNotEmpty || _photo != null || _gif != null || (_canRate && _rating != (widget.rating ?? 0));
+  /// A draft to lose: a text, a photo, a GIF, a spoiler mark or a rating other than at first.
+  bool get _dirty {
+    final editing = widget.editing;
+    final ratingChanged = _canRate && _rating != _initialRating;
+    if (editing == null) return _field.text.trim().isNotEmpty || _photo != null || _gif != null || ratingChanged;
+    return _field.text.trim() != editing.body.trim() ||
+        _gif != null ||
+        _kept != editing.attachment ||
+        _spoilers != editing.spoilers ||
+        ratingChanged;
+  }
 
-  /// Something to publish: a draft, or a rating (a rating alone is a review).
-  bool get _canPublish => (_dirty || (_canRate && _rating > 0)) && !_sending && _field.text.trim().length <= commentMaxLength;
+  /// Something to publish: a review needs its rating (a rating alone is a review); a comment, a
+  /// text, a photo or a GIF; an edit, a change.
+  bool get _canPublish {
+    if (_sending || _field.text.trim().length > commentMaxLength) return false;
+    if (_canRate) return _rating > 0 && (_dirty || !_editing);
+    final content = _field.text.trim().isNotEmpty || _photo != null || _gif != null || _kept != null;
+    return content && _dirty;
+  }
 
   /// « ✕ », Retour: with a draft, « Abandonner le commentaire ? » first.
   Future<void> _close() async {
@@ -136,8 +202,8 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
     if (_dirty) {
       final leave = await showVxConfirm(
         context,
-        title: 'Abandonner le commentaire ?',
-        message: 'Votre brouillon et vos pièces jointes seront perdus.',
+        title: _editing ? 'Abandonner les modifications ?' : (_canRate ? 'Abandonner l’avis ?' : 'Abandonner le commentaire ?'),
+        message: _editing ? 'Vos modifications seront perdues.' : 'Votre brouillon et vos pièces jointes seront perdus.',
         confirm: 'Abandonner',
         cancel: 'Continuer à écrire',
         danger: true,
@@ -174,6 +240,7 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
     setState(() {
       _photo = (bytes: bytes.takeBytes(), filename: name);
       _gif = null;
+      _kept = null;
     });
   }
 
@@ -183,6 +250,7 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
     setState(() {
       _gif = gif;
       _photo = null;
+      _kept = null;
     });
   }
 
@@ -192,17 +260,28 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
     final navigator = Navigator.of(context);
     setState(() => _sending = true);
     try {
-      final comment = await ref
-          .read(titleCommentsRepositoryProvider)
-          .add(
-            widget.target,
-            _field.text.trim(),
-            spoilers: _spoilers,
-            parentId: widget.parent?.id,
-            photo: _photo,
-            gifId: _gif?.id,
-            rating: _canRate && _rating > 0 ? _rating : null,
-          );
+      final repository = ref.read(titleCommentsRepositoryProvider);
+      final editing = widget.editing;
+      final rating = _canRate && _rating > 0 ? _rating : null;
+      final comment = editing == null
+          ? await repository.add(
+              widget.target,
+              _field.text.trim(),
+              spoilers: _spoilers,
+              parentId: widget.parent?.id,
+              photo: _photo,
+              gifId: _gif?.id,
+              rating: rating,
+            )
+          : await repository.update(
+              editing.id,
+              _field.text.trim(),
+              spoilers: _spoilers,
+              // A comment edited keeps having no rating; a review, its stars.
+              rating: _canRate ? rating : editing.rating,
+              removeAttachment: editing.attachment != null && _kept == null,
+              gifId: _gif?.id,
+            );
       if (comment.rating != null) {
         // The API made it my review's rating too (and the title watched).
         final title = widget.target.title;
@@ -239,7 +318,7 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
                     _RoundButton(icon: Icons.close_rounded, label: 'Fermer', onPressed: _close),
                     const Spacer(),
                     VxButton(
-                      label: 'Publier',
+                      label: _editing ? 'Enregistrer' : 'Publier',
                       dense: true,
                       loading: _sending,
                       onPressed: _canPublish ? _publish : null,
@@ -271,7 +350,9 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
                       textCapitalization: TextCapitalization.sentences,
                       style: VxText.body(layout.size(17, tv: 28), color: VxColors.text, height: 1.4),
                       decoration: InputDecoration(
-                        hintText: parent == null ? 'Écrivez votre commentaire…' : 'Votre réponse…',
+                        hintText: parent != null
+                            ? 'Votre réponse…'
+                            : (_canRate ? 'Votre avis (facultatif)…' : 'Écrivez votre commentaire…'),
                         hintStyle: VxText.body(layout.size(17, tv: 28), color: VxColors.textMuted, height: 1.4),
                         filled: false,
                         border: InputBorder.none,
@@ -282,12 +363,14 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
                         counterText: length > commentMaxLength - 50 ? '$length/$commentMaxLength' : '',
                       ),
                     ),
-                    if (_photo != null || _gif != null) ...[
+                    if (_photo != null || _gif != null || _kept != null) ...[
                       SizedBox(height: layout.space(VxSpace.s)),
                       if (_photo != null)
                         _PhotoPreview(bytes: _photo!.bytes, onRemove: () => setState(() => _photo = null))
+                      else if (_gif != null)
+                        CommentMedia(attachment: _gif!.attachment, onRemove: () => setState(() => _gif = null))
                       else
-                        CommentMedia(attachment: _gif!.attachment, onRemove: () => setState(() => _gif = null)),
+                        CommentMedia(attachment: _kept!, onRemove: () => setState(() => _kept = null)),
                     ],
                   ],
                 ),
@@ -300,7 +383,7 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
                 padding: EdgeInsets.symmetric(horizontal: layout.gutter - layout.space(VxSpace.xs), vertical: layout.space(VxSpace.xs)),
                 child: Row(
                   children: [
-                    if (canAddCommentPhoto)
+                    if (canAddCommentPhoto && !_editing)
                       _ToolButton(
                         label: 'Ajouter une photo',
                         onPressed: _sending ? null : _pickPhoto,
@@ -748,11 +831,12 @@ class _PoweredByGiphy extends StatelessWidget {
   }
 }
 
-/// « Votre note (facultatif) »: 5 stars by half stars above the text, and « Retirer » once chosen.
+/// « Votre note »: 5 stars by half stars above the text, asked for a review (one per member and
+/// title, developer's request, 09/12/2026).
 class _RatingPicker extends StatelessWidget {
   const _RatingPicker({required this.value, required this.onChanged});
 
-  /// On 10; 0: none.
+  /// On 10; 0: none yet.
   final double value;
   final ValueChanged<double>? onChanged;
 
@@ -763,26 +847,7 @@ class _RatingPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                value > 0 ? 'Votre note : ${formatReviewScore(value)}/5' : 'Votre note (facultatif)',
-                style: caption,
-              ),
-            ),
-            if (value > 0)
-              VxFocusable(
-                borderRadius: layout.size(8, tv: 12),
-                semanticLabel: 'Retirer la note',
-                onPressed: onChanged == null ? null : () => onChanged!(0),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: layout.space(VxSpace.xs), vertical: layout.space(VxSpace.xxs)),
-                  child: Text('Retirer', style: VxText.body(layout.captionSize, weight: FontWeight.w600, color: VxColors.accent)),
-                ),
-              ),
-          ],
-        ),
+        Text(value > 0 ? 'Votre note : ${formatReviewScore(value)}/5' : 'Votre note', style: caption),
         SizedBox(height: layout.space(VxSpace.xxs)),
         // The first star against the left edge, like the text (developer's request, 09/12/2026).
         RatingStars(

@@ -13,8 +13,7 @@ import '../library/library.dart';
 import '../profiles/profile_preferences_screen.dart';
 import '../catalog/widgets.dart' show titlePath;
 import '../tmdb/review_screen.dart' show RatingSubject, ReviewScreen;
-import 'comment_composer_screen.dart' show openCommentComposer;
-import 'title_comments.dart' show CommentTarget;
+import 'comment_composer_screen.dart' show openReviewComposer;
 import 'title_comments_screen.dart' show canWriteComments;
 import '../tmdb/tmdb.dart';
 import 'network.dart';
@@ -109,7 +108,7 @@ class _RateAfterWatchingCardState extends ConsumerState<RateAfterWatchingCard> {
       final root = Navigator.of(context, rootNavigator: true).context;
       final title = (type: f.title.type, id: f.title.id);
       context.pushReplacement(titlePath(title.type, title.id));
-      openCommentComposer(root, target: CommentTarget.title(title));
+      openReviewComposer(root, title);
       return;
     }
     context.pushReplacement(

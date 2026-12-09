@@ -787,7 +787,7 @@ lib/
     début du texte, un appui ouvre le commentaire ; `memberReviewsProvider`, API
     `/social/profiles/{pseudo}/title-reviews`). **L'ancien système d'avis n'existe plus pour les
     films et séries** (demande du développeur, 09/12/2026) : l'API a recopié les anciens avis en
-    commentaires notés ; **une note seule suffit à publier** ; la fin de lecture (film, série) et le
+    commentaires notés ; **une note seule suffit à publier** ; **un seul avis par titre, modifiable** (demande du développeur, 09/12/2026) : « + » demande « Un avis » ou « Un commentaire » (`showVxChoice`) ; un avis demande sa note, un commentaire n'en a pas ; « Un avis », « Noter », la fin de lecture et le premier lancement passent par `openReviewComposer` (`GET …/my-review` : le mien est modifié, `CommentComposerScreen(editing:)`, `PUT /social/title-comments/{id}`, « Enregistrer » ; sinon écrit) ; « … » de mes commentaires : « Modifier mon avis » / « Modifier le commentaire » (pas de nouvelle photo en modifiant, un GIF oui) ; la fin de lecture (film, série) et le
     premier lancement ouvrent aussi la page pour écrire ; la page « Mes avis » à filtres
     (`ReviewsScreen`, `reviews_screen.dart`) et `ProfileReviewsSection` sont supprimées. Restent :
     les notes des épisodes (étoile des cartes d'épisode, page « Noter » `ReviewScreen`) et, sans pseudo

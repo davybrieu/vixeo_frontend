@@ -12,8 +12,7 @@ import '../auth/session.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/models.dart';
 import '../notifications/inbox.dart' show socialAvailable;
-import 'comment_composer_screen.dart' show openCommentComposer;
-import 'title_comments.dart' show CommentTarget;
+import 'comment_composer_screen.dart' show openReviewComposer;
 import '../tmdb/tmdb.dart';
 import 'feed_screen.dart' show SuggestionCard;
 import 'network.dart';
@@ -49,11 +48,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   /// 09/12/2026: a comment with a rating); back here once published.
   Future<void> _rate(MediaItem title) async {
     final key = itemIdOf(title.type, title.id);
-    final review = await openCommentComposer(
-      context,
-      target: CommentTarget.title((type: title.type, id: title.id)),
-      rating: _rated[key]?.value,
-    );
+    final review = await openReviewComposer(context, (type: title.type, id: title.id), rating: _rated[key]?.value);
     final rating = review?.rating;
     if (rating == null || !mounted) return;
     setState(() => _rated[key] = MyRating(rating));

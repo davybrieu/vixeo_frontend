@@ -23,6 +23,7 @@ import 'package:vixeo/features/tmdb/review_screen.dart';
 import 'package:vixeo/features/network/comment_composer_screen.dart' show CommentComposerScreen;
 import 'package:vixeo/features/tmdb/tmdb.dart';
 import 'package:vixeo/features/network/network.dart' show TitleSocial, titleSocialProvider;
+import 'package:vixeo/features/network/title_comments.dart';
 
 const davy = User(id: 1, name: 'Davy', email: 'davy@exemple.fr');
 
@@ -414,7 +415,7 @@ void main() {
         tester,
         const DetailsScreen(type: MediaType.movie, id: 3),
         tmdb: tmdb,
-        overrides: details(movie),
+        overrides: [...details(movie), titleCommentsRepositoryProvider.overrideWithValue(_NoReview())],
       );
 
       // « Commentaires et avis » (developer's request, 09/12/2026): a comment with a rating.
@@ -648,4 +649,12 @@ void main() {
       expect(show.matches('  '), isTrue);
     });
   });
+}
+
+/// No review of mine yet: « Noter » writes one.
+class _NoReview extends TitleCommentsRepository {
+  _NoReview() : super(ApiClient(token: () => null));
+
+  @override
+  Future<TitleComment?> myReview(TitleRef title) async => null;
 }

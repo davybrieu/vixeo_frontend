@@ -148,6 +148,26 @@ class _FakeComments extends TitleCommentsRepository {
     return _comment(9, _lea, body, parent: parentId, rating: rating, attachment: gifId == null ? null : _swing.attachment);
   }
 
+  /// My review of a title: Léa's rated comment.
+  @override
+  Future<TitleComment?> myReview(TitleRef title) async {
+    calls.add('my-review');
+    return top.where((c) => c.isMine && c.rating != null && c.parentId == null).firstOrNull;
+  }
+
+  @override
+  Future<TitleComment> update(
+    int id,
+    String body, {
+    bool spoilers = false,
+    double? rating,
+    bool removeAttachment = false,
+    String? gifId,
+  }) async {
+    calls.add('update $id $body${rating == null ? '' : ' (rating $rating)'}');
+    return _comment(id, _lea, body, rating: rating);
+  }
+
   @override
   Future<({bool liked, int likesCount})> like(int id, {required bool liked}) async {
     calls.add('${liked ? 'like' : 'unlike'} $id');
@@ -163,6 +183,14 @@ class _FakeComments extends TitleCommentsRepository {
     calls.add('gifs "$query" $page');
     return (available: true, gifs: [_swing], hasMore: false);
   }
+}
+
+/// « + », then « Un commentaire » or « Un avis ».
+Future<void> _write(WidgetTester tester, {bool review = false}) async {
+  await tester.tap(find.bySemanticsLabel('Écrire un commentaire'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(review ? 'Un avis' : 'Un commentaire'));
+  await tester.pumpAndSettle();
 }
 
 Future<void> _pump(WidgetTester tester, _FakeComments comments, String location) async {
@@ -391,14 +419,15 @@ void main() {
     expect(find.text('Meilleures notes'), findsNothing);
   });
 
-  testWidgets('« + » opens the page to write: « Publier » once there is something, mine at the top', (tester) async {
+  testWidgets('« + » asks « Un avis » or « Un commentaire »: a comment has no rating, mine at the top', (tester) async {
     final comments = _FakeComments();
     await _pump(tester, comments, '/title/movie/550/comments');
 
-    await tester.tap(find.bySemanticsLabel('Écrire un commentaire'));
-    await tester.pumpAndSettle();
+    await _write(tester);
     // No card about spoilers (developer's request, 02/12/2026): the switch at the bottom.
     expect(find.textContaining('Évitez les spoilers.'), findsNothing);
+    // A comment: no rating.
+    expect(find.byType(RatingStars), findsNothing);
     // Nothing written: « Publier » does nothing.
     await tester.tap(find.text('Publier'));
     await tester.pump();
@@ -407,14 +436,9 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Revu hier soir.');
     await tester.tap(find.bySemanticsLabel(RegExp('^Contient des spoilers')));
     await tester.pump();
-    // An optional rating (« Commentaires et avis »): the middle of the stars, 2,5/5.
-    expect(find.text('Votre note (facultatif)'), findsOneWidget);
-    await tester.tap(find.descendant(of: find.byType(RatingStars), matching: find.byType(StarRow)));
-    await tester.pump();
-    expect(find.text('Votre note : 2,5/5'), findsOneWidget);
     await tester.tap(find.text('Publier'));
     await tester.pumpAndSettle();
-    expect(comments.calls.last, 'add - Revu hier soir. (spoilers) (rating 5.0)');
+    expect(comments.calls.last, 'add - Revu hier soir. (spoilers)');
     // Back on the comments, mine first.
     expect(find.text('Revu hier soir.'), findsOneWidget);
     expect(
@@ -423,12 +447,48 @@ void main() {
     );
   });
 
+  testWidgets('« Un avis »: mine is edited (one per member and title), not written again', (tester) async {
+    final comments = _FakeComments();
+    await _pump(tester, comments, '/title/movie/550/comments');
+
+    await _write(tester, review: true);
+    expect(comments.calls.last, 'my-review');
+    // My review, its text and stars.
+    expect(find.text('Un classique.'), findsOneWidget);
+    expect(find.text('Votre note : 3/5'), findsOneWidget);
+    expect(find.text('Enregistrer'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Un chef-d’œuvre.');
+    await tester.pump();
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(comments.calls.last, 'update 2 Un chef-d’œuvre. (rating 6.0)');
+    expect(comments.calls.where((c) => c.startsWith('add')), isEmpty);
+    // In its place: no second review.
+    expect(find.text('Un chef-d’œuvre.'), findsOneWidget);
+    expect(find.text('Un classique.'), findsNothing);
+
+    // Without one: a review needs its rating.
+    comments.top = comments.top.where((c) => !c.isMine).toList();
+    await _write(tester, review: true);
+    expect(find.text('Votre note'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Revu.');
+    await tester.pump();
+    await tester.tap(find.text('Publier'));
+    await tester.pump();
+    expect(comments.calls.where((c) => c.startsWith('add')), isEmpty);
+    await tester.tap(find.descendant(of: find.byType(RatingStars), matching: find.byType(StarRow)));
+    await tester.pump();
+    expect(find.text('Votre note : 2,5/5'), findsOneWidget);
+    await tester.tap(find.text('Publier'));
+    await tester.pumpAndSettle();
+    expect(comments.calls.last, 'add - Revu. (rating 5.0)');
+  });
+
   testWidgets('« @le » offers the accounts to mention; a mention is green and opens the member', (tester) async {
     final comments = _FakeComments();
     await _pump(tester, comments, '/title/movie/550/comments');
 
-    await tester.tap(find.bySemanticsLabel('Écrire un commentaire'));
-    await tester.pumpAndSettle();
+    await _write(tester);
     await tester.enterText(find.byType(TextField), 'Vu avec @le');
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel(RegExp('^Mentionner Léa, @lea')));
@@ -441,8 +501,7 @@ void main() {
     final comments = _FakeComments();
     await _pump(tester, comments, '/title/movie/550/comments');
 
-    await tester.tap(find.bySemanticsLabel('Écrire un commentaire'));
-    await tester.pumpAndSettle();
+    await _write(tester);
     await tester.enterText(find.byType(TextField), 'Brouillon');
     await tester.tap(find.bySemanticsLabel('Fermer'));
     await tester.pumpAndSettle();
@@ -460,8 +519,7 @@ void main() {
     expect(comments.calls.where((c) => c.startsWith('add')), isEmpty);
 
     // A GIF of GIPHY, chosen on its page.
-    await tester.tap(find.bySemanticsLabel('Écrire un commentaire'));
-    await tester.pumpAndSettle();
+    await _write(tester);
     await tester.tap(find.bySemanticsLabel(RegExp('^Ajouter un GIF')));
     await tester.pumpAndSettle();
     expect(comments.calls.last, 'gifs "" 1');
@@ -493,6 +551,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Options du commentaire').first);
     await tester.pumpAndSettle();
     expect(find.text('Supprimer le commentaire'), findsOneWidget);
+    expect(find.text('Modifier mon avis'), findsOneWidget);
     expect(find.text('Masquer le commentaire'), findsNothing);
   });
 
