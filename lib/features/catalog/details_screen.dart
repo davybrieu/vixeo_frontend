@@ -965,21 +965,24 @@ class _PhoneDetailsState extends State<_PhoneDetails> {
                 ],
               ),
             ),
+            // « Partager » and « Personnaliser » at the top right of the backdrop, scrolling with it
+            // (developer's request, 09/12/2026).
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: VxFloatingBar(back: false, actions: _topActions(t)),
+            ),
           ],
         ),
         ..._lowerSections(context, layout, t),
       ],
     );
-    // Back, « Partager » and « Personnaliser » stay at the top while the page scrolls under them.
+    // Back stays at the top while the page scrolls under it.
     return Stack(
       children: [
         list,
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: VxFloatingBar(actions: _topActions(t)),
-        ),
+        const Positioned(top: 0, left: 0, right: 0, child: VxFloatingBar()),
       ],
     );
   }

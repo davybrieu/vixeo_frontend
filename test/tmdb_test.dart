@@ -583,7 +583,7 @@ void main() {
       expect(find.text('Images 3 poster'), findsOneWidget);
     });
 
-    testWidgets('« Retour » and « Personnaliser » stay at the top while the page scrolls', (tester) async {
+    testWidgets('« Retour » stays at the top; « Personnaliser » scrolls with the backdrop', (tester) async {
       await pumpPage(tester, const DetailsScreen(type: MediaType.movie, id: 3), tmdb: FakeTmdb(), overrides: details(full));
 
       final back = find.bySemanticsLabel('Retour');
@@ -594,10 +594,10 @@ void main() {
 
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
       await tester.pumpAndSettle();
-      // The page moved, not them.
+      // The page moved, not « Retour »; « Personnaliser » moved with the backdrop (09/12/2026).
       expect(tester.getTopLeft(find.text('Lecture')).dy, lessThan(playAt.dy));
       expect(tester.getTopLeft(back), backAt);
-      expect(tester.getTopLeft(menu), menuAt);
+      expect(tester.getTopLeft(menu).dy, lessThan(menuAt.dy));
       expect(back.hitTestable(), findsOneWidget);
     });
 

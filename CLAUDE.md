@@ -1054,7 +1054,7 @@ lib/
   `LinkSharer.hasShareSheet`), « Envoyer à un ami » (messagerie, `recommendToFriend`) et « Copier le
   lien » (`TitleDetails.link` : `share_url` de l'API, `vixeo.app/title/{type}/{id}`, ouvert par
   l'appli Android : `pathPrefix="/title/"` du manifeste). « Personnaliser » (icône palette) est
-  l'ancien « ⋮ » ci-dessous. Tests : `test/tmdb_test.dart`.
+  l'ancien « ⋮ » ci-dessous. **Sur téléphone, les deux restent sur l'affiche et défilent avec elle** (demande du développeur, 09/12/2026 ; seul le retour reste fixé en haut). Tests : `test/tmdb_test.dart`.
 - **Affiches, arrière-plans et logos** (demande du développeur, 25/11/2026, d'après une autre appli
   de films ; API : `vixeo_backend/docs/images-des-titres.md`) : le bouton **« Personnaliser »** en haut à droite
   de la fiche (`_CustomizeButton`, connecté avec un profil) ouvre **directement** `ArtworkScreen` sur

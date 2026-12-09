@@ -348,6 +348,7 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 09/12/2026 | Fiche (téléphone) : **« Partager » et « Personnaliser » restent en haut à droite de l'affiche** et défilent avec elle ; seul le retour reste fixé en haut de l'écran. |
 | 09/12/2026 | **Un seul avis par titre, modifiable** : « + » demande d'abord **« Un avis » ou « Un commentaire »** ; un avis demande sa note (plus « facultatif » ni « Retirer »), un commentaire n'a pas d'étoiles ; « Un avis » (et « Noter ») **modifie le mien** quand il existe (« Enregistrer » à la place de « Publier ») ; « … » d'un de mes commentaires : « Modifier mon avis » / « Modifier le commentaire ». |
 | 09/12/2026 | Page d'un profil : **les boutons du haut (partager, notifications, « ⋮ ») restent sur la bannière** et défilent avec elle (plus fixes en haut de l'écran). « Notifications » : **aucune marge avant l'image ou l'avatar** (le point « non lue » est posé sur le coin de l'avatar). |
 | 09/12/2026 | Un commentaire montre **son nombre de réponses** (à côté de « Répondre ») **et ses vues** (icône de graphique), comme Twitter ; la page d'un commentaire a, en haut à droite, « Commentaires et avis » du titre et « Voir la fiche ». |
