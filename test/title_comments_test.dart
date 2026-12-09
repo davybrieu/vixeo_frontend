@@ -599,7 +599,6 @@ void main() {
     await tester.tap(find.text('Drame'));
     await tester.pumpAndSettle();
     expect(comments.calls.last, 'reviews {genre: Drame, sort: likes}');
-    expect(find.bySemanticsLabel('Filtrer, filtres actifs'), findsOneWidget);
 
     // Still open, with the new value: the type next.
     expect(find.text('Genre : Drame'), findsOneWidget);
@@ -611,6 +610,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(comments.calls.last, 'reviews {type: tv, genre: Drame, sort: likes}');
+    expect(find.bySemanticsLabel('Filtrer, filtres actifs'), findsOneWidget);
     expect(find.text('Aucun résultat'), findsOneWidget);
   });
 
