@@ -16,7 +16,7 @@ import 'package:vixeo/features/library/library.dart';
 import 'package:vixeo/features/library/my_list_screen.dart';
 import 'package:vixeo/features/ratings/rating_view.dart';
 import 'package:vixeo/features/ratings/ratings_sheet.dart';
-import 'package:vixeo/features/search/filter_bar.dart';
+import 'package:vixeo/core/widgets/focusable.dart';
 import 'package:vixeo/features/social/social_repository.dart';
 
 class _Session extends SessionController {
@@ -411,11 +411,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // « Filtrer » and « Trier » at the top right of the page (developer's request, 09/12/2026).
+      Finder action(String prefix) =>
+          find.byWidgetPredicate((w) => w is VxFocusable && (w.semanticLabel ?? '').startsWith(prefix));
       Future<void> choose(String chip, String option) async {
-        final button = find.ancestor(of: find.textContaining(chip), matching: find.byType(FilterChipButton)).first;
-        await tester.ensureVisible(button);
-        await tester.pumpAndSettle();
-        await tester.tap(button);
+        await tester.tap(action('Trier'));
         await tester.pumpAndSettle();
         await tester.tap(find.text(option).last);
         await tester.pumpAndSettle();
@@ -423,10 +423,9 @@ void main() {
 
       // The two-thumb slider: the start thumb moved with the arrow keys, like a remote.
       Future<void> slide(String chip, int steps) async {
-        final button = find.ancestor(of: find.textContaining(chip), matching: find.byType(FilterChipButton)).first;
-        await tester.ensureVisible(button);
+        await tester.tap(action('Filtrer'));
         await tester.pumpAndSettle();
-        await tester.tap(button);
+        await tester.tap(find.textContaining('$chip :').last);
         await tester.pumpAndSettle();
         for (var i = 0; i < steps; i++) {
           await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
@@ -451,12 +450,10 @@ void main() {
       expect(order(), ['Bene', 'Caladan', 'Arrakis']);
 
       await slide('Note', 14);
-      expect(find.text('Note ≥ 7'), findsOneWidget);
       expect(order(), ['Bene', 'Caladan']);
 
       // « Votants »: those of the rating shown (IMDb's 5 000 for Bene, TMDb's 300 for Caladan).
       await slide('Votants', 3);
-      expect(find.text('Votants ≥ ${formatCount(1000)}'), findsOneWidget);
       expect(order(), ['Bene']);
     });
   });

@@ -36,16 +36,30 @@ enum SearchSort {
   /// 21/11/2026): the search page asks the API (`sort=rating`), « À voir » sorts itself.
   rating('Mieux notés'),
   recent('Plus récents'),
-  oldest('Plus anciens');
+  oldest('Plus anciens'),
+
+  /// A to Z: « À voir », J'aime and titles watched only (sorted on the device).
+  title('Titre (A–Z)');
 
   const SearchSort(this.label);
 
   final String label;
 
-  /// Orders offered with or without a text, [withRating] or not (« À voir »).
-  static List<SearchSort> available({required bool withText, bool withRating = false}) => [
+  /// Its name on a page of saved titles ([saved]): « popularity » keeps the list's order there.
+  String labelFor({bool saved = false}) => switch (this) {
+    SearchSort.popularity when saved => 'Ajoutés récemment',
+    SearchSort.recent when saved => 'Sortis récemment',
+    SearchSort.oldest when saved => 'Sortis il y a longtemps',
+    _ => label,
+  };
+
+  /// Orders offered with or without a text, [withRating] or not, on [saved] titles or not.
+  static List<SearchSort> available({required bool withText, bool withRating = false, bool saved = false}) => [
     for (final s in values)
-      if ((withText || s != SearchSort.relevance) && (withRating || s != SearchSort.rating)) s,
+      if ((withText || s != SearchSort.relevance) &&
+          (withRating || s != SearchSort.rating) &&
+          (saved || s != SearchSort.title))
+        s,
   ];
 }
 

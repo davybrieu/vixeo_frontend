@@ -10,7 +10,7 @@ import '../../core/theme.dart';
 import '../../core/widgets/choice.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
-import '../../core/widgets/page_header.dart' show VxHeaderAction;
+import '../../core/widgets/filter_menu.dart';
 import '../auth/session.dart';
 import '../catalog/catalog_repository.dart' show TitleRef, titlesByIdProvider, titlesKey;
 import '../catalog/models.dart';
@@ -264,66 +264,57 @@ class _MemberReviewsScreenState extends ConsumerState<MemberReviewsScreen> {
   /// « Filtrer », top right: the type, the genre, the rating and the years, each with its choice.
   Future<void> _chooseFilter(List<String> genres) async {
     final f = _filters;
-    final rating = ratingRangeLabel(f.minRating == null ? null : f.minRating! / 2, f.maxRating == null ? null : f.maxRating! / 2);
-    final choice = await showVxChoice<String>(
+    double? half(double? v) => v == null ? null : v / 2;
+    await showFilterMenu(
       context,
-      title: 'Filtrer',
-      options: [
-        ('type', 'Type : ${_typeLabel(f.type)}'),
-        ('genre', 'Genre : ${f.genre ?? 'Tous'}'),
-        ('rating', rating ?? 'Note : toutes'),
-        ('years', yearRangeLabel(f.yearFrom, f.yearTo) ?? 'Années : toutes'),
-        if (f.filtered) ('reset', 'Réinitialiser les filtres'),
+      items: [
+        FilterMenuItem('Type', _typeLabel(f.type), () async {
+          final type = await showVxChoice<MediaType>(
+            context,
+            title: 'Type',
+            options: const [(null, 'Tout'), (MediaType.movie, 'Films'), (MediaType.tv, 'Séries')],
+            selected: f.type,
+          );
+          if (type != null) _apply(_filters.copyWith(type: (type.$1,)));
+        }),
+        FilterMenuItem('Genre', f.genre ?? 'Tous', () async {
+          final genre = await showVxChoice<String>(
+            context,
+            title: 'Genre',
+            options: [(null, 'Tous les genres'), for (final g in genres) (g, g)],
+            selected: f.genre,
+          );
+          if (genre != null) _apply(_filters.copyWith(genre: (genre.$1,)));
+        }),
+        FilterMenuItem('Note', ratingRangeLabel(half(f.minRating), half(f.maxRating))?.replaceFirst('Note ', '') ?? 'toutes', () async {
+          final picked = await pickRatingRange(
+            context,
+            title: 'Note',
+            min: half(f.minRating),
+            max: half(f.maxRating),
+            stops: RangeStops.reviewRatings,
+          );
+          // On 5 in the app, on 10 for the API.
+          if (picked != null) {
+            _apply(_filters.copyWith(rating: (picked.$1 == null ? null : picked.$1! * 2, picked.$2 == null ? null : picked.$2! * 2)));
+          }
+        }),
+        FilterMenuItem('Années', yearRangeLabel(f.yearFrom, f.yearTo) ?? 'toutes', () async {
+          final picked = await pickYearRange(context, from: f.yearFrom, to: f.yearTo);
+          if (picked != null) _apply(_filters.copyWith(years: picked));
+        }),
       ],
-      selected: null,
+      onReset: f.filtered ? () => _apply(ReviewFilters(sort: f.sort)) : null,
     );
-    if (!mounted) return;
-    switch (choice?.$1) {
-      case 'type':
-        final type = await showVxChoice<MediaType>(
-          context,
-          title: 'Type',
-          options: const [(null, 'Tout'), (MediaType.movie, 'Films'), (MediaType.tv, 'Séries')],
-          selected: f.type,
-        );
-        if (type != null) _apply(_filters.copyWith(type: (type.$1,)));
-      case 'genre':
-        final genre = await showVxChoice<String>(
-          context,
-          title: 'Genre',
-          options: [(null, 'Tous les genres'), for (final g in genres) (g, g)],
-          selected: f.genre,
-        );
-        if (genre != null) _apply(_filters.copyWith(genre: (genre.$1,)));
-      case 'rating':
-        final picked = await pickRatingRange(
-          context,
-          title: 'Note',
-          min: f.minRating == null ? null : f.minRating! / 2,
-          max: f.maxRating == null ? null : f.maxRating! / 2,
-          stops: RangeStops.reviewRatings,
-        );
-        // On 5 in the app, on 10 for the API.
-        if (picked != null) {
-          _apply(_filters.copyWith(rating: (picked.$1 == null ? null : picked.$1! * 2, picked.$2 == null ? null : picked.$2! * 2)));
-        }
-      case 'years':
-        final picked = await pickYearRange(context, from: f.yearFrom, to: f.yearTo);
-        if (picked != null) _apply(_filters.copyWith(years: picked));
-      case 'reset':
-        _apply(ReviewFilters(sort: f.sort));
-    }
   }
 
   /// « Trier », top right.
   Future<void> _chooseSort() async {
-    final choice = await showVxChoice<ReviewSort>(
+    final sort = await showSortMenu<ReviewSort>(
       context,
-      title: 'Trier par',
       options: [for (final s in ReviewSort.values) (s, s.label)],
       selected: _filters.sort,
     );
-    final sort = choice?.$1;
     if (sort != null) _apply(_filters.copyWith(sort: sort));
   }
 
@@ -355,18 +346,8 @@ class _MemberReviewsScreenState extends ConsumerState<MemberReviewsScreen> {
       title: title,
       controller: _scroll,
       actions: [
-        VxHeaderAction(
-          icon: Icons.tune_rounded,
-          label: _filters.filtered ? 'Filtrer, filtres actifs' : 'Filtrer',
-          active: _filters.filtered,
-          onPressed: () => _chooseFilter(genres),
-        ),
-        VxHeaderAction(
-          icon: Icons.sort_rounded,
-          label: 'Trier : ${_filters.sort.label}',
-          active: _filters.sort != ReviewSort.recent,
-          onPressed: _chooseSort,
-        ),
+        FilterAction(active: _filters.filtered, onPressed: () => _chooseFilter(genres)),
+        SortAction(current: _filters.sort.label, active: _filters.sort != ReviewSort.recent, onPressed: _chooseSort),
       ],
       onRefresh: () async {
         setState(() => _pages = 1);

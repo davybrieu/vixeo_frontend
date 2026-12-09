@@ -485,15 +485,19 @@ class NetworkRepository {
     ];
   }
 
-  /// A page of my lists (20); with [item] (`movie:550`), which ones have it.
-  Future<Paged<SocialList>> myLists({String? item, int page = 1}) async =>
-      Paged.fromJson(await _api.get('/social/lists', query: {'item': item, 'page': page}), SocialList.fromJson);
+  /// A page of my lists (20), by [sort]; with [item] (`movie:550`), which ones have it.
+  Future<Paged<SocialList>> myLists({String? item, int page = 1, ListSort sort = ListSort.recent}) async =>
+      Paged.fromJson(
+        await _api.get('/social/lists', query: {'item': item, 'page': page, 'sort': sort.query}),
+        SocialList.fromJson,
+      );
 
-  /// A page of a member's lists (20).
-  Future<Paged<SocialList>> memberLists(String username, {int page = 1}) async => Paged.fromJson(
-    await _api.get('/social/profiles/${_user(username)}/lists', query: {'page': page}),
-    SocialList.fromJson,
-  );
+  /// A page of a member's lists (20), by [sort].
+  Future<Paged<SocialList>> memberLists(String username, {int page = 1, ListSort sort = ListSort.recent}) async =>
+      Paged.fromJson(
+        await _api.get('/social/profiles/${_user(username)}/lists', query: {'page': page, 'sort': sort.query}),
+        SocialList.fromJson,
+      );
 
   Future<SocialList> list(int id) async =>
       SocialList.fromJson((await _api.get('/social/lists/$id'))['data'] as Map<String, dynamic>);
@@ -702,6 +706,33 @@ final myListsProvider = FutureProvider.autoDispose.family<Paged<SocialList>, (St
 final memberListsProvider = FutureProvider.autoDispose.family<Paged<SocialList>, MemberPage>(
   (ref, key) => ref.read(networkRepositoryProvider).memberLists(key.$1, page: key.$2),
 );
+
+/// How lists are sorted (« Mes listes », a member's lists; developer's request, 09/12/2026).
+enum ListSort {
+  recent('recent', 'Modifiées récemment'),
+  oldest('oldest', 'Créées en premier'),
+  title('title', 'Titre (A–Z)'),
+  items('items', 'Le plus de titres'),
+  likes('likes', 'Les plus aimées'),
+  comments('comments', 'Les plus commentées');
+
+  const ListSort(this.api, this.label);
+
+  final String api;
+  final String label;
+
+  /// The API's `sort`, the default one left out.
+  String? get query => this == ListSort.recent ? null : api;
+}
+
+/// A page of the lists of a profile, sorted: (username, null for mine; page; order).
+final sortedListsProvider = FutureProvider.autoDispose.family<Paged<SocialList>, (String?, int, ListSort)>((ref, key) {
+  ref.watch(sessionProvider.select((s) => s.profile?.id));
+  final repository = ref.read(networkRepositoryProvider);
+  return key.$1 == null
+      ? repository.myLists(page: key.$2, sort: key.$3)
+      : repository.memberLists(key.$1!, page: key.$2, sort: key.$3);
+});
 
 /// A list, with its titles.
 final listProvider = FutureProvider.autoDispose.family<SocialList, int>(

@@ -489,6 +489,18 @@ lib/
   « Tous / Abonnements » des commentaires (`CommentTabs`). Une action de page écrite avec un mot
   (« Publier », « Enregistrer », « Continuer ») est un **`VxButton(dense: true)`**, jamais un texte
   seul ; une action sans mot est une icône (`VxHeaderAction`). Charte, § 7 et § 13.
+- **Filtres et tri : le même système partout** (demande du développeur, 09/12/2026 ;
+  `core/widgets/filter_menu.dart`) : en haut à droite de la page, **`FilterAction`** (« Filtrer »,
+  vert quand un filtre est actif) ouvre `showFilterMenu` (une ligne par filtre, `FilterMenuItem` :
+  « Genre : Drame », un appui ouvre son choix ; « Réinitialiser les filtres », qui garde l'ordre) et
+  **`SortAction`** (« Trier : … », `showSortMenu`). Recherche (`SearchFilterButton`,
+  `SearchSortButton` ; les types restent en puces, `SearchKindChips` ; rien pour Personnes et
+  Comptes), « À voir », J'aime et titres vus, les miens et ceux d'un membre (le type dans « Filtrer »,
+  tri « Ajoutés récemment », « Titre (A–Z) » : `SearchSort.title`, `labelFor(saved:)`),
+  « Commentaires et avis » (« Afficher : Avec avis / Sans avis », « Note minimale »), « Mes avis »,
+  « Mes listes » / listes d'un membre (« Trier » seul : `ListSort`, `sortedListsProvider`, API
+  `sort`). Plus de rangée de puces de filtres (`SearchFilterBar` supprimé). Une nouvelle page filtrée
+  suit la même règle.
 - **Page ou onglet vide** (demande du développeur, 23/11/2026 : le design du « Fil d'actualité »
   vide, en un seul composant) : toujours **`EmptyState`** (`core/widgets/common.dart` : icône,
   titre, phrase et bouton facultatif, centrés, tailles TV) : fil, « Notifications », onglets d'une

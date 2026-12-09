@@ -122,8 +122,34 @@ Future<void> tapChip(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+/// A button at the top right of the page (« Filtrer », « Trier : … »), by the start of its label.
+Finder headerAction(String prefix) =>
+    find.byWidgetPredicate((w) => w is VxFocusable && (w.semanticLabel ?? '').startsWith(prefix));
+
+/// « Filtrer », then its line [item] (« Genre », « Années »…).
+Future<void> openFilter(WidgetTester tester, String item) async {
+  await tester.tap(headerAction('Filtrer'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.textContaining('$item :').last);
+  await tester.pumpAndSettle();
+}
+
+/// « Réinitialiser les filtres » of « Filtrer ».
+Future<void> resetFilters(WidgetTester tester) async {
+  await tester.tap(headerAction('Filtrer'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Réinitialiser les filtres'));
+  await tester.pumpAndSettle();
+}
+
+/// [option] of « Trier » ([chip] « Tri : ») or of a line of « Filtrer ».
 Future<void> choose(WidgetTester tester, String chip, String option) async {
-  await tapChip(tester, chip);
+  if (chip == 'Tri :') {
+    await tester.tap(headerAction('Trier'));
+    await tester.pumpAndSettle();
+  } else {
+    await openFilter(tester, chip);
+  }
   await tester.tap(find.text(option).last);
   await tester.pumpAndSettle();
 }
@@ -132,7 +158,7 @@ Future<void> choose(WidgetTester tester, String chip, String option) async {
 /// [start] steps for the start thumb (it has the focus first), then OK and [end] steps for the end
 /// one (negative: to the left); then « Appliquer ».
 Future<void> slide(WidgetTester tester, String chip, {int start = 0, int end = 0}) async {
-  await tapChip(tester, chip);
+  await openFilter(tester, chip);
   Future<void> press(int steps) async {
     for (var i = 0; i < steps.abs(); i++) {
       await tester.sendKeyEvent(steps > 0 ? LogicalKeyboardKey.arrowRight : LogicalKeyboardKey.arrowLeft);
@@ -206,6 +232,9 @@ void main() {
         SearchSort.recent,
         SearchSort.oldest,
       ]);
+      // Saved titles (« À voir », J'aime, vus): « Ajoutés récemment » and « Titre (A–Z) » too.
+      expect(SearchSort.available(withText: false, withRating: true, saved: true).last, SearchSort.title);
+      expect(SearchSort.popularity.labelFor(saved: true), 'Ajoutés récemment');
     });
 
     test('"Tout" offers the movie and TV genres once, sorted', () {
@@ -228,8 +257,9 @@ void main() {
     expect(find.text('Aucun résultat'), findsNothing);
     expect(fake.titleQueries, isEmpty);
     expect(fake.searches, isEmpty);
-    // The filters are there, ready for the search.
+    // The types and the filters are there, ready for the search.
     expect(find.ancestor(of: find.text('Personnes'), matching: find.byType(FilterChipButton)), findsOneWidget);
+    expect(headerAction('Filtrer'), findsOneWidget);
 
     // A type chosen without a text: still nothing.
     await tapChip(tester, 'Films');
@@ -252,9 +282,7 @@ void main() {
     await tapChip(tester, 'Films');
     await choose(tester, 'Genre', 'Horreur');
     await slide(tester, 'Années', start: 110);
-    expect(find.text('Depuis 2010'), findsOneWidget);
     await slide(tester, 'Note', start: 16);
-    expect(find.text('Note ≥ 8'), findsOneWidget);
     final q = fake.titleQueries.last;
     expect((q.type, q.query, q.filters.genre, q.filters.yearFrom, q.filters.yearTo, q.filters.minRating), (
       MediaType.movie,
@@ -276,7 +304,7 @@ void main() {
     });
     expect(find.byType(PosterCard), findsWidgets);
     // No relevance without a text.
-    expect(find.text('Tri : Popularité'), findsOneWidget);
+    expect(headerAction('Trier : Popularité'), findsOneWidget);
 
     // "Tout": the movies and the TV shows, without people.
     await tapChip(tester, 'Tout');
@@ -284,7 +312,7 @@ void main() {
     expect(find.text('Alma Meyer'), findsNothing);
 
     // Back to no filter: the empty page again, nothing more asked.
-    await tapChip(tester, 'Réinitialiser');
+    await resetFilters(tester);
     final asked = fake.searches.length;
     expect(find.byType(PosterCard), findsNothing);
     expect(fake.searches.length, asked);
@@ -320,49 +348,49 @@ void main() {
     expect(fake.titleQueries.last.type, MediaType.tv);
     expect(fake.titleQueries.last.filters.genre, drama);
     expect(fake.titleQueries.last.query, 'film');
-    expect(find.text('Drame'), findsOneWidget);
+    expect(headerAction('Filtrer, filtres actifs'), findsOneWidget);
 
     // « Note » (0 to 10 by half points) and « Mieux notés », asked to the API.
     await slide(tester, 'Note', start: 6, end: -3);
     expect((fake.titleQueries.last.filters.minRating, fake.titleQueries.last.filters.maxRating), (3, 8.5));
-    expect(find.text('Note 3–8,5'), findsOneWidget);
     // « Votants », asked to the API too: 0, 100, 500, 1 000, 2 500, 5 000, 10 000…
     await slide(tester, 'Votants', start: 6);
     expect((fake.titleQueries.last.filters.minVotes, fake.titleQueries.last.filters.maxVotes), (10000, null));
-    expect(find.text('Votants ≥ ${formatCount(10000)}'), findsOneWidget);
-    // Opened again: where it was; « Réinitialiser » then « Appliquer »: no limit.
-    await tapChip(tester, 'Votants');
-    expect(find.text('Votants ≥ ${formatCount(10000)}'), findsNWidgets(2));
-    await tester.tap(find.text('Réinitialiser').last); // The window's, not the bar's chip.
+    // Opened again: the menu says where it is; « Réinitialiser » then « Appliquer »: no limit.
+    await tester.tap(headerAction('Filtrer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Votants : ≥ ${formatCount(10000)}'), findsOneWidget);
+    await tester.tap(find.textContaining('Votants :').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Réinitialiser').last);
     await tester.pump();
     expect(find.text('Sans limite de votants'), findsOneWidget);
     await tester.tap(find.text('Appliquer'));
     await tester.pumpAndSettle();
     expect(fake.titleQueries.last.filters.minVotes, isNull);
-    expect(find.text('Votants'), findsOneWidget);
     await choose(tester, 'Tri :', 'Mieux notés');
     expect(fake.titleQueries.last.filters.sort, SearchSort.rating);
-    expect(find.text('Tri : Mieux notés'), findsOneWidget);
-    await tapChip(tester, 'Tri :');
-    await tester.tap(find.text('Plus récents').last);
-    await tester.pumpAndSettle();
+    expect(headerAction('Trier : Mieux notés'), findsOneWidget);
+    await choose(tester, 'Tri :', 'Plus récents');
     expect(fake.titleQueries.last.filters.sort, SearchSort.recent);
-    expect(find.text('Tri : Plus récents'), findsOneWidget);
+    expect(headerAction('Trier : Plus récents'), findsOneWidget);
 
-    await tapChip(tester, 'Réinitialiser');
-    expect(find.text('Tri : Pertinence'), findsOneWidget);
-    expect(find.text('Genre'), findsOneWidget);
+    // « Réinitialiser les filtres »: the filters go, the order stays.
+    await resetFilters(tester);
+    expect(fake.titleQueries.last.filters.genre, isNull);
+    expect(fake.titleQueries.last.filters.sort, SearchSort.recent);
+    expect(headerAction('Filtrer, filtres actifs'), findsNothing);
   });
 
   testWidgets('a genre the new type does not have is dropped', (tester) async {
     await pumpSearch(tester);
 
     await choose(tester, 'Genre', 'Horreur');
-    expect(find.text('Horreur'), findsOneWidget);
+    expect(headerAction('Filtrer, filtres actifs'), findsOneWidget);
     // TV shows have no "Horreur" genre on TMDb.
     await tapChip(tester, 'Séries');
-    expect(find.text('Horreur'), findsNothing);
-    expect(find.text('Genre'), findsOneWidget);
+    expect(headerAction('Filtrer, filtres actifs'), findsNothing);
+    expect(headerAction('Filtrer'), findsOneWidget);
   });
 
   testWidgets('with a text: filtered results, "Pertinence" and "Personnes" offered', (tester) async {
@@ -370,21 +398,21 @@ void main() {
 
     await typeQuery(tester, 'orbite');
     expect(fake.searches.last, ('orbite', const SearchFilters()));
-    expect(find.text('Tri : Pertinence'), findsOneWidget);
+    expect(headerAction('Trier : Pertinence'), findsOneWidget);
     expect(find.text('Tendance tout'), findsNothing);
     expect(find.text('Alma Meyer'), findsOneWidget);
 
     // Both thumbs: 1900 → 2010, OK, this year → 2019.
     await slide(tester, 'Années', start: 110, end: -(DateTime.now().year - 2019));
     expect((fake.searches.last.$2.yearFrom, fake.searches.last.$2.yearTo), (2010, 2019));
-    expect(find.text('2010–2019'), findsOneWidget);
     // A filtered search has no people.
     expect(find.text('Alma Meyer'), findsNothing);
 
     await tapChip(tester, 'Personnes');
     expect(find.text('Alma Meyer'), findsOneWidget);
     // Genre, years, rating and order don't apply to people.
-    expect(find.text('Genre'), findsNothing);
+    expect(headerAction('Filtrer'), findsNothing);
+    expect(headerAction('Trier'), findsNothing);
 
     // Text erased: the « Personnes » chip stays, the people leave (nothing is searched).
     await tester.tap(find.byTooltip('Effacer'));

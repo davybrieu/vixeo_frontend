@@ -148,13 +148,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         },
         onClear: _clear,
       ),
-      filters: SearchFilterBar(
-        filters: _filters,
-        withText: _withText,
-        onChanged: _setFilters,
-        // « Note ≥ 7 » and « Mieux notés »: asked to the API, on IMDb's rating, else TMDb's.
-        withRating: true,
-      ),
+      // The types in chips; « Filtrer » and « Trier » at the top right (developer's request,
+      // 09/12/2026), for movies and TV shows: « Note ≥ 7 » and « Mieux notés » asked to the API, on
+      // IMDb's rating, else TMDb's.
+      filters: SearchKindChips(filters: _filters, onChanged: _setFilters),
+      actions: [
+        if (_filters.kind != SearchKind.person && _filters.kind != SearchKind.accounts) ...[
+          SearchFilterButton(filters: _filters, onChanged: _setFilters, withRating: true),
+          SearchSortButton(filters: _filters, withText: _withText, onChanged: _setFilters, withRating: true),
+        ],
+      ],
     );
     final results = _Results(
       query: _query,

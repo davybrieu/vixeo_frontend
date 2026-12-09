@@ -110,15 +110,24 @@ class _MyListScreenState extends ConsumerState<MyListScreen> {
                 });
               },
             ),
-            filters: SearchFilterBar(
-              filters: _filters,
-              withText: false,
-              onChanged: _setFilters,
-              // Saved titles: no people, no accounts.
-              kinds: const [SearchKind.all, SearchKind.movie, SearchKind.tv],
-              // Filtered and sorted here, on the rating each card shows (IMDb's, else TMDb's).
-              withRating: true,
-            ),
+            // « Filtrer » and « Trier » at the top right (developer's request, 09/12/2026): filtered and
+            // sorted here, on the rating each card shows (IMDb's, else TMDb's).
+            actions: [
+              SearchFilterButton(
+                filters: _filters,
+                onChanged: _setFilters,
+                // Saved titles: no people, no accounts.
+                kinds: const [SearchKind.all, SearchKind.movie, SearchKind.tv],
+                withRating: true,
+              ),
+              SearchSortButton(
+                filters: _filters,
+                withText: false,
+                onChanged: _setFilters,
+                withRating: true,
+                saved: true,
+              ),
+            ],
           ),
           Expanded(
             child: member == null
@@ -351,6 +360,8 @@ class _MyListScreenState extends ConsumerState<MyListScreen> {
         items.sort((a, b) => (b.year ?? 0).compareTo(a.year ?? 0));
       case SearchSort.oldest:
         items.sort((a, b) => (a.year ?? 9999).compareTo(b.year ?? 9999));
+      case SearchSort.title:
+        items.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
       case SearchSort.relevance:
       case SearchSort.popularity:
         // Keep the list's own order (most recently added first).

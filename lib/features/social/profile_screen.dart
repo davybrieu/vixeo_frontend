@@ -23,7 +23,7 @@ import '../network/actions.dart' show canRecommend, recommendToFriend, showMembe
 import '../network/hidden_accounts_screen.dart';
 import '../network/member_reviews.dart';
 import '../network/title_comments.dart' show memberReviewsProvider;
-import '../network/network.dart' show activityProvider, memberListsProvider, myListsProvider;
+import '../network/network.dart' show activityProvider, memberListsProvider, myListsProvider, sortedListsProvider;
 import '../network/profile_sections.dart';
 import '../notifications/inbox.dart';
 import '../profiles/covers.dart';
@@ -84,6 +84,7 @@ class ProfileScreen extends ConsumerWidget {
           ref.invalidate(socialProfileProvider(username));
           ref.invalidate(activityProvider(username));
           ref.invalidate(myListsProvider);
+          ref.invalidate(sortedListsProvider);
         }
         ref.invalidate(memberReviewsProvider);
         await ref.read(libraryProvider.notifier).refresh();

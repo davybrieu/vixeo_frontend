@@ -11,6 +11,7 @@ import '../../core/device/layout.dart';
 import '../../core/share.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/choice.dart';
+import '../../core/widgets/filter_menu.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/tabs.dart';
@@ -20,7 +21,6 @@ import '../catalog/models.dart';
 import '../catalog/widgets.dart' show titlePath;
 import '../notifications/inbox.dart' show socialAvailable, timeAgo;
 import '../profiles/avatars.dart';
-import '../../core/widgets/chips.dart' show FilterBar, FilterChipButton;
 import '../social/profile_view.dart' show AccountTile, ProfileHeader;
 import '../tmdb/rating_form.dart' show StarRow;
 import '../tmdb/tmdb.dart' show formatReviewScore;
@@ -168,18 +168,27 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
   }
 
   Future<void> _chooseSort() async {
-    final choice = await showVxChoice<CommentSort>(
+    final sort = await showSortMenu<CommentSort>(
       context,
-      title: 'Trier les commentaires',
       options: [
         for (final sort in CommentSort.values)
           if (!sort.byRating || _reviews == CommentReviews.withReview) (sort, sort.label),
       ],
       selected: _sort,
     );
-    final sort = choice?.$1;
     if (sort == null || sort == _sort || !mounted) return;
     setState(() => _sort = sort);
+    _load(reset: true);
+  }
+
+  /// A filter other than the default ones (with a review, any rating).
+  bool get _filtered => _reviews == CommentReviews.withoutReview || _minRating != null;
+
+  void _resetFilters() {
+    setState(() {
+      _reviews = CommentReviews.withReview;
+      _minRating = null;
+    });
     _load(reset: true);
   }
 
@@ -287,12 +296,27 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
         await widget.onRefresh?.call();
         await _load(reset: true);
       },
+      // « Filtrer » (with or without a review, the minimum rating) and « Trier » at the top right,
+      // as on every page (developer's request, 09/12/2026).
       actions: [
-        VxHeaderAction(
-          icon: Icons.filter_list_rounded,
-          label: 'Trier : ${_sort.label}',
-          onPressed: _chooseSort,
-        ),
+        if (_reviews case final reviews?)
+          FilterAction(
+            active: _filtered,
+            onPressed: () => showFilterMenu(
+              context,
+              items: [
+                FilterMenuItem('Afficher', reviews.label, _chooseReviews),
+                if (reviews == CommentReviews.withReview)
+                  FilterMenuItem(
+                    'Note minimale',
+                    _minRating == null ? 'toutes' : '${formatReviewScore(_minRating!)}/5',
+                    _chooseMinRating,
+                  ),
+              ],
+              onReset: _filtered ? _resetFilters : null,
+            ),
+          ),
+        SortAction(current: _sort.label, active: _sort != CommentSort.popular, onPressed: _chooseSort),
         ...widget.actions,
       ],
       floatingActionButton: canWrite ? WriteCommentButton(onPressed: _write) : null,
@@ -306,27 +330,6 @@ class _CommentsFeedState extends ConsumerState<CommentsFeed> {
           SizedBox(height: layout.space(VxSpace.s)),
         ],
         CommentTabs(following: _following, onSelected: _tab, autofocus: true),
-        if (_reviews case final reviews?) ...[
-          SizedBox(height: layout.space(VxSpace.s)),
-          FilterBar(
-            child: FilterBar.chips(layout, [
-              FilterChipButton(
-                label: reviews.label,
-                dropdown: true,
-                selected: true,
-                semanticLabel: 'Afficher : ${reviews.label}',
-                onPressed: _chooseReviews,
-              ),
-              if (reviews == CommentReviews.withReview)
-                FilterChipButton(
-                  label: _minRating == null ? 'Note minimale' : 'Note ≥ ${formatReviewScore(_minRating!)}/5',
-                  dropdown: true,
-                  selected: _minRating != null,
-                  onPressed: _chooseMinRating,
-                ),
-            ]),
-          ),
-        ],
         SizedBox(height: layout.space(VxSpace.xs)),
         if (_comments.isEmpty && !_loading)
           _error != null

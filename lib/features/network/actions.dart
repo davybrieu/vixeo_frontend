@@ -163,6 +163,7 @@ Future<void> deleteList(BuildContext context, WidgetRef ref, SocialList list) as
   try {
     await ref.read(networkRepositoryProvider).deleteList(list.id);
     ref.invalidate(myListsProvider);
+    ref.invalidate(sortedListsProvider);
     ref.invalidate(memberListsProvider);
     ref.invalidate(feedProvider);
     showVxSnackOn(messenger, 'Liste supprimée', icon: Icons.delete_outline_rounded);
@@ -337,6 +338,7 @@ class _AddToListSheetState extends ConsumerState<_AddToListSheet> {
         showVxSnackOn(messenger, 'Ajouté à « ${list.title} »', icon: Icons.playlist_add_check_rounded);
       }
       ref.invalidate(myListsProvider);
+      ref.invalidate(sortedListsProvider);
       ref.invalidate(listProvider(list.id));
     } on ApiException catch (e) {
       showVxSnackOn(messenger, e.message, icon: Icons.error_outline_rounded);

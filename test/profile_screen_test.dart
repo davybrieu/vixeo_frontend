@@ -188,10 +188,12 @@ class _FakeNetwork extends NetworkRepository {
   ];
 
   @override
-  Future<Paged<SocialList>> myLists({String? item, int page = 1}) async => Paged(items: _lists);
+  Future<Paged<SocialList>> myLists({String? item, int page = 1, ListSort sort = ListSort.recent}) async =>
+      Paged(items: _lists);
 
   @override
-  Future<Paged<SocialList>> memberLists(String username, {int page = 1}) async => Paged(items: _lists);
+  Future<Paged<SocialList>> memberLists(String username, {int page = 1, ListSort sort = ListSort.recent}) async =>
+      Paged(items: _lists);
 }
 
 /// 3 unread notifications, nothing asked to the server.

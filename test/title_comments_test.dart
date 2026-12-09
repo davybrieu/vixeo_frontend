@@ -404,13 +404,15 @@ void main() {
     final comments = _FakeComments();
     await _pump(tester, comments, '/title/movie/550/comments');
 
-    // At least 4 stars (8 on 10).
-    await tester.tap(find.text('Note minimale'));
+    // « Filtrer » at the top right (developer's request, 09/12/2026): at least 4 stars (8 on 10).
+    await tester.tap(find.bySemanticsLabel('Filtrer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Note minimale : toutes'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('4 étoiles et plus'));
     await tester.pumpAndSettle();
     expect(comments.calls.last, 'comments popular all with ≥8.0 1');
-    expect(find.text('Note ≥ 4/5'), findsOneWidget);
+    expect(find.bySemanticsLabel('Filtrer, filtres actifs'), findsOneWidget);
     expect(find.text('Un classique.'), findsNothing);
 
     // The best rated first.
@@ -421,16 +423,24 @@ void main() {
     expect(comments.calls.last, 'comments rating all with ≥8.0 1');
 
     // Without a review: no rating to filter nor to sort by.
-    await tester.tap(find.bySemanticsLabel('Afficher : Avec avis'));
+    await tester.tap(find.bySemanticsLabel('Filtrer, filtres actifs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Afficher : Avec avis'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sans avis'));
     await tester.pumpAndSettle();
     expect(comments.calls.last, 'comments popular all without 1');
     expect(find.text('Quelqu’un l’a vu au cinéma ?'), findsOneWidget);
-    expect(find.text('Note minimale'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Filtrer, filtres actifs'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Note minimale'), findsNothing);
+    // « Réinitialiser les filtres »: back to the reviews.
+    await tester.tap(find.text('Réinitialiser les filtres'));
+    await tester.pumpAndSettle();
+    expect(comments.calls.last, 'comments popular all with 1');
     await tester.tap(find.bySemanticsLabel('Trier : Populaires'));
     await tester.pumpAndSettle();
-    expect(find.text('Meilleures notes'), findsNothing);
+    expect(find.text('Meilleures notes'), findsOneWidget);
   });
 
   testWidgets('« + » asks « Un avis » or « Un commentaire »: a comment has no rating, mine at the top', (tester) async {

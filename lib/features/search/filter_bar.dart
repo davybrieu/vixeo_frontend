@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/device/layout.dart';
-import '../../core/theme.dart';
 import '../../core/widgets/chips.dart';
 import '../../core/widgets/choice.dart';
+import '../../core/widgets/filter_menu.dart';
 import '../../core/widgets/range_slider.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/models.dart';
@@ -38,149 +38,155 @@ String _fold(String s) => s
     .replaceAll(RegExp('[ùûü]'), 'u')
     .replaceAll('ç', 'c');
 
-/// Type, genre, years and order of the search page, in one scrollable row of chips. Genre, years
-/// and order don't apply to people or accounts: hidden for those kinds. [withRating] adds « Note »,
-/// « Votants » and « Mieux notés », on the rating each card shows (IMDb's, else TMDb's) and its
-/// voters: the search page asks the API, « À voir » applies them itself.
-class SearchFilterBar extends ConsumerWidget {
-  const SearchFilterBar({
-    super.key,
-    required this.filters,
-    required this.withText,
-    required this.onChanged,
-    this.kinds = SearchKind.values,
-    this.withRating = false,
-  });
-
-  /// Types offered (« À voir » has no people).
-  final List<SearchKind> kinds;
-
-  /// « Note » and « Votants » filters, « Mieux notés » order (search page, « À voir »).
-  final bool withRating;
+/// The types of the search page, in a row of chips (Tout, Films, Séries, Personnes, Comptes): the
+/// filters and the order are at the top right of the page ([SearchFilterButton],
+/// [SearchSortButton]; developer's request, 09/12/2026).
+class SearchKindChips extends ConsumerWidget {
+  const SearchKindChips({super.key, required this.filters, required this.onChanged, this.kinds = SearchKind.values});
 
   final SearchFilters filters;
-
-  /// A text is typed: "Pertinence" is offered.
-  final bool withText;
   final ValueChanged<SearchFilters> onChanged;
+  final List<SearchKind> kinds;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = Layout.of(context);
     final gap = FilterBar.gapOf(layout);
     final genres = ref.watch(allGenresProvider).value;
-    // Every type always offered on the search page: « Personnes » too, with or without a text.
-    final order = filters.sortFor(withText: withText);
-
-    void setKind(SearchKind kind) => onChanged(filtersOfKind(filters, kind, genres));
-
-    Future<void> pickGenre() async {
-      if (genres == null) return;
-      final choice = await showVxChoice<Genre>(
-        context,
-        title: 'Genre',
-        selected: filters.genre,
-        options: [(null, 'Tous les genres'), for (final g in genresFor(filters.kind, genres)) (g, g.name)],
-      );
-      if (choice != null) onChanged(filters.copyWith(genre: () => choice.$1));
-    }
-
-    Future<void> pickYears() async {
-      final range = await pickYearRange(context, from: filters.yearFrom, to: filters.yearTo);
-      if (range != null) onChanged(filters.copyWith(yearFrom: () => range.$1, yearTo: () => range.$2));
-    }
-
-    Future<void> pickRating() async {
-      final range = await pickRatingRange(context, title: 'Note', min: filters.minRating, max: filters.maxRating);
-      if (range != null) onChanged(filters.copyWith(minRating: () => range.$1, maxRating: () => range.$2));
-    }
-
-    Future<void> pickVotes() async {
-      final range = await pickVotesRange(context, min: filters.minVotes, max: filters.maxVotes);
-      if (range != null) onChanged(filters.copyWith(minVotes: () => range.$1, maxVotes: () => range.$2));
-    }
-
-    Future<void> pickSort() async {
-      final choice = await showVxChoice<SearchSort>(
-        context,
-        title: 'Trier par',
-        selected: order,
-        options: [
-          for (final s in SearchSort.available(withText: withText, withRating: withRating)) (s, s.label),
-        ],
-      );
-      if (choice != null) onChanged(filters.copyWith(sort: () => choice.$1));
-    }
-
-    final titles = filters.kind != SearchKind.person && filters.kind != SearchKind.accounts;
-
     return FilterBar(
       child: Row(
         children: [
-          for (final kind in kinds) ...[
-            FilterChipButton(label: kind.label, selected: filters.kind == kind, onPressed: () => setKind(kind)),
-            SizedBox(width: gap),
+          for (final (i, kind) in kinds.indexed) ...[
+            if (i > 0) SizedBox(width: gap),
+            FilterChipButton(
+              label: kind.label,
+              selected: filters.kind == kind,
+              onPressed: () => onChanged(filtersOfKind(filters, kind, genres)),
+            ),
           ],
-          if (titles) ...[
-            Container(
-              width: 1,
-              height: layout.isLarge ? layout.tv(40) : 24,
-              margin: EdgeInsets.only(right: gap),
-              color: VxColors.lineStrong,
-            ),
-            FilterChipButton(
-              label: filters.genre?.name ?? 'Genre',
-              semanticLabel: 'Genre : ${filters.genre?.name ?? 'tous'}',
-              selected: filters.genre != null,
-              dropdown: true,
-              onPressed: genres == null ? null : pickGenre,
-            ),
-            SizedBox(width: gap),
-            FilterChipButton(
-              label: yearRangeLabel(filters.yearFrom, filters.yearTo) ?? 'Années',
-              semanticLabel: 'Années : ${yearRangeLabel(filters.yearFrom, filters.yearTo) ?? 'toutes'}',
-              selected: filters.hasYears,
-              dropdown: true,
-              onPressed: pickYears,
-            ),
-            SizedBox(width: gap),
-            if (withRating) ...[
-              FilterChipButton(
-                label: ratingRangeLabel(filters.minRating, filters.maxRating) ?? 'Note',
-                semanticLabel: ratingRangeLabel(filters.minRating, filters.maxRating) ?? 'Note : toutes',
-                selected: filters.minRating != null || filters.maxRating != null,
-                dropdown: true,
-                onPressed: pickRating,
-              ),
-              SizedBox(width: gap),
-              FilterChipButton(
-                label: votesRangeLabel(filters.minVotes, filters.maxVotes) ?? 'Votants',
-                semanticLabel: votesRangeLabel(filters.minVotes, filters.maxVotes) ?? 'Votants : tous',
-                selected: filters.minVotes != null || filters.maxVotes != null,
-                dropdown: true,
-                onPressed: pickVotes,
-              ),
-              SizedBox(width: gap),
-            ],
-            FilterChipButton(
-              label: 'Tri : ${order.label}',
-              semanticLabel: 'Trier par : ${order.label}',
-              selected: filters.sort != null && order != filters.copyWith(sort: () => null).sortFor(withText: withText),
-              dropdown: true,
-              icon: Icons.swap_vert_rounded,
-              onPressed: pickSort,
-            ),
-            SizedBox(width: gap),
-          ],
-          if (!filters.isDefault)
-            FilterChipButton(
-              label: 'Réinitialiser',
-              icon: Icons.close_rounded,
-              outlined: false,
-              onPressed: () => onChanged(const SearchFilters()),
-            ),
         ],
       ),
+    );
+  }
+}
+
+/// « Filtrer » of titles (developer's request, 09/12/2026): [kinds] (when more than one, the
+/// type is a line of the menu: « À voir », J'aime, titles watched), the genre, the years and, with
+/// [withRating], « Note » and « Votants » (the rating each card shows: IMDb's, else TMDb's). Not
+/// for people nor accounts.
+class SearchFilterButton extends ConsumerWidget {
+  const SearchFilterButton({
+    super.key,
+    required this.filters,
+    required this.onChanged,
+    this.kinds = const [],
+    this.withRating = false,
+  });
+
+  final SearchFilters filters;
+  final ValueChanged<SearchFilters> onChanged;
+
+  /// Types offered in the menu (none: the page has its own chips).
+  final List<SearchKind> kinds;
+  final bool withRating;
+
+  /// The filters cleared, the type and the order kept.
+  static SearchFilters cleared(SearchFilters f, {bool kind = false}) => SearchFilters(
+    kind: kind ? SearchKind.all : f.kind,
+    sort: f.sort,
+  );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final genres = ref.watch(allGenresProvider).value;
+    final typeInMenu = kinds.length > 1;
+    final active = filters.hasTitleFilters || (typeInMenu && filters.kind != SearchKind.all);
+
+    Future<void> open() async {
+      final f = filters;
+      await showFilterMenu(
+        context,
+        items: [
+          if (typeInMenu)
+            FilterMenuItem('Type', f.kind.label, () async {
+              final choice = await showVxChoice<SearchKind>(
+                context,
+                title: 'Type',
+                selected: f.kind,
+                options: [for (final k in kinds) (k, k.label)],
+              );
+              final kind = choice?.$1;
+              if (kind != null) onChanged(filtersOfKind(f, kind, genres));
+            }),
+          FilterMenuItem('Genre', f.genre?.name ?? 'Tous', () async {
+            if (genres == null) return;
+            final choice = await showVxChoice<Genre>(
+              context,
+              title: 'Genre',
+              selected: f.genre,
+              options: [(null, 'Tous les genres'), for (final g in genresFor(f.kind, genres)) (g, g.name)],
+            );
+            if (choice != null) onChanged(f.copyWith(genre: () => choice.$1));
+          }),
+          FilterMenuItem('Années', yearRangeLabel(f.yearFrom, f.yearTo) ?? 'toutes', () async {
+            final range = await pickYearRange(context, from: f.yearFrom, to: f.yearTo);
+            if (range != null) onChanged(f.copyWith(yearFrom: () => range.$1, yearTo: () => range.$2));
+          }),
+          if (withRating) ...[
+            FilterMenuItem('Note', ratingRangeLabel(f.minRating, f.maxRating)?.replaceFirst('Note ', '') ?? 'toutes', () async {
+              final range = await pickRatingRange(context, title: 'Note', min: f.minRating, max: f.maxRating);
+              if (range != null) onChanged(f.copyWith(minRating: () => range.$1, maxRating: () => range.$2));
+            }),
+            FilterMenuItem('Votants', votesRangeLabel(f.minVotes, f.maxVotes)?.replaceFirst('Votants ', '') ?? 'tous', () async {
+              final range = await pickVotesRange(context, min: f.minVotes, max: f.maxVotes);
+              if (range != null) onChanged(f.copyWith(minVotes: () => range.$1, maxVotes: () => range.$2));
+            }),
+          ],
+        ],
+        onReset: active ? () => onChanged(cleared(f, kind: typeInMenu)) : null,
+      );
+    }
+
+    return FilterAction(active: active, onPressed: open);
+  }
+}
+
+/// « Trier » of titles: the orders offered with or without a text, [withRating], on [saved]
+/// titles (« Ajoutés récemment », « Titre (A–Z) ») or not.
+class SearchSortButton extends StatelessWidget {
+  const SearchSortButton({
+    super.key,
+    required this.filters,
+    required this.withText,
+    required this.onChanged,
+    this.withRating = false,
+    this.saved = false,
+  });
+
+  final SearchFilters filters;
+  final bool withText;
+  final ValueChanged<SearchFilters> onChanged;
+  final bool withRating;
+  final bool saved;
+
+  @override
+  Widget build(BuildContext context) {
+    final order = filters.sortFor(withText: withText);
+    final byDefault = filters.copyWith(sort: () => null).sortFor(withText: withText);
+    return SortAction(
+      current: order.labelFor(saved: saved),
+      active: order != byDefault,
+      onPressed: () async {
+        final sort = await showSortMenu<SearchSort>(
+          context,
+          selected: order,
+          options: [
+            for (final s in SearchSort.available(withText: withText, withRating: withRating, saved: saved))
+              (s, s.labelFor(saved: saved)),
+          ],
+        );
+        if (sort != null) onChanged(filters.copyWith(sort: () => sort == byDefault ? null : sort));
+      },
     );
   }
 }

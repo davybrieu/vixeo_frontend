@@ -230,6 +230,7 @@ class _ListEditorScreenState extends ConsumerState<ListEditorScreen> {
               items: items,
             );
       ref.invalidate(myListsProvider);
+      ref.invalidate(sortedListsProvider);
       ref.invalidate(memberListsProvider);
       ref.invalidate(listProvider(saved.id));
       ref.invalidate(feedProvider);

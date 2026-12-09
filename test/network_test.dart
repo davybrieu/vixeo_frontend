@@ -150,7 +150,7 @@ class _FakeNetwork extends NetworkRepository {
 
   /// My lists, and which ones have the title asked.
   @override
-  Future<Paged<SocialList>> myLists({String? item, int page = 1}) async {
+  Future<Paged<SocialList>> myLists({String? item, int page = 1, ListSort sort = ListSort.recent}) async {
     calls.add('my lists $item');
     return Paged(items: [SocialList.fromJson({..._list, 'author': _lea, 'is_mine': true, 'contains': true})]);
   }
