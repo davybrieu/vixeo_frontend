@@ -398,3 +398,14 @@ class _MemberReviewsScreenState extends ConsumerState<MemberReviewsScreen> {
     );
   }
 }
+
+/// « Mes avis » (`/reviews`): my reviews, as a member sees them.
+class MyReviewsScreen extends ConsumerWidget {
+  const MyReviewsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => MemberReviewsScreen(
+    username: ref.watch(sessionProvider.select((s) => s.profile?.username?.trim() ?? '')),
+    mine: true,
+  );
+}

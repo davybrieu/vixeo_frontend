@@ -30,7 +30,6 @@ import 'package:vixeo/features/social/profile_statistics.dart';
 import 'package:vixeo/features/social/profile_view.dart';
 import 'package:vixeo/features/social/review_likes.dart';
 import 'package:vixeo/features/social/social_links.dart';
-import 'package:vixeo/features/social/social_search.dart';
 import 'package:vixeo/features/social/social_repository.dart';
 import 'package:vixeo/features/tmdb/tmdb.dart';
 import 'package:vixeo/features/updates/updates.dart' show InstalledVersion, appVersionProvider;

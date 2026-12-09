@@ -19,7 +19,6 @@ import '../catalog/models.dart';
 import '../catalog/widgets.dart';
 import '../profiles/avatars.dart';
 import '../profiles/covers.dart';
-import '../tmdb/tmdb.dart';
 import 'social_links.dart';
 import 'social_repository.dart';
 

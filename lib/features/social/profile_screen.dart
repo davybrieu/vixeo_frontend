@@ -29,7 +29,6 @@ import '../notifications/inbox.dart';
 import '../profiles/covers.dart';
 import '../profiles/profile_editor_screen.dart';
 import '../profiles/settings_rows.dart';
-import '../tmdb/tmdb.dart';
 import '../notifications/inbox_screen.dart';
 import '../shell/app_shell.dart' show NavigationBadge, unreadLabel;
 import 'find_friends.dart';
