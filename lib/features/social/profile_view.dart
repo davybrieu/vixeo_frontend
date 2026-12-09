@@ -81,13 +81,29 @@ class _ProfileViewState extends State<ProfileView> {
     final tabs = widget.tabs;
     final tab = _tab < tabs.length ? _tab : 0;
     final buttons = widget.back || widget.actions.isNotEmpty;
+    // The back button and the actions on the cover, at its corners (in the reading column on a large
+    // screen); they scroll away with it (developer's request, 09/12/2026: they stay on the banner).
+    final bar = VxFloatingBar(
+      back: widget.back,
+      actions: widget.actions,
+      safeArea: false,
+      padding: layout.isPhone
+          ? EdgeInsets.fromLTRB(layout.gutter, layout.space(VxSpace.xs), layout.gutter, 0)
+          : EdgeInsets.fromLTRB(layout.space(VxSpace.s), layout.space(VxSpace.xs) * 2, layout.space(VxSpace.s), 0),
+    );
     final list = RefreshIndicator(
         onRefresh: widget.onRefresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.only(top: layout.isPhone ? 0 : layout.space(VxSpace.xs), bottom: pageBottomPadding(context)),
           children: [
-            _ProfileBanner(cover: widget.cover, shaded: buttons),
+            Stack(
+              children: [
+                _ProfileBanner(cover: widget.cover, shaded: buttons),
+                if (buttons)
+                  Positioned(top: 0, left: 0, right: 0, child: layout.isPhone ? bar : ProfileColumn(child: bar)),
+              ],
+            ),
             ProfileColumn(child: widget.header),
             // No figure cards at the top any more (developer's request, 07/12/2026): they are in the
             // « Statistiques » tab.
@@ -109,26 +125,7 @@ class _ProfileViewState extends State<ProfileView> {
           ],
         ),
       );
-    // The back button and the actions stay at the top while the page scrolls under them, at the
-    // corners of the cover (in the reading column on a large screen).
-    final bar = VxFloatingBar(
-      back: widget.back,
-      actions: widget.actions,
-      safeArea: false,
-      padding: layout.isPhone
-          ? EdgeInsets.fromLTRB(layout.gutter, layout.space(VxSpace.xs), layout.gutter, 0)
-          : EdgeInsets.fromLTRB(layout.space(VxSpace.s), layout.space(VxSpace.xs) * 2, layout.space(VxSpace.s), 0),
-    );
-    return SafeArea(
-      bottom: false,
-      child: Stack(
-        children: [
-          list,
-          if (buttons)
-            Positioned(top: 0, left: 0, right: 0, child: layout.isPhone ? bar : ProfileColumn(child: bar)),
-        ],
-      ),
-    );
+    return SafeArea(bottom: false, child: list);
   }
 }
 

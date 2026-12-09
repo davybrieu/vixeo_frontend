@@ -562,8 +562,8 @@ lib/
   d'abord ; `_EpisodeTile` : image, série, « Saison 2, épisode 5 · Titre », « Demain à 21:00 » en
   vert ; `episodeCalendarProvider`, `GET /notifications/episodes`), puis ce qui s'est passé, le plus
   récent d'abord : l'activité des membres (`activityFeedProvider`, 20 par page, chargées en défilant :
-  avatar, « **Max** vous suit. », « … aime votre avis sur Dune. », « il y a 5 min », point vert tant
-  que non lue ; les demandes n'y sont pas une deuxième fois) mêlée aux épisodes sortis cette
+  avatar (**contre le bord gauche**, demande du développeur, 09/12/2026), « **Max** vous suit. »,
+  « … aime votre avis sur Dune. », « il y a 5 min », point vert sur le coin de l'avatar tant que non lue ; les demandes n'y sont pas une deuxième fois) mêlée aux épisodes sortis cette
   semaine (« Sorti hier »). Rien : l'`EmptyState` du « Fil d'actualité » (« Aucune
   notification »). Un appui ouvre la page du membre, mon avis (`ReviewScreen`) ou la série. **Ouvrir la page lit tout** (`POST /notifications/read`, après le
   premier chargement ; les points restent jusqu'à la visite suivante). Dates en français :
@@ -1256,8 +1256,9 @@ lib/
   (pas de copie dans les écrans) ; chaque écran ne donne que ses données et son bouton. **Mise en
   page d'après Bingers** (demande du développeur, 25/11/2026). En haut, **la couverture**
   (`ProfileView(cover: ProfileCover(…))`, 3:1, 200 de haut au plus (TV 340) : toute la largeur sur
-  téléphone, dans la colonne aux coins arrondis ailleurs ; voir « Avatars ») et dessus, **fixes
-  quand la page défile** (`VxFloatingBar`), le retour (un membre), **« Partager le profil »**,
+  téléphone, dans la colonne aux coins arrondis ailleurs ; voir « Avatars ») et dessus, **sur la
+  bannière, qui défilent avec elle** (`VxFloatingBar` dans la bannière ; demande du développeur,
+  09/12/2026 : plus fixes en haut de l'écran), le retour (un membre), **« Partager le profil »**,
   puis, pour le mien, la cloche « Notifications » et **« ⋮ »** (« Plus d’options », toutes les
   tailles d'écran ; plus de bouton « Paramètres »), pour un membre **« ⋮ »** (masquer, bloquer,
   signaler), sur une ombre légère. **« ⋮ » ouvre une liste

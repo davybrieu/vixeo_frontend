@@ -266,8 +266,7 @@ class _EpisodeTile extends StatelessWidget {
     final when = episodeWhen(episode.availableAt, now);
     final upcoming = episode.availableAt.isAfter(now);
     final label = episode.label;
-    // The same place as an activity's dot and avatar: the rows line up.
-    final dot = layout.size(8, tv: 12);
+    // The same place as an activity's avatar, against the left edge: the rows line up.
     final image = layout.size(44, tv: 72);
     return VxFocusable(
       autofocus: autofocus,
@@ -278,8 +277,6 @@ class _EpisodeTile extends StatelessWidget {
         padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xxs)),
         child: Row(
           children: [
-            SizedBox(width: dot),
-            SizedBox(width: layout.space(VxSpace.xs)),
             ClipRRect(
               borderRadius: BorderRadius.circular(image / 4),
               child: SizedBox(
@@ -364,29 +361,42 @@ class _ActivityTile extends StatelessWidget {
         padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xxs)),
         child: Row(
           children: [
-            SizedBox(
-              width: dot,
-              height: dot,
-              child: activity.read
-                  ? null
-                  : const DecoratedBox(decoration: BoxDecoration(color: VxColors.accent, shape: BoxShape.circle)),
+            // The avatar against the left edge (developer's request, 09/12/2026: no margin before
+            // it); the unread dot on its top left corner.
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (moderation)
+                  Container(
+                    width: avatar,
+                    height: avatar,
+                    decoration: const BoxDecoration(color: VxColors.surfaceHigh, shape: BoxShape.circle),
+                    child: Icon(Icons.shield_outlined, size: avatar * 0.5, color: VxColors.textSoft),
+                  )
+                else
+                  AvatarTile(
+                    avatarId: actor.avatar,
+                    photoUrl: actor.photoUrl,
+                    initial: ProfileHeader.initialOf(actor.name),
+                    size: avatar,
+                    radius: avatar / 2,
+                  ),
+                if (!activity.read)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    child: Container(
+                      width: dot * 1.5,
+                      height: dot * 1.5,
+                      decoration: BoxDecoration(
+                        color: VxColors.accent,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: VxColors.background, width: 2),
+                      ),
+                    ),
+                  ),
+              ],
             ),
-            SizedBox(width: layout.space(VxSpace.xs)),
-            if (moderation)
-              Container(
-                width: avatar,
-                height: avatar,
-                decoration: const BoxDecoration(color: VxColors.surfaceHigh, shape: BoxShape.circle),
-                child: Icon(Icons.shield_outlined, size: avatar * 0.5, color: VxColors.textSoft),
-              )
-            else
-              AvatarTile(
-                avatarId: actor.avatar,
-                photoUrl: actor.photoUrl,
-                initial: ProfileHeader.initialOf(actor.name),
-                size: avatar,
-                radius: avatar / 2,
-              ),
             SizedBox(width: layout.space(VxSpace.s)),
             Expanded(
               child: Column(
