@@ -802,8 +802,9 @@ lib/
     traduit (DeepL, `translation`, `language`, `translatedFrom`) ; **la photo ou le GIF**
     (`CommentMedia`, coins arrondis, sa forme gardée, « GIF » dans un coin ; un appui l'ouvre en
     grand sur le fil, `openCommentMedia`) ; avec spoilers, texte et image derrière « Contient des
-    spoilers · Afficher » sauf pour l'auteur ; puis le cœur et ses J'aime, « Répondre » (**sans le
-    nombre de réponses**, demande du développeur, 02/12/2026), et
+    spoilers · Afficher » sauf pour l'auteur ; puis le cœur et ses J'aime, « Répondre » **avec le
+    nombre de réponses** et **les vues** (`viewsCount`, icône de graphique ; demande du développeur,
+    09/12/2026, comme Twitter), et
     **« Partager »** (feuille : « Partager le lien » `share_url` `vixeo.app/comments/{id}`,
     « Envoyer à un ami » (carte `comment` dans les messages, `SharedCard`) et « Partager la carte »
     (`StoryContent.comment`) ; pas sur TV)). **« … »** (feuille sans titre, comme Bingers) :
@@ -822,7 +823,8 @@ lib/
     demande **« Abandonner le commentaire ? »** (« Votre brouillon et vos pièces jointes seront
     perdus. », « Abandonner » / « Continuer à écrire », `showVxConfirm(cancel:)`). Un appui sur un
     commentaire ouvre son fil (`CommentThreadScreen`, `/comments/:id`) : **ni le nom du titre ni
-    « 1 réponse »** (demande du développeur, 07/12/2026) : les commentaires auxquels il répond, le
+    « 1 réponse »** (demande du développeur, 07/12/2026) ; en haut à droite, « Commentaires et avis »
+    (tous ceux du titre) et « Voir la fiche » (09/12/2026) : les commentaires auxquels il répond, le
     commentaire, un trait, ses réponses et, en bas,
     « Répondre à … » qui ouvre la même page pour écrire (« En réponse à @max »). Notifications
     `title_comment_reply`, `title_comment_like` et `review_comment` (ouvrent le fil ; « Photo » /

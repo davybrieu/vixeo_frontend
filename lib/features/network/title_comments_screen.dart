@@ -498,9 +498,23 @@ class _ThreadState extends ConsumerState<_Thread> {
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
+    final title = _comment.title;
     return NetworkPage(
       title: 'Commentaire',
       controller: _scroll,
+      // Every comment and review of its title, and its page (developer's request, 09/12/2026).
+      actions: [
+        VxHeaderAction(
+          icon: Icons.forum_outlined,
+          label: 'Commentaires et avis',
+          onPressed: () => context.push(TitleCommentsScreen.location(title.type, title.id)),
+        ),
+        VxHeaderAction(
+          icon: Icons.movie_outlined,
+          label: 'Voir la fiche',
+          onPressed: () => context.push(titlePath(title.type, title.id)),
+        ),
+      ],
       onRefresh: () async {
         ref.invalidate(titleCommentThreadProvider(_comment.id));
         await _load(reset: true);
@@ -910,12 +924,21 @@ class _CommentPostState extends ConsumerState<CommentPost> {
                   onPressed: _like,
                 ),
                 SizedBox(width: layout.space(VxSpace.s)),
-                // No number of replies (developer's request, 02/12/2026): the thread shows them.
+                // The number of replies and of views, as on Twitter (developer's request, 09/12/2026).
                 CountAction(
                   icon: Icons.mode_comment_outlined,
-                  count: 0,
-                  label: 'Répondre',
+                  count: c.repliesCount,
+                  label: [
+                    'Répondre',
+                    if (c.repliesCount > 0) '${c.repliesCount} réponse${c.repliesCount > 1 ? 's' : ''}',
+                  ].join(', '),
                   onPressed: widget.onReply ?? (widget.openOnPress ? _open : null),
+                ),
+                SizedBox(width: layout.space(VxSpace.s)),
+                CountAction(
+                  icon: Icons.bar_chart_rounded,
+                  count: c.viewsCount,
+                  label: '${c.viewsCount} vue${c.viewsCount > 1 ? 's' : ''}',
                 ),
                 if (canShareLinks) ...[
                   SizedBox(width: layout.space(VxSpace.s)),

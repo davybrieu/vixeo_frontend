@@ -79,6 +79,7 @@ class TitleComment {
     this.createdAt,
     this.likesCount = 0,
     this.repliesCount = 0,
+    this.viewsCount = 0,
     this.liked = false,
     this.isMine = false,
     this.canDelete = false,
@@ -101,6 +102,7 @@ class TitleComment {
       createdAt: DateTime.tryParse(json['created_at'] as String? ?? '')?.toLocal(),
       likesCount: json['likes_count'] as int? ?? 0,
       repliesCount: json['replies_count'] as int? ?? 0,
+      viewsCount: json['views_count'] as int? ?? 0,
       liked: json['liked'] as bool? ?? false,
       isMine: json['is_mine'] as bool? ?? false,
       canDelete: json['can_delete'] as bool? ?? false,
@@ -132,6 +134,9 @@ class TitleComment {
   final DateTime? createdAt;
   final int likesCount;
   final int repliesCount;
+
+  /// Times others were shown it, as on Twitter (« vues »).
+  final int viewsCount;
 
   /// The active profile likes it.
   final bool liked;
@@ -171,9 +176,11 @@ class TitleComment {
     author: author,
     body: body,
     spoilers: spoilers,
+    rating: rating,
     createdAt: createdAt,
     likesCount: likesCount ?? this.likesCount,
     repliesCount: repliesCount ?? this.repliesCount,
+    viewsCount: viewsCount,
     liked: liked ?? this.liked,
     isMine: isMine,
     canDelete: canDelete,

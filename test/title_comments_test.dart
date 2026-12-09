@@ -499,9 +499,15 @@ void main() {
     final comments = _FakeComments();
     await _pump(tester, comments, '/title/movie/550/comments');
 
+    // The number of replies and of views (developer's request, 09/12/2026).
+    expect(find.bySemanticsLabel('Répondre, 1 réponse'), findsOneWidget);
+    expect(find.bySemanticsLabel('0 vue'), findsWidgets);
     await tester.tap(find.text('Le twist final, quel choc.'));
     await tester.pumpAndSettle();
     expect(comments.calls, containsAllInOrder(['thread 1', 'replies 1']));
+    // From the thread: every comment and review of the title, and its page.
+    expect(find.bySemanticsLabel('Commentaires et avis'), findsOneWidget);
+    expect(find.bySemanticsLabel('Voir la fiche'), findsOneWidget);
     // No title's name nor « 1 réponse » on the page (developer's request, 07/12/2026).
     expect(find.text('Sur Fight Club'), findsNothing);
     expect(find.text('1 réponse'), findsNothing);

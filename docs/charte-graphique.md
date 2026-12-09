@@ -348,6 +348,7 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 09/12/2026 | Un commentaire montre **son nombre de réponses** (à côté de « Répondre ») **et ses vues** (icône de graphique), comme Twitter ; la page d'un commentaire a, en haut à droite, « Commentaires et avis » du titre et « Voir la fiche ». |
 | 09/12/2026 | **Plus d'ancien système d'avis** pour les films et séries : les avis sont les commentaires notés (une note seule suffit) ; « Noter », la fin de lecture et le premier lancement ouvrent la page pour écrire ; plus de page « Mes avis » à filtres. |
 | 09/12/2026 | Note d'un commentaire : **la première étoile collée à gauche**, alignée sur le texte. Les avis sont les commentaires notés : « Noter » ouvre la page pour écrire, et la page de profil montre les commentaires notés (affiche, titre, étoiles, texte), plus les anciens avis. |
 | 09/12/2026 | Fiche : **« Commentaires et avis »**, une seule ligne (plus de ligne ni de page « Avis »). Sa page : une note facultative en écrivant (étoiles au-dessus du texte), les étoiles sur chaque commentaire noté, sous les onglets les puces « Avec avis » (par défaut) / « Sans avis » et, avec avis, « Note minimale » ; tri « Meilleures notes » / « Moins bonnes notes ». |
