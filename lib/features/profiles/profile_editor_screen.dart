@@ -608,15 +608,11 @@ class _SaveAction extends StatelessWidget {
   final bool saving;
   final VoidCallback? onPressed;
 
-  /// The same button as « Publier » of a comment: round, jade, with a tick (developer's request,
-  /// 10/12/2026), on the page margin (the header gives the icons an inset that a button doesn't need).
+  /// The same button as « Publier » of a comment: a white tick alone, like the back arrow
+  /// (developer's request, 10/12/2026).
   @override
   Widget build(BuildContext context) {
-    final layout = Layout.of(context);
-    return Padding(
-      padding: EdgeInsets.only(left: layout.space(VxSpace.xs), right: VxBackButton.insetOf(layout)),
-      child: VxConfirmButton(label: label, loading: saving, onPressed: onPressed),
-    );
+    return VxConfirmButton(label: label, loading: saving, onPressed: onPressed);
   }
 }
 

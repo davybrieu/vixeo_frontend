@@ -508,7 +508,7 @@ lib/
   tout onglet est **`VxTabs`** (`core/widgets/tabs.dart`), fait des puces des jours de « Sorties »
   (`FilterChipButton`, `core/widgets/chips.dart`, avec `FilterBar` ; `search/filter_bar.dart` les
   réexporte) : page de profil, « Affiches / Arrière-plans / Logos ». L'action qui confirme une page en haut
-  (« Publier », « Enregistrer », « Continuer ») est **un bouton rond jade avec une coche**
+  (« Publier », « Enregistrer », « Continuer ») est **une coche blanche seule, sans fond ni rond, comme la flèche de retour**
   (**`VxConfirmButton`**, `core/widgets/page_header.dart`, le mot pour les lecteurs d'écran ; demande
   du développeur, 10/12/2026 : plus de `VxButton(dense: true)` avec un mot), jamais un texte seul ;
   **le nombre de caractères s'affiche sous un champ limité** (« 42/160 », `counterStyle` du thème :
