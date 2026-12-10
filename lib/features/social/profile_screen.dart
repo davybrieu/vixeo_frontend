@@ -23,7 +23,7 @@ import '../network/actions.dart' show canRecommend, recommendToFriend, showMembe
 import '../network/hidden_accounts_screen.dart';
 import '../network/member_reviews.dart';
 import '../network/title_comments.dart' show memberReviewsProvider;
-import '../network/activity_story.dart' show openActivityStory;
+import '../network/activity_story.dart' show hasUnseenStoriesProvider, openActivityStory;
 import '../network/network.dart' show activityProvider, memberListsProvider, myListsProvider, sortedListsProvider;
 import '../network/profile_sections.dart';
 import '../notifications/inbox.dart';
@@ -127,7 +127,7 @@ class ProfileScreen extends ConsumerWidget {
         onFollowers: () => context.push('/profile/social/followers'),
         onFollowing: () => context.push('/profile/social/following'),
         // My activity as stories (developer's request, 10/12/2026: in place of the « Activité » tab).
-        hasStory: username.isNotEmpty && (ref.watch(activityProvider(username)).value?.items.isNotEmpty ?? false),
+        hasStory: username.isNotEmpty && ref.watch(hasUnseenStoriesProvider(username)),
         onAvatarPressed: username.isEmpty
             ? null
             : () => openActivityStory(context, (
@@ -379,7 +379,7 @@ class PublicProfileScreen extends ConsumerWidget {
           onFollowers: canView ? () => context.push(_section('followers')) : null,
           onFollowing: canView ? () => context.push(_section('following')) : null,
           // Their activity as stories (developer's request, 10/12/2026).
-          hasStory: canView && (ref.watch(activityProvider(username)).value?.items.isNotEmpty ?? false),
+          hasStory: canView && ref.watch(hasUnseenStoriesProvider(username)),
           onAvatarPressed: canView
               ? () => openActivityStory(context, (
                   username: social.username,

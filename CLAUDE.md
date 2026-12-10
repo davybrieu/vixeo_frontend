@@ -777,7 +777,12 @@ lib/
     l'onglet « Activité ») : un appui sur l'avatar d'un profil (`ProfileHeader(onAvatarPressed:,
     hasStory:)`, anneau en dégradé jade quand `activityProvider` a quelque chose ; membre privé qu'on
     ne suit pas : rien) ouvre `ActivityStoryScreen` (`network/activity_story.dart`,
-    `openActivityStory`, poussée par le `Navigator`, sans adresse) : une action par page (liste créée,
+    `openActivityStory`, poussée par le `Navigator` **racine** : par-dessus la barre d'onglets, sans
+    adresse ; ✕ tout en haut à droite, à côté des barres ; un bouton de la page ferme les stories puis
+    ouvre la page) ; **vues gardées sur l'appareil** (`seenStoriesProvider`,
+    `vixeo.stories.seen.<profil>.<pseudo>`, les 300 dernières) : anneau vert seulement s'il reste une
+    action pas vue (`hasUnseenStoriesProvider`), et les stories reprennent à la première pas vue
+    (depuis le début quand tout est vu) ; une action par page (liste créée,
     avis, titre vu, titre aimé), la plus récente d'abord, 6 s chacune (barres en haut) ; appui à droite
     ou Droite : la suivante, à gauche ou Gauche : la précédente, appui long : pause, glisser vers le bas
     ou ✕ : fermer ; fond flouté de l'image ; « A CRÉÉ UNE LISTE » / « A VU » / « AIME » / « A DONNÉ SON

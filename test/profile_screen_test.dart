@@ -18,6 +18,7 @@ import 'package:vixeo/features/catalog/models.dart';
 import 'package:vixeo/features/catalog/widgets.dart';
 import 'package:vixeo/features/library/library.dart';
 import 'package:vixeo/features/library/my_list_screen.dart';
+import 'package:vixeo/features/network/activity_story.dart';
 import 'package:vixeo/features/network/network.dart';
 import 'package:vixeo/features/network/title_comments.dart';
 import 'package:vixeo/features/notifications/inbox.dart';
@@ -326,7 +327,10 @@ void main() {
     expect(top('Mes avis'), lessThan(top('Mes J’aime')));
     expect(top('Mes J’aime'), lessThan(top('Mes titres vus')));
 
-    // The activity: stories, opened by the avatar (like Instagram).
+    // The activity: stories, opened by the avatar (like Instagram), with a green ring while
+    // something is not seen yet.
+    final container = ProviderScope.containerOf(tester.element(find.byType(ProfileScreen)));
+    expect(container.read(hasUnseenStoriesProvider('lea')), isTrue);
     await tester.tap(_pressable('Activité de Léa'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -337,6 +341,8 @@ void main() {
     expect(find.textContaining('Écrire à'), findsNothing);
     await tester.tap(_pressable('Fermer'));
     await tester.pumpAndSettle();
+    // Everything seen: no more green ring.
+    expect(container.read(hasUnseenStoriesProvider('lea')), isFalse);
 
     // « Statistiques »: a filter button (no year tabs), the styles with their rank among the viewers
     // of Vixeo (like Bingers), the figures, the genres; no « Jours actifs », « Jours de suite »,

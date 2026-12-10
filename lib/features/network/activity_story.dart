@@ -7,10 +7,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/design.dart';
+import '../../core/local_store.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
+import '../auth/session.dart';
 import '../catalog/models.dart';
 import '../catalog/widgets.dart' show titlePath;
 import '../library/library.dart';
@@ -30,7 +32,9 @@ typedef StoryAuthor = ({String username, String name, String? avatarId, String? 
 /// a press on the right (or Right) goes on, on the left (or Left) back, a long press pauses,
 /// swiping down or ✕ closes. A member's: « Écrire à … » (a message with the card of the action)
 /// and the heart (like the list, the review or the title).
-Future<void> openActivityStory(BuildContext context, StoryAuthor author) => Navigator.of(context).push(
+Future<void> openActivityStory(BuildContext context, StoryAuthor author) =>
+    // Over everything, the navigation bar too (developer's request, 10/12/2026).
+    Navigator.of(context, rootNavigator: true).push(
   PageRouteBuilder<void>(
     opaque: true,
     fullscreenDialog: true,
@@ -43,6 +47,54 @@ Future<void> openActivityStory(BuildContext context, StoryAuthor author) => Navi
     ),
   ),
 );
+
+/// The actions of a profile's stories already seen on this device (developer's request,
+/// 10/12/2026): the ring stays green while one is not, and the stories go on from the first one
+/// not seen. Kept by viewer and profile (`vixeo.stories.seen.<viewer>.<username>`), the 300 last.
+final seenStoriesProvider = AsyncNotifierProvider.family<SeenStories, Set<int>, String>(SeenStories.new);
+
+class SeenStories extends AsyncNotifier<Set<int>> {
+  SeenStories(this.username);
+
+  final String username;
+
+  static const _kept = 300;
+
+  String get _key => 'vixeo.stories.seen.${ref.read(sessionProvider).profile?.id ?? 0}.$username';
+
+  @override
+  Future<Set<int>> build() async {
+    try {
+      final raw = await ref.read(localStoreProvider).read(_key);
+      return {for (final id in (raw ?? '').split(',')) ?int.tryParse(id)};
+    } catch (_) {
+      return <int>{};
+    }
+  }
+
+  /// [id] seen: kept on the device (the most recent ones).
+  Future<void> markSeen(int id) async {
+    final seen = state.value ?? <int>{};
+    if (seen.contains(id)) return;
+    final next = {...seen, id};
+    final kept = next.length > _kept ? (next.toList()..sort()).sublist(next.length - _kept).toSet() : next;
+    state = AsyncData(kept);
+    try {
+      await ref.read(localStoreProvider).write(_key, kept.join(','));
+    } catch (_) {
+      // Not kept: for this launch only.
+    }
+  }
+}
+
+/// Something in [username]'s stories not seen yet on this device: the green ring of its avatar.
+final hasUnseenStoriesProvider = Provider.autoDispose.family<bool, String>((ref, username) {
+  final items = ref.watch(activityProvider(username)).value?.items ?? const <FeedItem>[];
+  if (items.isEmpty) return false;
+  final seen = ref.watch(seenStoriesProvider(username)).value;
+  if (seen == null) return false;
+  return items.any((item) => !seen.contains(item.activityId));
+});
 
 class ActivityStoryScreen extends ConsumerStatefulWidget {
   const ActivityStoryScreen({super.key, required this.author});
@@ -65,6 +117,9 @@ class _ActivityStoryScreenState extends ConsumerState<ActivityStoryScreen> with 
   final _replyFocus = FocusNode();
   int _index = 0;
   bool _sending = false;
+
+  /// Where the stories start is chosen once, when the activity and what was seen are known.
+  bool _started = false;
 
   /// What the heart says, by page (the state of the list, the review or the title before).
   final _liked = <int, bool>{};
@@ -91,8 +146,15 @@ class _ActivityStoryScreenState extends ConsumerState<ActivityStoryScreen> with 
     _progress.forward();
   }
 
+  void _markSeen(int index) {
+    if (index < _items.length) {
+      ref.read(seenStoriesProvider(widget.author.username).notifier).markSeen(_items[index].activityId);
+    }
+  }
+
   void _show(int index) {
     setState(() => _index = index);
+    _markSeen(index);
     _progress
       ..reset()
       ..forward();
@@ -110,11 +172,13 @@ class _ActivityStoryScreenState extends ConsumerState<ActivityStoryScreen> with 
 
   void _previous() => _index > 0 ? _show(_index - 1) : _show(0);
 
-  /// Opens what the page is about over the stories, then goes on where it was.
+  /// Leaves the stories for what the page is about (they are over the navigation, on the root
+  /// navigator: the page opens where the app's pages are).
   Future<void> _open(String location) async {
     _progress.stop();
-    await context.push(location);
-    _resume();
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    router.push(location);
   }
 
   ShareTarget _target(FeedItem item) => switch (item) {
@@ -189,10 +253,19 @@ class _ActivityStoryScreenState extends ConsumerState<ActivityStoryScreen> with 
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     final activity = ref.watch(activityProvider(widget.author.username));
+    final seen = ref.watch(seenStoriesProvider(widget.author.username));
     final items = activity.value?.items ?? const <FeedItem>[];
-    // Started once the first page is there.
-    if (items.isNotEmpty && !_progress.isAnimating && _progress.value == 0 && !_replyFocus.hasFocus) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _resume());
+    // Started once the first page and what was seen are there: from the first action not seen
+    // yet, from the start when everything was.
+    if (!_started && items.isNotEmpty && seen.hasValue) {
+      _started = true;
+      final first = items.indexWhere((item) => !seen.value!.contains(item.activityId));
+      _index = first < 0 ? 0 : first;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _markSeen(_index);
+        _resume();
+      });
     }
     final item = _index < items.length ? items[_index] : null;
     final side = layout.space(VxSpace.l);
@@ -224,8 +297,17 @@ class _ActivityStoryScreenState extends ConsumerState<ActivityStoryScreen> with 
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _Bars(count: items.length, index: _index, progress: _progress),
-                      SizedBox(height: layout.space(VxSpace.m)),
+                      // ✕ at the very top right, beside the bars (developer's request, 10/12/2026).
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _Bars(count: items.length, index: _index, progress: _progress),
+                          ),
+                          SizedBox(width: layout.space(VxSpace.s)),
+                          const _CloseButton(),
+                        ],
+                      ),
+                      SizedBox(height: layout.space(VxSpace.s)),
                       _Header(author: widget.author, at: item?.createdAt),
                       Expanded(
                         child: switch (activity) {
@@ -345,19 +427,29 @@ class _Header extends StatelessWidget {
           SizedBox(width: layout.space(VxSpace.s)),
           Text(formatShortDate(at!.toLocal()), style: VxText.body(layout.bodySize, color: VxColors.textSecondary)),
         ],
-        const Spacer(),
-        VxFocusable(
-          borderRadius: size,
-          semanticLabel: 'Fermer',
-          onPressed: () => Navigator.of(context).maybePop(),
-          child: Container(
-            width: size,
-            height: size,
-            decoration: const BoxDecoration(color: VxColors.scrim, shape: BoxShape.circle),
-            child: Icon(Icons.close_rounded, size: layout.size(22, tv: 34), color: Colors.white),
-          ),
-        ),
       ],
+    );
+  }
+}
+
+/// ✕: closes the stories.
+class _CloseButton extends StatelessWidget {
+  const _CloseButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final size = layout.size(38, tv: 56);
+    return VxFocusable(
+      borderRadius: size,
+      semanticLabel: 'Fermer',
+      onPressed: () => Navigator.of(context).maybePop(),
+      child: Container(
+        width: size,
+        height: size,
+        decoration: const BoxDecoration(color: VxColors.scrim, shape: BoxShape.circle),
+        child: Icon(Icons.close_rounded, size: layout.size(22, tv: 34), color: Colors.white),
+      ),
     );
   }
 }
