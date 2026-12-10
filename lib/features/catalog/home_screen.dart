@@ -76,14 +76,10 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// « Voir tout » of a row: the whole list; « Sorties » for the films at the cinema nearby.
-void _seeAll(BuildContext context, Section section) {
-  if (section.list == nearbyCinemasList) {
-    context.go('/releases');
-  } else {
+/// « Voir tout » of a row: the whole list, in a grid (also for the films at the cinema nearby,
+/// developer's request, 10/12/2026: like every other row, not « Sorties »).
+void _seeAll(BuildContext context, Section section) =>
     context.push(TitleListScreen.location(section.type, section.list, section.title));
-  }
-}
 
 // ───────────────────────────── Phone ─────────────────────────────
 

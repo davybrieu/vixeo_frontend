@@ -432,9 +432,7 @@ final cinemasNearbyRowProvider = FutureProvider.autoDispose<Section?>((ref) asyn
   final session = ref.watch(sessionProvider);
   if (!session.isSignedIn || session.profile == null) return null;
   try {
-    final point = await ref.watch(devicePositionProvider.future);
-    if (point == null) return null;
-    final ids = await ref.read(cinemasRepositoryProvider).moviesNearby(point);
+    final ids = await ref.watch(nearbyMovieIdsProvider.future);
     if (ids.isEmpty) return null;
     final refs = [for (final id in ids.take(20)) (type: MediaType.movie, id: id)];
     final titles = await ref.watch(titlesByIdProvider(titlesKey(refs)).future);
@@ -453,6 +451,31 @@ final cinemasNearbyRowProvider = FutureProvider.autoDispose<Section?>((ref) asyn
   } catch (_) {
     return null;
   }
+});
+
+/// The TMDb ids of the films shown this week near the device (the home row and its « Voir tout »);
+/// empty without the device's position.
+final nearbyMovieIdsProvider = FutureProvider.autoDispose<List<int>>((ref) async {
+  final point = await ref.watch(devicePositionProvider.future);
+  if (point == null) return const [];
+  return ref.read(cinemasRepositoryProvider).moviesNearby(point);
+});
+
+/// « Voir tout » of « Au cinéma près de chez vous »: the films 20 at a time, in the row's order
+/// (the most cinemas first), like the other « Voir tout » (developer's request, 10/12/2026).
+final nearbyMoviesPageProvider = FutureProvider.autoDispose.family<Paged<MediaItem>, int>((ref, page) async {
+  final ids = await ref.watch(nearbyMovieIdsProvider.future);
+  final start = (page - 1) * 20;
+  final refs = [for (final id in ids.skip(start).take(20)) (type: MediaType.movie, id: id)];
+  final titles = refs.isEmpty
+      ? const <TitleRef, MediaItem>{}
+      : await ref.watch(titlesByIdProvider(titlesKey(refs)).future);
+  return Paged(
+    items: [for (final title in refs) ?titles[title]],
+    page: page,
+    totalPages: (ids.length / 20).ceil().clamp(1, 1 << 20),
+    totalResults: ids.length,
+  );
 });
 
 /// « Au cinéma » of a film's page: the cinemas near the device showing it on a day (`yyyy-mm-dd`);

@@ -348,6 +348,7 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 10/12/2026 | « Au cinéma près de chez vous » : la flèche « Voir tout » ouvre **la grille de la rangée**, comme les autres rangées (plus la page « Sorties »). |
 | 09/12/2026 | « Au cinéma près de chez vous » : **les films de la semaine**, pas seulement ceux d'aujourd'hui (accueil) ; sur la fiche, **les onglets sont les jours où le film passe** près de l'appareil (aujourd'hui et les 6 suivants), le premier choisi ; la section existe s'il passe dans la semaine. |
 | 09/12/2026 | « Commentaires et avis » : sous chaque commentaire, **le nombre est écrit même à 0** (« 0 » J'aime, réponses et vues ; `CountAction(showZero: true)`). |
 | 09/12/2026 | Accueil : rangée **« Au cinéma près de chez vous »** (après les rangées des amis), seulement quand la position de l'appareil est déjà autorisée (jamais demandée depuis l'accueil) ; « Voir tout » ouvre « Sorties ». Fiche d'un film : section **« Au cinéma près de chez vous »** (les jours en onglets, puis chaque cinéma : logo, nom, distance et adresse, et les séances du film), seulement s'il passe aujourd'hui près de l'appareil. |

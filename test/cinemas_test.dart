@@ -472,6 +472,27 @@ void main() {
     expect(find.text('Au cinéma près de chez vous'), findsNothing);
   });
 
+  test('« Voir tout » of the home row: every film shown nearby, 20 at a time, in the row\'s order', () async {
+    final container = ProviderContainer(
+      overrides: [
+        nearbyMovieIdsProvider.overrideWith((ref) async => [for (var id = 1; id <= 25; id++) id]),
+        titlesByIdProvider.overrideWith(
+          (ref, ids) async => {
+            for (final id in ids.split(',').map((ref) => int.parse(ref.split(':').last)))
+              (type: MediaType.movie, id: id): MediaItem(id: id, type: MediaType.movie, title: 'Film $id'),
+          },
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final first = await container.read(nearbyMoviesPageProvider(1).future);
+    expect(first.items.map((item) => item.id), [for (var id = 1; id <= 20; id++) id]);
+    expect((first.totalPages, first.totalResults, first.hasMore), (2, 25, true));
+    final second = await container.read(nearbyMoviesPageProvider(2).future);
+    expect(second.items.map((item) => item.id), [21, 22, 23, 24, 25]);
+    expect(second.hasMore, isFalse);
+  });
+
   test('the device\'s position is never asked for the home row nor a film\'s page', () async {
     final locator = _Locator((lat: 48.853, lng: 2.369));
     final container = ProviderContainer(overrides: [deviceLocatorProvider.overrideWithValue(locator)]);

@@ -469,7 +469,9 @@ lib/
   `cinemas/cinemas.dart`, clé `cinemas_nearby`, après « vus par tes amis », à trier et masquer comme
   les autres) : les films passés **cette semaine** (aujourd'hui et les 6 jours suivants, pas
   seulement aujourd'hui) près de l'appareil (`GET /cinemas/nearby/movies`, ceux de plus de cinémas
-  d'abord, 20 cartes par `titlesByIdProvider`) ; « Voir tout » ouvre « Sorties ».
+  d'abord, 20 cartes par `titlesByIdProvider`) ; « Voir tout » : **la grille de toutes les « Voir tout »**
+  (`TitleListScreen`, liste `cinemas`, `nearbyMoviesPageProvider` : 20 films à la fois dans l'ordre de la
+  rangée, sans filtres ; plus « Sorties », demande du développeur, 10/12/2026).
   **Seulement avec la position de l'appareil déjà autorisée** (`devicePositionProvider`,
   `DeviceLocator.locateIfAllowed` : ne demande jamais rien ; sinon, ni rangée ni section). Sur la
   **fiche d'un film**, section du même nom (`FilmCinemasSection`, `cinemas/film_cinemas.dart`, avant

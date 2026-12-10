@@ -5,6 +5,7 @@ import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
+import '../cinemas/cinemas.dart' show nearbyCinemasList, nearbyMoviesPageProvider;
 import '../search/filter_bar.dart';
 import '../search/search_filters.dart';
 import '../search/search_screen.dart';
@@ -36,8 +37,11 @@ class TitleListScreen extends StatelessWidget {
       heading: heading,
       type: type,
       ownOrder: 'Ordre de la liste',
-      filterable: list != friendsWatchedList,
-      page: (page, filters) => titleListProvider((type, list, page, filters)),
+      filterable: list != friendsWatchedList && list != nearbyCinemasList,
+      // « Au cinéma près de chez vous »: the films shown nearby this week, made by the app.
+      page: (page, filters) => list == nearbyCinemasList
+          ? nearbyMoviesPageProvider(page)
+          : titleListProvider((type, list, page, filters)),
     );
   }
 }
