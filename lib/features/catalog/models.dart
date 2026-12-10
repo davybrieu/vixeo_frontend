@@ -152,6 +152,7 @@ class Section {
     required this.list,
     required this.items,
     this.total,
+    this.extras = const {},
   });
 
   factory Section.fromJson(Map<String, dynamic> json) => Section(
@@ -171,6 +172,22 @@ class Section {
 
   /// Titles of the whole row (its « Voir tout », written next to the button); null when unknown.
   final int? total;
+
+  /// What some cards show besides the usual, by title id (rows made by the app: « Au cinéma près
+  /// de chez vous »).
+  final Map<int, PosterExtras> extras;
+}
+
+/// What a title card shows besides the usual (« Au cinéma près de chez vous », developer's
+/// request, 10/12/2026): a line in place of the release date (« Auj. 20:30 », in green), small
+/// labels at the bottom of the poster (« Nouveau », « 3 cinémas ») and a query added to the
+/// address of the title page it opens (`section=cinemas`: the page scrolls to the showtimes).
+class PosterExtras {
+  const PosterExtras({this.caption, this.badges = const [], this.query});
+
+  final String? caption;
+  final List<String> badges;
+  final String? query;
 }
 
 class Home {

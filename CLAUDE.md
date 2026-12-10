@@ -471,7 +471,12 @@ lib/
   seulement aujourd'hui) près de l'appareil (`GET /cinemas/nearby/movies`, ceux de plus de cinémas
   d'abord, 20 cartes par `titlesByIdProvider`) ; « Voir tout » : **la grille de toutes les « Voir tout »**
   (`TitleListScreen`, liste `cinemas`, `nearbyMoviesPageProvider` : 20 films à la fois dans l'ordre de la
-  rangée, sans filtres ; plus « Sorties », demande du développeur, 10/12/2026).
+  rangée, sans filtres ; plus « Sorties », demande du développeur, 10/12/2026). **Cartes de la rangée**
+  (demande du développeur, 10/12/2026 ; `Section.extras` → `PosterExtras`, `nearbyMovieExtras`) : la
+  prochaine séance à la place de la date (`next_showtime` de l'API, `nextShowtimeLabel` : « Auj. 20:30 »,
+  « Demain 14:00 », « Sam. 09:05 », en vert), en bas de l'affiche « Nouveau » (sorti il y a moins de
+  7 jours) et « 3 cinémas » ; un appui ouvre la fiche sur ses séances (`/title/movie/{id}?section=cinemas`,
+  `DetailsScreen(toCinemas:)`, `FilmCinemasTarget` : la page défile jusqu'à la section).
   **Seulement avec la position de l'appareil déjà autorisée** (`devicePositionProvider`,
   `DeviceLocator.locateIfAllowed` : ne demande jamais rien ; sinon, ni rangée ni section). Sur la
   **fiche d'un film**, section du même nom (`FilmCinemasSection`, `cinemas/film_cinemas.dart`, avant
@@ -1221,7 +1226,8 @@ lib/
   (demande du développeur), sous chaque affiche : le titre sur une ligne, puis l'année à gauche et
   la note (IMDb, sinon TMDb) avec le logo du site à droite (`CardRating` ; hauteur
   `PosterCard.captionHeightOf(context)`, que les rangées et les grilles ajoutent à l'image ;
-  grilles : `posterGridDelegate(…, captionHeight:)`). **Tablette et TV : pas de nom sur les
+  grilles : `posterGridDelegate(…, captionHeight:)`) ; **la date se rétrécit au besoin, jamais la note**
+  (demande du développeur, 10/12/2026). **Tablette et TV : pas de nom sur les
   affiches** (l'image suffit) ; le nom n'est écrit que pour un titre sans aucune image, et reste
   dans le libellé pour les lecteurs d'écran. **Jamais de requête de fiche par carte**
   (`titleProvider` dans `PosterCard` = une requête par titre affiché, au-delà de la limite de

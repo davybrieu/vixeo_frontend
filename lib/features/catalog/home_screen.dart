@@ -270,6 +270,7 @@ class _HomeRow extends ConsumerWidget {
       items: items,
       onSeeAll: onSeeAll,
       count: section.total,
+      extras: section.extras,
       onFocused: onFocused,
       onHovered: onHovered,
       autofocusFirst: autofocusFirst,

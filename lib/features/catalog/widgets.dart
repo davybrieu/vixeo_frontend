@@ -33,6 +33,7 @@ class PosterCard extends ConsumerWidget {
     this.onFocused,
     this.onHovered,
     this.autofocus = false,
+    this.extras,
   });
 
   final MediaItem item;
@@ -40,6 +41,9 @@ class PosterCard extends ConsumerWidget {
   final VoidCallback? onFocused;
   final VoidCallback? onHovered;
   final bool autofocus;
+
+  /// The next showtime instead of the date, labels on the poster, a query for the title page.
+  final PosterExtras? extras;
 
   /// Height of the image.
   static double heightFor(double width) => width * 1.5;
@@ -102,19 +106,54 @@ class PosterCard extends ConsumerWidget {
                   child: const Icon(Icons.check_circle_rounded, color: VxColors.accent, size: 17),
                 ),
               ),
+            if (extras?.badges case final badges? when badges.isNotEmpty)
+              Positioned(
+                left: width * 0.05,
+                right: width * 0.05,
+                bottom: width * 0.05,
+                child: Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (final (i, badge) in badges.indexed)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          // The first one (« Nouveau ») in the accent, the others dark.
+                          color: i == 0 && badge == 'Nouveau' ? VxColors.accent : const Color(0xCC0C1B16),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          badge,
+                          style: VxText.body(
+                            10,
+                            weight: FontWeight.w700,
+                            color: i == 0 && badge == 'Nouveau' ? VxColors.onAccent : VxColors.text,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
     );
+    final caption = extras?.caption;
+    final shown = item.shownRating;
 
     return VxFocusable(
       autofocus: autofocus,
       borderRadius: radius,
       semanticLabel:
-          '${item.title}, ${item.type.label.toLowerCase()}${item.released != null ? ', ${item.released}' : ''}${watched ? ', vu' : ''}',
+          '${item.title}, ${item.type.label.toLowerCase()}${item.released != null ? ', ${item.released}' : ''}'
+          '${caption != null ? ', $caption' : ''}${extras == null ? '' : extras!.badges.map((badge) => ', $badge').join()}'
+          '${watched ? ', vu' : ''}',
       onFocused: onFocused,
       onHovered: onHovered,
-      onPressed: () => context.push(titlePath(item.type, item.id)),
+      onPressed: () => context.push(
+        extras?.query == null ? titlePath(item.type, item.id) : '${titlePath(item.type, item.id)}?${extras!.query}',
+      ),
       onLongPress: () => showTitleMenu(context, item),
       child: !withCaption
           ? picture
@@ -140,11 +179,30 @@ class PosterCard extends ConsumerWidget {
                     height: _factsHeight(context),
                     child: Row(
                       children: [
-                        if (item.released != null)
-                          Text(item.released!, style: VxText.body(11, color: VxColors.textSecondary, height: 1.2)),
-                        const SizedBox(width: 6),
-                        // On the right; shrunk rather than cut on a narrow card.
-                        CardRating(item: item),
+                        // The date (or the next showtime) shrinks on a narrow card, never the
+                        // rating (developer's request, 10/12/2026: a long date made it tiny).
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                caption ?? item.released ?? '',
+                                maxLines: 1,
+                                style: VxText.body(
+                                  10.5,
+                                  weight: caption != null ? FontWeight.w600 : FontWeight.w400,
+                                  color: caption != null ? VxColors.accent : VxColors.textSecondary,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (shown != null) ...[
+                          const SizedBox(width: 4),
+                          RatingLabel(site: shown.$1, value: shown.$2.value, fontSize: 11, color: VxColors.textSecondary),
+                        ],
                       ],
                     ),
                   ),
@@ -169,10 +227,14 @@ class PosterRow extends ConsumerWidget {
     this.onSeeAll,
     this.count,
     this.autofocusFirst = false,
+    this.extras = const {},
   });
 
   final String title;
   final List<MediaItem> items;
+
+  /// What some cards show besides the usual, by title id ([Section.extras]).
+  final Map<int, PosterExtras> extras;
 
   /// Every title « Voir tout » opens, written next to its button (null: unknown).
   final int? count;
@@ -213,6 +275,7 @@ class PosterRow extends ConsumerWidget {
                 onFocused: onFocused == null ? null : () => onFocused!(items[i]),
                 onHovered: onHovered == null ? null : () => onHovered!(items[i]),
                 autofocus: autofocusFirst && i == 0,
+                extras: extras[items[i].id],
               ),
             ),
           ),

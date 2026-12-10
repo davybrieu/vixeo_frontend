@@ -37,10 +37,14 @@ import 'title_shortcuts.dart';
 
 /// Movie or TV show page.
 class DetailsScreen extends ConsumerWidget {
-  const DetailsScreen({super.key, required this.type, required this.id});
+  const DetailsScreen({super.key, required this.type, required this.id, this.toCinemas = false});
 
   final MediaType type;
   final int id;
+
+  /// Opened from « Au cinéma près de chez vous » on the home (developer's request, 10/12/2026):
+  /// the page scrolls to the film's showtimes once they are there.
+  final bool toCinemas;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,7 +55,10 @@ class DetailsScreen extends ConsumerWidget {
       body: AsyncView(
         value: details,
         onRetry: () => ref.invalidate(titleProvider((type, id))),
-        data: (title) => layout.isPhone ? _PhoneDetails(title: title) : _LargeDetails(title: title),
+        data: (title) => FilmCinemasTarget(
+          active: toCinemas,
+          child: layout.isPhone ? _PhoneDetails(title: title) : _LargeDetails(title: title),
+        ),
       ),
       // Errors (e.g. "pas disponible sur ce profil") still need a way back.
       floatingActionButtonLocation: FloatingActionButtonLocation.startTop,

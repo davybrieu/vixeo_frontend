@@ -330,11 +330,11 @@ class CinemasRepository {
 
   /// `GET /cinemas/nearby/movies`: the TMDb ids of the films shown near [point] this week (today
   /// and the 6 days after it), those of the most cinemas first (40 at most).
-  Future<List<int>> moviesNearby(GeoPoint point) async {
+  Future<List<NearbyMovie>> moviesNearby(GeoPoint point) async {
     final json = await _api.get('/cinemas/nearby/movies', query: {'lat': point.lat, 'lng': point.lng});
     return [
       for (final item in json['data'] is List ? json['data'] as List : const [])
-        if (item is Map && item['tmdb_id'] is int) item['tmdb_id'] as int,
+        if (item is Map<String, dynamic> && item['tmdb_id'] is int) NearbyMovie.fromJson(item),
     ];
   }
 
@@ -432,30 +432,81 @@ final cinemasNearbyRowProvider = FutureProvider.autoDispose<Section?>((ref) asyn
   final session = ref.watch(sessionProvider);
   if (!session.isSignedIn || session.profile == null) return null;
   try {
-    final ids = await ref.watch(nearbyMovieIdsProvider.future);
-    if (ids.isEmpty) return null;
-    final refs = [for (final id in ids.take(20)) (type: MediaType.movie, id: id)];
+    final movies = await ref.watch(nearbyMoviesProvider.future);
+    if (movies.isEmpty) return null;
+    final shown = movies.take(20).toList();
+    final refs = [for (final movie in shown) (type: MediaType.movie, id: movie.tmdbId)];
     final titles = await ref.watch(titlesByIdProvider(titlesKey(refs)).future);
     final items = [
       for (final title in refs) ?titles[title],
     ];
     if (items.isEmpty) return null;
+    final now = DateTime.now();
     return Section(
       key: 'cinemas_nearby',
       title: 'Au cinéma près de chez vous',
       type: MediaType.movie,
       list: nearbyCinemasList,
       items: items,
-      total: ids.length,
+      total: movies.length,
+      extras: {
+        for (final movie in shown)
+          movie.tmdbId: nearbyMovieExtras(movie, titles[(type: MediaType.movie, id: movie.tmdbId)], now),
+      },
     );
   } catch (_) {
     return null;
   }
 });
 
-/// The TMDb ids of the films shown this week near the device (the home row and its « Voir tout »);
-/// empty without the device's position.
-final nearbyMovieIdsProvider = FutureProvider.autoDispose<List<int>>((ref) async {
+/// A film shown near the device this week (`GET /cinemas/nearby/movies`).
+class NearbyMovie {
+  const NearbyMovie({required this.tmdbId, this.cinemasCount = 0, this.nextShowtime});
+
+  factory NearbyMovie.fromJson(Map<String, dynamic> json) => NearbyMovie(
+    tmdbId: json['tmdb_id'] as int,
+    cinemasCount: json['cinemas_count'] as int? ?? 0,
+    // Paris time, without a zone: read as the device's local time (the apps are used in France).
+    nextShowtime: json['next_showtime'] is String ? DateTime.tryParse(json['next_showtime'] as String) : null,
+  );
+
+  final int tmdbId;
+  final int cinemasCount;
+  final DateTime? nextShowtime;
+}
+
+/// « Auj. 20:30 », « Demain 14:00 », « Ven. 20:30 »: the next showtime under a card.
+String nextShowtimeLabel(DateTime at, DateTime now) {
+  final day = DateTime(at.year, at.month, at.day);
+  final today = DateTime(now.year, now.month, now.day);
+  final time = '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+  final days = day.difference(today).inDays;
+  if (days <= 0) return 'Auj. $time';
+  if (days == 1) return 'Demain $time';
+  const names = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
+  return '${names[at.weekday - 1]} $time';
+}
+
+/// What a card of « Au cinéma près de chez vous » shows besides the usual (developer's request,
+/// 10/12/2026): its next showtime instead of the release date, « Nouveau » when it came out this
+/// week, the number of cinemas, and its page opens on the showtimes.
+PosterExtras nearbyMovieExtras(NearbyMovie movie, MediaItem? item, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  final released = item?.date;
+  final isNew = released != null && !released.isAfter(today) && today.difference(released).inDays < 7;
+  return PosterExtras(
+    caption: movie.nextShowtime == null ? null : nextShowtimeLabel(movie.nextShowtime!, now),
+    badges: [
+      if (isNew) 'Nouveau',
+      if (movie.cinemasCount > 0) '${movie.cinemasCount} cinéma${movie.cinemasCount > 1 ? 's' : ''}',
+    ],
+    query: 'section=cinemas',
+  );
+}
+
+/// The films shown this week near the device (the home row and its « Voir tout »), those of the
+/// most cinemas first; empty without the device's position.
+final nearbyMoviesProvider = FutureProvider.autoDispose<List<NearbyMovie>>((ref) async {
   final point = await ref.watch(devicePositionProvider.future);
   if (point == null) return const [];
   return ref.read(cinemasRepositoryProvider).moviesNearby(point);
@@ -464,7 +515,7 @@ final nearbyMovieIdsProvider = FutureProvider.autoDispose<List<int>>((ref) async
 /// « Voir tout » of « Au cinéma près de chez vous »: the films 20 at a time, in the row's order
 /// (the most cinemas first), like the other « Voir tout » (developer's request, 10/12/2026).
 final nearbyMoviesPageProvider = FutureProvider.autoDispose.family<Paged<MediaItem>, int>((ref, page) async {
-  final ids = await ref.watch(nearbyMovieIdsProvider.future);
+  final ids = [for (final movie in await ref.watch(nearbyMoviesProvider.future)) movie.tmdbId];
   final start = (page - 1) * 20;
   final refs = [for (final id in ids.skip(start).take(20)) (type: MediaType.movie, id: id)];
   final titles = refs.isEmpty

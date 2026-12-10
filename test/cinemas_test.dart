@@ -472,10 +472,30 @@ void main() {
     expect(find.text('Au cinéma près de chez vous'), findsNothing);
   });
 
+  test('a card of the home row: the next showtime, « Nouveau », the number of cinemas, its showtimes', () {
+    final now = DateTime(2026, 12, 10, 12, 30);
+    expect(nextShowtimeLabel(DateTime(2026, 12, 10, 20, 30), now), 'Auj. 20:30');
+    expect(nextShowtimeLabel(DateTime(2026, 12, 11, 14, 0), now), 'Demain 14:00');
+    expect(nextShowtimeLabel(DateTime(2026, 12, 12, 9, 5), now), 'Sam. 09:05');
+    final movie = NearbyMovie.fromJson({'tmdb_id': 1, 'cinemas_count': 3, 'next_showtime': '2026-12-10T20:30'});
+    final fresh = nearbyMovieExtras(
+      movie,
+      MediaItem(id: 1, type: MediaType.movie, title: 'Nouveau film', date: DateTime(2026, 12, 9)),
+      now,
+    );
+    expect((fresh.caption, fresh.badges, fresh.query), ('Auj. 20:30', ['Nouveau', '3 cinémas'], 'section=cinemas'));
+    final older = nearbyMovieExtras(
+      NearbyMovie.fromJson({'tmdb_id': 2, 'cinemas_count': 1}),
+      MediaItem(id: 2, type: MediaType.movie, title: 'Ancien', date: DateTime(2026, 11, 11)),
+      now,
+    );
+    expect((older.caption, older.badges), (null, ['1 cinéma']));
+  });
+
   test('« Voir tout » of the home row: every film shown nearby, 20 at a time, in the row\'s order', () async {
     final container = ProviderContainer(
       overrides: [
-        nearbyMovieIdsProvider.overrideWith((ref) async => [for (var id = 1; id <= 25; id++) id]),
+        nearbyMoviesProvider.overrideWith((ref) async => [for (var id = 1; id <= 25; id++) NearbyMovie(tmdbId: id)]),
         titlesByIdProvider.overrideWith(
           (ref, ids) async => {
             for (final id in ids.split(',').map((ref) => int.parse(ref.split(':').last)))

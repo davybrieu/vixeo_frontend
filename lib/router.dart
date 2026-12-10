@@ -403,6 +403,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, state) => DetailsScreen(
               type: MediaType.parse(state.pathParameters['type']),
               id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+              // `?section=cinemas`: the page scrolls to « Au cinéma près de chez vous ».
+              toCinemas: state.uri.queryParameters['section'] == 'cinemas',
             ),
           ),
           // « Voir tout » of a title page: every recommendation, everyone of the credits.
