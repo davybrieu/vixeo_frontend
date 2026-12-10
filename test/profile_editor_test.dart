@@ -187,7 +187,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, '');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Enregistrer'));
+    await tester.tap(_pressable('Enregistrer'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(auth.updates, isEmpty);
     expect(find.byType(ProfileEditorScreen), findsOneWidget);

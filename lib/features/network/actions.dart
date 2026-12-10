@@ -583,7 +583,7 @@ class _RecommendSheetState extends ConsumerState<_RecommendSheet> {
                   controller: _message,
                   maxLength: 500,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Message (facultatif)', counterText: ''),
+                  decoration: const InputDecoration(labelText: 'Message (facultatif)'),
                 ),
               ),
               Padding(

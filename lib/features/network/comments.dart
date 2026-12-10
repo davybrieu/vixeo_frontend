@@ -145,7 +145,7 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
             maxLength: 1000,
             textCapitalization: TextCapitalization.sentences,
             style: VxText.body(layout.bodySize),
-            decoration: const InputDecoration(hintText: 'Ajouter un commentaire…', counterText: ''),
+            decoration: const InputDecoration(hintText: 'Ajouter un commentaire…'),
           ),
           SizedBox(height: layout.space(VxSpace.xs)),
           Row(

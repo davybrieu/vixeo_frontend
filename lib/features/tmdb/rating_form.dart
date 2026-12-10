@@ -91,7 +91,6 @@ class _RatingFormState extends State<RatingForm> {
           decoration: InputDecoration(
             labelText: 'Commentaire (facultatif)',
             hintText: 'Ce que vous en avez pensé…',
-            counterText: '',
             alignLabelWithHint: true,
           ),
         ),

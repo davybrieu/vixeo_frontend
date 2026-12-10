@@ -507,9 +507,13 @@ lib/
 - **Onglets et boutons d'en-tête : les mêmes partout** (demande du développeur, 02/12/2026) :
   tout onglet est **`VxTabs`** (`core/widgets/tabs.dart`), fait des puces des jours de « Sorties »
   (`FilterChipButton`, `core/widgets/chips.dart`, avec `FilterBar` ; `search/filter_bar.dart` les
-  réexporte) : page de profil, « Affiches / Arrière-plans / Logos ». Une action de page écrite avec un mot
-  (« Publier », « Enregistrer », « Continuer ») est un **`VxButton(dense: true)`**, jamais un texte
-  seul ; une action sans mot est une icône (`VxHeaderAction`). Charte, § 7 et § 13.
+  réexporte) : page de profil, « Affiches / Arrière-plans / Logos ». L'action qui confirme une page en haut
+  (« Publier », « Enregistrer », « Continuer ») est **un bouton rond jade avec une coche**
+  (**`VxConfirmButton`**, `core/widgets/page_header.dart`, le mot pour les lecteurs d'écran ; demande
+  du développeur, 10/12/2026 : plus de `VxButton(dense: true)` avec un mot), jamais un texte seul ;
+  **le nombre de caractères s'affiche sous un champ limité** (« 42/160 », `counterStyle` du thème :
+  bio, commentaire et avis, commentaire d'une note, description et commentaires d'une liste, message
+  envoyé avec un titre) ; une action sans mot est une icône (`VxHeaderAction`). Charte, § 7 et § 13.
 - **Filtres et tri : le même système partout** (demande du développeur, 09/12/2026 ;
   `core/widgets/filter_menu.dart`) : en haut à droite de la page, **`FilterAction`** (« Filtrer »,
   vert quand un filtre est actif) ouvre `showFilterMenu` (une ligne par filtre, `FilterMenuItem` :

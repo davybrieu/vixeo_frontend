@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vixeo/core/widgets/page_header.dart';
 import 'package:vixeo/core/widgets/focusable.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vixeo/core/api/api_client.dart';
@@ -475,14 +476,14 @@ void main() {
     // A comment: no rating.
     expect(find.byType(RatingStars), findsNothing);
     // Nothing written: « Publier » does nothing.
-    await tester.tap(find.text('Publier'));
+    await tester.tap(_confirm('Publier'));
     await tester.pump();
     expect(comments.calls.where((c) => c.startsWith('add')), isEmpty);
 
     await tester.enterText(find.byType(TextField), 'Revu hier soir.');
     await tester.tap(find.bySemanticsLabel(RegExp('^Contient des spoilers')));
     await tester.pump();
-    await tester.tap(find.text('Publier'));
+    await tester.tap(_confirm('Publier'));
     await tester.pumpAndSettle();
     expect(comments.calls.last, 'add - Revu hier soir. (spoilers)');
     // Back on the comments, mine first.
@@ -502,10 +503,10 @@ void main() {
     // My review, its text and stars.
     expect(find.text('Un classique.'), findsOneWidget);
     expect(find.text('Votre note : 3/5'), findsOneWidget);
-    expect(find.text('Enregistrer'), findsOneWidget);
+    expect(_confirm('Enregistrer'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Un chef-d’œuvre.');
     await tester.pump();
-    await tester.tap(find.text('Enregistrer'));
+    await tester.tap(_confirm('Enregistrer'));
     await tester.pumpAndSettle();
     expect(comments.calls.last, 'update 2 Un chef-d’œuvre. (rating 6.0)');
     expect(comments.calls.where((c) => c.startsWith('add')), isEmpty);
@@ -519,13 +520,13 @@ void main() {
     expect(find.text('Votre note'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Revu.');
     await tester.pump();
-    await tester.tap(find.text('Publier'));
+    await tester.tap(_confirm('Publier'));
     await tester.pump();
     expect(comments.calls.where((c) => c.startsWith('add')), isEmpty);
     await tester.tap(find.descendant(of: find.byType(RatingStars), matching: find.byType(StarRow)));
     await tester.pump();
     expect(find.text('Votre note : 2,5/5'), findsOneWidget);
-    await tester.tap(find.text('Publier'));
+    await tester.tap(_confirm('Publier'));
     await tester.pumpAndSettle();
     expect(comments.calls.last, 'add - Revu. (rating 5.0)');
   });
@@ -573,7 +574,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('GIF : Swing'));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel(RegExp('Retirer le GIF')), findsOneWidget);
-    await tester.tap(find.text('Publier'));
+    await tester.tap(_confirm('Publier'));
     await tester.pumpAndSettle();
     expect(comments.calls.last, contains('(gif swing1)'));
   });
@@ -668,7 +669,7 @@ void main() {
     expect(find.text('En réponse à @max'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Moi non plus.');
     await tester.pump();
-    await tester.tap(find.text('Publier'));
+    await tester.tap(_confirm('Publier'));
     await tester.pumpAndSettle();
     expect(comments.calls.last, 'add 1 Moi non plus.');
     expect(find.text('Moi non plus.'), findsOneWidget);
@@ -686,3 +687,6 @@ void main() {
     expect(find.text('Aucune réponse'), findsNothing);
   });
 }
+
+/// The round « ✓ » of the page for writing (« Publier », « Enregistrer »).
+Finder _confirm(String label) => find.byWidgetPredicate((widget) => widget is VxConfirmButton && widget.label == label);

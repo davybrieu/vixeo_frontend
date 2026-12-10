@@ -344,7 +344,6 @@ class _ListEditorScreenState extends ConsumerState<ListEditorScreen> {
           style: VxText.body(layout.bodySize),
           decoration: const InputDecoration(
             labelText: 'Description (facultative)',
-            counterText: '',
             alignLabelWithHint: true,
           ),
         ),

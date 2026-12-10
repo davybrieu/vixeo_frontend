@@ -487,7 +487,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
                             minLines: 2,
                             maxLines: 5,
                             style: fieldStyle,
-                            decoration: _fieldDecoration(context, hint: 'Bio', error: error?.field('bio')),
+                            decoration: _fieldDecoration(context, hint: 'Bio', error: error?.field('bio'), counter: true),
                           ),
                         ),
                         SizedBox(height: fieldGap),
@@ -534,7 +534,14 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
 
 /// A filled field without a border (like the video of the developer, 30/11/2026), green when it has
 /// the focus, red with an error under it; [prefix]: « @ »; [icon]: the network's.
-InputDecoration _fieldDecoration(BuildContext context, {String? hint, String? prefix, FaIconData? icon, String? error}) {
+InputDecoration _fieldDecoration(
+  BuildContext context, {
+  String? hint,
+  String? prefix,
+  FaIconData? icon,
+  String? error,
+  bool counter = false,
+}) {
   final layout = Layout.of(context);
   final radius = BorderRadius.circular(layout.size(VxRadius.button, tv: VxRadius.buttonTv));
   OutlineInputBorder border([Color? color]) => OutlineInputBorder(
@@ -556,7 +563,8 @@ InputDecoration _fieldDecoration(BuildContext context, {String? hint, String? pr
             child: FaIcon(icon, size: layout.size(18, tv: 28), color: VxColors.textSecondary),
           ),
     prefixIconConstraints: const BoxConstraints(),
-    counterText: '',
+    // « 42/160 » under the field ([counter]: the bio).
+    counterText: counter ? null : '',
     errorText: error,
     contentPadding: EdgeInsets.symmetric(horizontal: horizontal, vertical: layout.size(14, tv: 22)),
     border: border(),
@@ -600,15 +608,14 @@ class _SaveAction extends StatelessWidget {
   final bool saving;
   final VoidCallback? onPressed;
 
-  /// The same button as « Publier » of a comment (developer's request, 02/12/2026: one look for a
-  /// page's action with a word): a dense main [VxButton], on the page margin (the header gives the
-  /// icons an inset that a button doesn't need).
+  /// The same button as « Publier » of a comment: round, jade, with a tick (developer's request,
+  /// 10/12/2026), on the page margin (the header gives the icons an inset that a button doesn't need).
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     return Padding(
       padding: EdgeInsets.only(left: layout.space(VxSpace.xs), right: VxBackButton.insetOf(layout)),
-      child: VxButton(label: label, dense: true, loading: saving, onPressed: onPressed),
+      child: VxConfirmButton(label: label, loading: saving, onPressed: onPressed),
     );
   }
 }

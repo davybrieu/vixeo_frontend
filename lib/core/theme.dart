@@ -306,6 +306,8 @@ ThemeData buildVixeoTheme() {
       hintStyle: VxText.body(16, color: VxColors.textMuted),
       labelStyle: VxText.body(14, weight: FontWeight.w500, color: VxColors.textSecondary),
       errorStyle: VxText.body(13, color: VxColors.error),
+      // « 42/160 » under a field with a limit (developer's request, 10/12/2026).
+      counterStyle: VxText.body(12, color: VxColors.textSecondary),
       border: _border(VxColors.line),
       enabledBorder: _border(VxColors.line),
       focusedBorder: _border(VxColors.accent, width: 2),

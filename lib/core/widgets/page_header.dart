@@ -280,3 +280,43 @@ class VxFloatingBar extends StatelessWidget {
     return safeArea ? SafeArea(bottom: false, child: row) : row;
   }
 }
+
+/// A page's confirming action (« Publier », « Enregistrer », « Continuer »: developer's request,
+/// 10/12/2026, in place of the green button with a word): a round jade button with a tick, the
+/// size of the back arrow's round buttons; [label] for screen readers. Faded while [onPressed] is
+/// null, a small circle while [loading].
+class VxConfirmButton extends StatelessWidget {
+  const VxConfirmButton({super.key, required this.label, required this.onPressed, this.loading = false});
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final size = VxBackButton.sizeOf(layout);
+    final enabled = onPressed != null && !loading;
+    return VxFocusable(
+      borderRadius: size / 2,
+      semanticLabel: label,
+      onPressed: enabled ? onPressed : null,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 150),
+        opacity: onPressed == null && !loading ? 0.4 : 1,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: const BoxDecoration(gradient: VxColors.accentGradient, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: loading
+              ? SizedBox.square(
+                  dimension: size * 0.42,
+                  child: const CircularProgressIndicator(strokeWidth: 2.2, color: VxColors.onAccent),
+                )
+              : Icon(Icons.check_rounded, size: VxBackButton.iconSizeOf(layout), color: VxColors.onAccent),
+        ),
+      ),
+    );
+  }
+}

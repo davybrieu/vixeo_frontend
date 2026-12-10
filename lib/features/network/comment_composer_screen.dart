@@ -310,16 +310,16 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // « ✕ » and « Publier ».
+              // « ✕ » and « Publier » (a tick).
               Padding(
                 padding: EdgeInsets.fromLTRB(layout.gutter, layout.space(VxSpace.xs), layout.gutter, layout.space(VxSpace.xs)),
                 child: Row(
                   children: [
                     _RoundButton(icon: Icons.close_rounded, label: 'Fermer', onPressed: _close),
                     const Spacer(),
-                    VxButton(
+                    // Round, with a tick (developer's request, 10/12/2026).
+                    VxConfirmButton(
                       label: _editing ? 'Enregistrer' : 'Publier',
-                      dense: true,
                       loading: _sending,
                       onPressed: _canPublish ? _publish : null,
                     ),
@@ -359,8 +359,8 @@ class _CommentComposerScreenState extends ConsumerState<CommentComposerScreen> {
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         contentPadding: EdgeInsets.zero,
-                        // The count only near the end.
-                        counterText: length > commentMaxLength - 50 ? '$length/$commentMaxLength' : '',
+                        // « 42/500 » while writing (developer's request, 10/12/2026).
+                        counterText: '$length/$commentMaxLength',
                       ),
                     ),
                     if (_photo != null || _gif != null || _kept != null) ...[
