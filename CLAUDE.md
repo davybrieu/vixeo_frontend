@@ -782,7 +782,7 @@ lib/
     hasStory:)`, anneau en dégradé jade quand `activityProvider` a quelque chose ; membre privé qu'on
     ne suit pas : rien) ouvre `ActivityStoryScreen` (`network/activity_story.dart`,
     `openActivityStory`, poussée par le `Navigator` **racine** : par-dessus la barre d'onglets, sans
-    adresse ; ✕ sur la ligne de l'avatar, du nom et de la date, tout à droite ; un bouton de la page ferme les stories puis
+    adresse ; ✕ (une croix blanche seule, ni rond ni fond) sur la ligne de l'avatar, du nom et de la date, tout à droite ; un bouton de la page ferme les stories puis
     ouvre la page) ; **vues gardées sur l'appareil** (`seenStoriesProvider`,
     `vixeo.stories.seen.<profil>.<pseudo>`, les 300 dernières) : anneau vert seulement s'il reste une
     action pas vue (`hasUnseenStoriesProvider`), et les stories reprennent à la première pas vue

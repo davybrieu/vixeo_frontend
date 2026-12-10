@@ -413,42 +413,55 @@ class _Header extends StatelessWidget {
           radius: size / 2,
         ),
         SizedBox(width: layout.space(VxSpace.s)),
-        Flexible(
-          child: Text(
-            author.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: VxText.body(layout.bodySize, weight: FontWeight.w700),
+        // The name and the date take the room left: ✕ at the very right (developer's request,
+        // 10/12/2026).
+        Expanded(
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  author.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: VxText.body(layout.bodySize, weight: FontWeight.w700),
+                ),
+              ),
+              if (at != null) ...[
+                SizedBox(width: layout.space(VxSpace.s)),
+                Text(
+                  formatShortDate(at!.toLocal()),
+                  style: VxText.body(layout.bodySize, color: VxColors.textSecondary),
+                ),
+              ],
+            ],
           ),
         ),
-        if (at != null) ...[
-          SizedBox(width: layout.space(VxSpace.s)),
-          Text(formatShortDate(at!.toLocal()), style: VxText.body(layout.bodySize, color: VxColors.textSecondary)),
-        ],
-        const Spacer(),
         const _CloseButton(),
       ],
     );
   }
 }
 
-/// ✕: closes the stories.
+/// ✕: closes the stories. A white cross alone, without background nor circle, its glyph against
+/// the right edge (developer's request, 10/12/2026).
 class _CloseButton extends StatelessWidget {
   const _CloseButton();
 
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    final size = layout.size(38, tv: 56);
+    final size = layout.size(40, tv: 56);
     return VxFocusable(
-      borderRadius: size,
+      borderRadius: size / 2,
       semanticLabel: 'Fermer',
       onPressed: () => Navigator.of(context).maybePop(),
-      child: Container(
+      child: SizedBox(
         width: size,
         height: size,
-        decoration: const BoxDecoration(color: VxColors.scrim, shape: BoxShape.circle),
-        child: Icon(Icons.close_rounded, size: layout.size(22, tv: 34), color: Colors.white),
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: Icon(Icons.close_rounded, size: layout.size(28, tv: 40), color: Colors.white),
+        ),
       ),
     );
   }
