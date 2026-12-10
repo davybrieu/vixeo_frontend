@@ -501,10 +501,12 @@ void main() {
       tester,
       ReviewPostHarness(review: SocialReview.fromJson(_review(spoilers: true, comment: 'Le héros meurt à la fin.'))),
     );
-    expect(find.text('Le héros meurt à la fin.'), findsNothing);
+    final blurred = find.ancestor(of: find.text('Le héros meurt à la fin.'), matching: find.byType(ImageFiltered));
+    expect(blurred, findsOneWidget);
     await tester.tap(_pressable('Contient des spoilers. Afficher'));
     await tester.pumpAndSettle();
     expect(find.text('Le héros meurt à la fin.'), findsOneWidget);
+    expect(blurred, findsNothing);
   });
 
   testWidgets('a comment, with « Contient des spoilers »', (tester) async {

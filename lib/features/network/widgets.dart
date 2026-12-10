@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -95,7 +97,7 @@ class PosterMosaic extends StatelessWidget {
 }
 
 /// A text that reveals the story: hidden behind « Afficher » until the reader asks.
-class SpoilerText extends StatefulWidget {
+class SpoilerText extends StatelessWidget {
   const SpoilerText({super.key, required this.text, required this.spoilers, this.maxLines, this.style});
 
   final String text;
@@ -104,55 +106,94 @@ class SpoilerText extends StatefulWidget {
   final TextStyle? style;
 
   @override
-  State<SpoilerText> createState() => _SpoilerTextState();
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    return SpoilerBlur(
+      covered: spoilers,
+      child: Text(
+        text,
+        maxLines: maxLines,
+        overflow: maxLines == null ? null : TextOverflow.ellipsis,
+        style: style ?? VxText.body(layout.bodySize, color: VxColors.textSoft),
+      ),
+    );
+  }
 }
 
-class _SpoilerTextState extends State<SpoilerText> {
-  bool _shown = false;
+/// A comment, an avis or a note with spoilers (developer's request, 10/12/2026): [child] blurred,
+/// « Spoiler · Afficher » over it; a tap (OK on TV) shows it, for good. Not read by screen readers
+/// nor pressable while blurred. Without [revealable] (a row that opens the comment), no tap: the
+/// blur only. [covered] false: [child] as it is.
+class SpoilerBlur extends StatefulWidget {
+  const SpoilerBlur({super.key, required this.covered, required this.child, this.revealable = true});
+
+  final bool covered;
+  final Widget child;
+  final bool revealable;
+
+  @override
+  State<SpoilerBlur> createState() => _SpoilerBlurState();
+}
+
+class _SpoilerBlurState extends State<SpoilerBlur> {
+  bool _revealed = false;
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.covered || _revealed) return widget.child;
     final layout = Layout.of(context);
-    final style = widget.style ?? VxText.body(layout.bodySize, color: VxColors.textSoft);
-    if (!widget.spoilers || _shown) {
-      return Text(
-        widget.text,
-        maxLines: widget.maxLines,
-        overflow: widget.maxLines == null ? null : TextOverflow.ellipsis,
-        style: style,
-      );
-    }
-    return VxFocusable(
-      borderRadius: layout.size(VxRadius.button, tv: VxRadius.buttonTv),
-      semanticLabel: 'Contient des spoilers. Afficher',
-      onPressed: () => setState(() => _shown = true),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: layout.space(VxSpace.s), vertical: layout.space(VxSpace.xs)),
-        decoration: BoxDecoration(
-          color: VxColors.text.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(layout.size(VxRadius.button, tv: VxRadius.buttonTv)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.visibility_off_outlined, size: layout.size(18, tv: 28), color: VxColors.textSecondary),
-            SizedBox(width: layout.space(VxSpace.xs)),
-            Flexible(
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: 'Contient des spoilers · ', style: VxText.body(layout.captionSize, color: VxColors.textSecondary)),
-                    TextSpan(
-                      text: 'Afficher',
-                      style: VxText.body(layout.captionSize, color: VxColors.accent, weight: FontWeight.w700),
-                    ),
-                  ],
+    final radius = layout.size(VxRadius.button, tv: VxRadius.buttonTv);
+    final label = Container(
+      padding: EdgeInsets.symmetric(horizontal: layout.space(VxSpace.s), vertical: layout.space(VxSpace.xxs)),
+      decoration: BoxDecoration(color: VxColors.scrim, borderRadius: BorderRadius.circular(999)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.visibility_off_outlined, size: layout.size(16, tv: 24), color: VxColors.text),
+          SizedBox(width: layout.space(VxSpace.xs)),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: 'Spoiler', style: VxText.body(layout.captionSize, color: VxColors.text)),
+                if (widget.revealable)
+                  TextSpan(
+                    text: ' · Afficher',
+                    style: VxText.body(layout.captionSize, color: VxColors.accent, weight: FontWeight.w700),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    final blurred = ConstrainedBox(
+      constraints: BoxConstraints(minHeight: layout.size(40, tv: 60), minWidth: double.infinity),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          ExcludeSemantics(
+            child: IgnorePointer(
+              child: ExcludeFocus(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(radius),
+                  child: ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7, tileMode: TileMode.decal),
+                    child: widget.child,
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+          label,
+        ],
       ),
+    );
+    if (!widget.revealable) return Semantics(label: 'Contient des spoilers', child: ExcludeSemantics(child: blurred));
+    return VxFocusable(
+      borderRadius: radius,
+      semanticLabel: 'Contient des spoilers. Afficher',
+      onPressed: () => setState(() => _revealed = true),
+      child: blurred,
     );
   }
 }

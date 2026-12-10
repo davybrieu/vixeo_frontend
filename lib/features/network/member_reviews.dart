@@ -45,9 +45,8 @@ class ReviewCommentRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     final name = title?.title ?? review.titleName ?? '';
-    final text = review.spoilers && !review.isMine
-        ? 'Contient des spoilers'
-        : (review.isTranslated ? review.translation! : review.body).trim();
+    final spoilers = review.spoilers && !review.isMine;
+    final text = (review.isTranslated ? review.translation! : review.body).trim();
     final when = review.createdAt == null ? null : timeAgo(review.createdAt!, DateTime.now());
     final rating = review.rating;
     return VxFocusable(
@@ -55,7 +54,7 @@ class ReviewCommentRow extends StatelessWidget {
       semanticLabel: [
         name,
         if (rating != null) '${formatReviewScore(rating)} sur 5',
-        if (text.isNotEmpty) text,
+        if (text.isNotEmpty) spoilers ? 'Contient des spoilers' : text,
         _count(review.repliesCount, 'commentaire'),
         _count(review.likesCount, 'J’aime', plural: 'J’aime'),
         _count(review.viewsCount, 'vue'),
@@ -100,11 +99,16 @@ class ReviewCommentRow extends StatelessWidget {
                   ),
                   if (text.isNotEmpty) ...[
                     SizedBox(height: layout.space(VxSpace.xxs)),
-                    Text(
-                      text,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: VxText.body(layout.bodySize, color: VxColors.textSoft, height: 1.35),
+                    // Spoilers: blurred; the row opens the comment, where a tap shows it.
+                    SpoilerBlur(
+                      covered: spoilers,
+                      revealable: false,
+                      child: Text(
+                        text,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: VxText.body(layout.bodySize, color: VxColors.textSoft, height: 1.35),
+                      ),
                     ),
                   ],
                   // Its comments, J'aime and views (developer's request, 09/12/2026).

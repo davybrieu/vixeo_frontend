@@ -382,11 +382,13 @@ void main() {
     expect(find.text('I do not understand.'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^Traduit depuis l’anglais. Afficher la traduction')), findsOneWidget);
 
-    // Spoilers: hidden until asked.
-    expect(find.text('Tyler n’existe pas.'), findsNothing);
+    // Spoilers: blurred until a tap.
+    final blurred = find.ancestor(of: find.text('Tyler n’existe pas.'), matching: find.byType(ImageFiltered));
+    expect(blurred, findsOneWidget);
     await tester.tap(find.bySemanticsLabel(RegExp('^Contient des spoilers. Afficher')));
     await tester.pumpAndSettle();
     expect(find.text('Tyler n’existe pas.'), findsOneWidget);
+    expect(blurred, findsNothing);
 
     // « Filtrer » → « Comptes : Abonnements », then the sort of the header.
     await tester.tap(find.bySemanticsLabel('Filtrer'));

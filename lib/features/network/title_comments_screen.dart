@@ -697,14 +697,13 @@ class CommentPost extends ConsumerStatefulWidget {
 
 class _CommentPostState extends ConsumerState<CommentPost> {
   /// The spoilers shown.
-  bool _revealed = false;
 
   /// The text as written, instead of its translation.
   bool _original = false;
 
   TitleComment get _c => widget.comment;
 
-  bool get _covered => _c.spoilers && !_c.isMine && !_revealed;
+  bool get _covered => _c.spoilers && !_c.isMine;
 
   void _open() => context.push(CommentThreadScreen.location(_c.id));
 
@@ -922,9 +921,12 @@ class _CommentPostState extends ConsumerState<CommentPost> {
             ),
             SizedBox(height: layout.space(VxSpace.xs)),
           ],
-          if (_covered)
-            _SpoilerCover(onReveal: () => setState(() => _revealed = true))
-          else ...[
+          // Spoilers: the text and its photo or GIF blurred, a tap shows them (10/12/2026).
+          SpoilerBlur(
+            covered: _covered,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
             if (text.isNotEmpty) body,
             if (c.isTranslated)
               Padding(
@@ -944,7 +946,9 @@ class _CommentPostState extends ConsumerState<CommentPost> {
                   onPressed: widget.openOnPress ? _open : () => openCommentMedia(context, c.attachment!),
                 ),
               ),
-          ],
+              ],
+            ),
+          ),
           if (!widget.compact) ...[
             SizedBox(height: layout.space(VxSpace.xs)),
             Row(
@@ -1049,52 +1053,6 @@ class _MentionTextState extends State<MentionText> {
 }
 
 /// « Contient des spoilers · Afficher »: the text and the photo hidden until the reader asks.
-class _SpoilerCover extends StatelessWidget {
-  const _SpoilerCover({required this.onReveal});
-
-  final VoidCallback onReveal;
-
-  @override
-  Widget build(BuildContext context) {
-    final layout = Layout.of(context);
-    final radius = layout.size(VxRadius.button, tv: VxRadius.buttonTv);
-    return VxFocusable(
-      borderRadius: radius,
-      semanticLabel: 'Contient des spoilers. Afficher',
-      onPressed: onReveal,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: layout.space(VxSpace.s), vertical: layout.space(VxSpace.xs)),
-        decoration: BoxDecoration(
-          color: VxColors.text.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(radius),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.visibility_off_outlined, size: layout.size(18, tv: 28), color: VxColors.textSecondary),
-            SizedBox(width: layout.space(VxSpace.xs)),
-            Flexible(
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: 'Contient des spoilers · ',
-                      style: VxText.body(layout.captionSize, color: VxColors.textSecondary),
-                    ),
-                    TextSpan(
-                      text: 'Afficher',
-                      style: VxText.body(layout.captionSize, color: VxColors.accent, weight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 /// « Traduit depuis l’anglais · Afficher l’original » (or « Afficher la traduction »).
 class _TranslationLine extends StatelessWidget {

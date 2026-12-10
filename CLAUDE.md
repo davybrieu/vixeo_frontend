@@ -843,7 +843,7 @@ lib/
     traduit (DeepL, `translation`, `language`, `translatedFrom`) ; **la photo ou le GIF**
     (`CommentMedia`, coins arrondis, sa forme gardée, « GIF » dans un coin ; un appui l'ouvre en
     grand sur le fil, `openCommentMedia`) ; avec spoilers, texte et image derrière « Contient des
-    spoilers · Afficher » sauf pour l'auteur ; puis le cœur et ses J'aime, « Répondre » **avec le
+    spoilers · Afficher » sauf pour l'auteur (**floutés**, « Spoiler · Afficher » par-dessus, un appui les montre : `SpoilerBlur`, demande du développeur, 10/12/2026) ; puis le cœur et ses J'aime, « Répondre » **avec le
     nombre de réponses** et **les vues** (`viewsCount`, icône de graphique ; demande du développeur,
     09/12/2026, comme Twitter ; **« 0 » écrit aussi**, `CountAction(showZero: true)`), et
     **« Partager »** (feuille : « Partager le lien » `share_url` `vixeo.app/comments/{id}`,
