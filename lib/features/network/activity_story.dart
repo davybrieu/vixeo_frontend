@@ -268,7 +268,9 @@ class _ActivityStoryScreenState extends ConsumerState<ActivityStoryScreen> with 
       });
     }
     final item = _index < items.length ? items[_index] : null;
-    final side = layout.space(VxSpace.l);
+    // The bars and the header near the edges (✕ at the far right), the page further in.
+    final side = layout.space(VxSpace.s);
+    final inner = layout.space(VxSpace.l) - side;
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -297,19 +299,14 @@ class _ActivityStoryScreenState extends ConsumerState<ActivityStoryScreen> with 
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // ✕ at the very top right, beside the bars (developer's request, 10/12/2026).
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _Bars(count: items.length, index: _index, progress: _progress),
-                          ),
-                          SizedBox(width: layout.space(VxSpace.s)),
-                          const _CloseButton(),
-                        ],
-                      ),
+                      _Bars(count: items.length, index: _index, progress: _progress),
                       SizedBox(height: layout.space(VxSpace.s)),
+                      // The avatar, the name and the date, ✕ on the same line at the far right
+                      // (developer's request, 10/12/2026).
                       _Header(author: widget.author, at: item?.createdAt),
                       Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: inner),
                         child: switch (activity) {
                           _ when item != null => _Page(
                             key: ValueKey(item.activityId),
@@ -325,6 +322,7 @@ class _ActivityStoryScreenState extends ConsumerState<ActivityStoryScreen> with 
                           ),
                           _ => const Center(child: CircularProgressIndicator()),
                         },
+                        ),
                       ),
                       if (item != null && !widget.author.mine && !DeviceInfo.isTv)
                         _ReplyBar(
@@ -427,6 +425,8 @@ class _Header extends StatelessWidget {
           SizedBox(width: layout.space(VxSpace.s)),
           Text(formatShortDate(at!.toLocal()), style: VxText.body(layout.bodySize, color: VxColors.textSecondary)),
         ],
+        const Spacer(),
+        const _CloseButton(),
       ],
     );
   }
