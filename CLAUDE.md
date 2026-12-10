@@ -524,8 +524,10 @@ lib/
   « Mes listes » / listes d'un membre (« Trier » seul : `ListSort`, `sortedListsProvider`, API
   `sort`), « Voir tout » des rangées de l'accueil et des recommandations, films et séries d'une
   personne (`_FilteredTitlesPage` de `catalog/list_screen.dart` : filtres et tri par l'API,
-  `SearchFilters.listQuery`, `SearchSortButton(ownOrder:)` : l'ordre de la liste d'abord ; pas pour
-  « vus par tes amis »). Plus de rangée de puces de filtres (`SearchFilterBar` supprimé). Une nouvelle page filtrée
+  `SearchFilters.listQuery`, `SearchSortButton(ownOrder:)` : l'ordre de la liste d'abord ; « vus par tes
+  amis » aussi, par l'API, et « Au cinéma près de chez vous », par l'appli, depuis le 10/12/2026), la
+  page d'une liste (`ListDetailsScreen` : par l'appli, `filterAndSortTitles` de `search_filters.dart`,
+  « Ordre de la liste » par défaut, chaque titre garde son numéro, `NumberedPosters(ranks:)`). Plus de rangée de puces de filtres (`SearchFilterBar` supprimé). Une nouvelle page filtrée
   suit la même règle.
 - **Page ou onglet vide** (demande du développeur, 23/11/2026 : le design du « Fil d'actualité »
   vide, en un seul composant) : toujours **`EmptyState`** (`core/widgets/common.dart` : icône,

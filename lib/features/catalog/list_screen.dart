@@ -37,10 +37,10 @@ class TitleListScreen extends StatelessWidget {
       heading: heading,
       type: type,
       ownOrder: 'Ordre de la liste',
-      filterable: list != friendsWatchedList && list != nearbyCinemasList,
-      // « Au cinéma près de chez vous »: the films shown nearby this week, made by the app.
+      // Filtered and sorted too: the titles friends watched by the API, the films at the cinema
+      // nearby by the app (developer's request, 10/12/2026).
       page: (page, filters) => list == nearbyCinemasList
-          ? nearbyMoviesPageProvider(page)
+          ? nearbyMoviesPageProvider((page, filters))
           : titleListProvider((type, list, page, filters)),
     );
   }

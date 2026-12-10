@@ -610,10 +610,14 @@ class _ListLikeButtonState extends ConsumerState<ListLikeButton> {
 /// A row of titles of the social network (numbered for a list): their posters, a press opens
 /// each one.
 class NumberedPosters extends StatelessWidget {
-  const NumberedPosters({super.key, required this.titles, this.numbered = false});
+  const NumberedPosters({super.key, required this.titles, this.numbered = false, this.ranks});
 
   final List<MediaItem> titles;
   final bool numbered;
+
+  /// Each title's number in the list when [titles] are filtered or sorted (its place, not the
+  /// card's); null: 1, 2, 3…
+  final List<int>? ranks;
 
   @override
   Widget build(BuildContext context) {
@@ -628,7 +632,7 @@ class NumberedPosters extends StatelessWidget {
             width: width,
             child: VxFocusable(
               borderRadius: layout.size(VxRadius.card, tv: VxRadius.cardTv),
-              semanticLabel: '${numbered ? '${i + 1}. ' : ''}${title.title}${title.year == null ? '' : ', ${title.year}'}',
+              semanticLabel: '${numbered ? '${ranks?[i] ?? i + 1}. ' : ''}${title.title}${title.year == null ? '' : ', ${title.year}'}',
               onPressed: () => context.push(titlePath(title.type, title.id)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -647,7 +651,7 @@ class NumberedPosters extends StatelessWidget {
                               borderRadius: BorderRadius.circular(layout.size(8, tv: 12)),
                             ),
                             child: Text(
-                              '${i + 1}',
+                              '${ranks?[i] ?? i + 1}',
                               style: VxText.title(layout.size(16, tv: 26), color: VxColors.onAccent),
                             ),
                           ),

@@ -14,6 +14,7 @@ import 'package:vixeo/features/catalog/models.dart'
     show MediaItem, MediaType, RatingSite, SiteRating, TitleDetails, TitleRatings;
 import 'package:vixeo/features/cinemas/cinema_place_screen.dart';
 import 'package:vixeo/features/cinemas/cinemas.dart';
+import 'package:vixeo/features/search/search_filters.dart';
 import 'package:vixeo/features/cinemas/cinemas_screen.dart';
 import 'package:vixeo/features/cinemas/film_cinemas.dart';
 import 'package:vixeo/features/cinemas/location.dart';
@@ -507,12 +508,19 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    final first = await container.read(nearbyMoviesPageProvider(1).future);
+    final first = await container.read(nearbyMoviesPageProvider((1, const SearchFilters())).future);
     expect(first.items.map((item) => item.id), [for (var id = 1; id <= 20; id++) id]);
     expect((first.totalPages, first.totalResults, first.hasMore), (2, 25, true));
-    final second = await container.read(nearbyMoviesPageProvider(2).future);
+    final second = await container.read(nearbyMoviesPageProvider((2, const SearchFilters())).future);
     expect(second.items.map((item) => item.id), [21, 22, 23, 24, 25]);
     expect(second.hasMore, isFalse);
+
+    // Sorted (and filtered) by the app, every film first (developer's request, 10/12/2026).
+    final az = await container.read(
+      nearbyMoviesPageProvider((1, const SearchFilters(kind: SearchKind.movie, sort: SearchSort.title))).future,
+    );
+    expect(az.items.take(3).map((item) => item.title), ['Film 1', 'Film 10', 'Film 11']);
+    expect(az.totalResults, 25);
   });
 
   test('the device\'s position is never asked for the home row nor a film\'s page', () async {

@@ -348,6 +348,7 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 10/12/2026 | **« Filtrer » et « Trier » aussi** sur « Voir tout » de « Films / Séries vus par tes amis » et de « Au cinéma près de chez vous », et sur la page d'une liste (« Ordre de la liste » par défaut, chaque titre garde son numéro). |
 | 10/12/2026 | Cartes du téléphone : **la date se rétrécit, jamais la note** (date à 10,5, réduite au besoin ; la note garde sa taille). « Au cinéma près de chez vous » : **la prochaine séance** à la place de la date (« Auj. 20:30 », « Demain 14:00 », en vert), sur l'affiche en bas **« Nouveau »** (sorti cette semaine, en vert) et **« 3 cinémas »** ; un appui ouvre la fiche **sur ses séances**. |
 | 10/12/2026 | « Au cinéma près de chez vous » : la flèche « Voir tout » ouvre **la grille de la rangée**, comme les autres rangées (plus la page « Sorties »). |
 | 09/12/2026 | « Au cinéma près de chez vous » : **les films de la semaine**, pas seulement ceux d'aujourd'hui (accueil) ; sur la fiche, **les onglets sont les jours où le film passe** près de l'appareil (aujourd'hui et les 6 suivants), le premier choisi ; la section existe s'il passe dans la semaine. |

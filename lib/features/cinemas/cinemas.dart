@@ -7,6 +7,7 @@ import '../../core/local_store.dart';
 import '../auth/session.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/models.dart';
+import '../search/search_filters.dart';
 import 'location.dart';
 
 // « Sorties »: the cinemas near a place, their films and their showtimes (developer's request,
@@ -513,19 +514,39 @@ final nearbyMoviesProvider = FutureProvider.autoDispose<List<NearbyMovie>>((ref)
 });
 
 /// « Voir tout » of « Au cinéma près de chez vous »: the films 20 at a time, in the row's order
-/// (the most cinemas first), like the other « Voir tout » (developer's request, 10/12/2026).
-final nearbyMoviesPageProvider = FutureProvider.autoDispose.family<Paged<MediaItem>, int>((ref, page) async {
+/// (the most cinemas first), like the other « Voir tout » (developer's request, 10/12/2026). With
+/// filters or an order (`filters`): every film (40 at most, asked 20 at a time) filtered and
+/// sorted by the app, then 20 at a time.
+final nearbyMoviesPageProvider = FutureProvider.autoDispose.family<Paged<MediaItem>, (int, SearchFilters)>((
+  ref,
+  key,
+) async {
+  final (page, filters) = key;
   final ids = [for (final movie in await ref.watch(nearbyMoviesProvider.future)) movie.tmdbId];
-  final start = (page - 1) * 20;
-  final refs = [for (final id in ids.skip(start).take(20)) (type: MediaType.movie, id: id)];
-  final titles = refs.isEmpty
-      ? const <TitleRef, MediaItem>{}
-      : await ref.watch(titlesByIdProvider(titlesKey(refs)).future);
+  Future<List<MediaItem>> titlesOf(Iterable<int> chunk) async {
+    final refs = [for (final id in chunk) (type: MediaType.movie, id: id)];
+    if (refs.isEmpty) return const [];
+    final titles = await ref.watch(titlesByIdProvider(titlesKey(refs)).future);
+    return [for (final title in refs) ?titles[title]];
+  }
+
+  if (!filters.hasTitleFilters && filters.sort == null) {
+    return Paged(
+      items: await titlesOf(ids.skip((page - 1) * 20).take(20)),
+      page: page,
+      totalPages: (ids.length / 20).ceil().clamp(1, 1 << 20),
+      totalResults: ids.length,
+    );
+  }
+  final all = [
+    for (var start = 0; start < ids.length; start += 20) ...await titlesOf(ids.skip(start).take(20)),
+  ];
+  final found = filterAndSortTitles(all, filters);
   return Paged(
-    items: [for (final title in refs) ?titles[title]],
+    items: found.skip((page - 1) * 20).take(20).toList(),
     page: page,
-    totalPages: (ids.length / 20).ceil().clamp(1, 1 << 20),
-    totalResults: ids.length,
+    totalPages: (found.length / 20).ceil().clamp(1, 1 << 20),
+    totalResults: found.length,
   );
 });
 

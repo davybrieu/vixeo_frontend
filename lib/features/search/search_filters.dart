@@ -300,3 +300,36 @@ class TitleQuery {
   @override
   int get hashCode => Object.hash(type, filters, query, page);
 }
+
+/// [titles] that match [filters] (type, genre, years, rating and voters: the rating each card
+/// shows), in [SearchFilters.sort]'s order; without an order (or « Popularité »), their own. For a
+/// list the app holds whole (the films at the cinema nearby, a member's list): the API is not asked.
+/// The genre needs [MediaItem.genreIds] (titles completed by the catalog).
+List<MediaItem> filterAndSortTitles(Iterable<MediaItem> titles, SearchFilters filters) {
+  double? ratingOf(MediaItem item) => item.shownRating?.$2.value;
+  final type = filters.kind.mediaType;
+  final found = [
+    for (final item in titles)
+      if ((type == null || item.type == type) &&
+          filters.yearWithin(item.year) &&
+          filters.ratingWithin(ratingOf(item), item.shownRating?.$2.votes ?? 0) &&
+          (filters.genre == null || item.genreIds.contains(filters.genre!.id)))
+        item,
+  ];
+  int byDate(MediaItem a, MediaItem b) =>
+      (a.date ?? DateTime(a.year ?? 0)).compareTo(b.date ?? DateTime(b.year ?? 0));
+  switch (filters.sort) {
+    case SearchSort.rating:
+      // Without any rating: last.
+      found.sort((a, b) => (ratingOf(b) ?? -1).compareTo(ratingOf(a) ?? -1));
+    case SearchSort.recent:
+      found.sort((a, b) => byDate(b, a));
+    case SearchSort.oldest:
+      found.sort(byDate);
+    case SearchSort.title:
+      found.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+    case SearchSort.relevance || SearchSort.popularity || null:
+      break;
+  }
+  return found;
+}

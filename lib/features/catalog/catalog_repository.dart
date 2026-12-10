@@ -15,7 +15,7 @@ class CatalogRepository {
   Future<Home> home() async => Home.fromJson(await _api.get('/catalog/home'));
 
   /// One page of a home list ("Voir tout" of a row): `trending`, `popular`, `top_rated`…
-  /// Filtered and sorted by the API ([filters], not for the titles friends watched).
+  /// Filtered and sorted by the API ([filters]).
   Future<Paged<MediaItem>> list(
     MediaType type,
     String list, {
@@ -24,7 +24,7 @@ class CatalogRepository {
   }) async => Paged.fromJson(
     list == friendsWatchedList
         // « Films vus par tes amis » / « Séries vues par tes amis » (vixeo_backend/docs/social.md).
-        ? await _api.get('/social/friends/watched', query: {'type': type.name, 'page': page})
+        ? await _api.get('/social/friends/watched', query: {'type': type.name, 'page': page, ...filters.listQuery()})
         : await _api.get(
             '/catalog/${type.name}/lists/${Uri.encodeComponent(list)}',
             query: {'page': page, ...filters.listQuery()},

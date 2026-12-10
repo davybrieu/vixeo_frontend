@@ -9,6 +9,9 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/models.dart';
+import '../search/filter_bar.dart';
+import '../search/search_filters.dart';
+import '../social/profile_view.dart' show withCatalogDetails;
 import '../messages/widgets.dart' show errorText;
 import 'actions.dart';
 import 'comments.dart';
@@ -32,6 +35,10 @@ class ListDetailsScreen extends ConsumerStatefulWidget {
 class _ListDetailsScreenState extends ConsumerState<ListDetailsScreen> {
   int _comments = 0;
 
+  /// « Filtrer » and « Trier » at the top right (developer's request, 10/12/2026): by the app,
+  /// the list being whole; « Ordre de la liste » by default, each title keeping its number.
+  SearchFilters _filters = const SearchFilters();
+
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
@@ -44,11 +51,31 @@ class _ListDetailsScreenState extends ConsumerState<ListDetailsScreen> {
       );
     }
     final titles = list.items ?? const [];
+    final filtered = _filters.hasTitleFilters || _filters.sort != null;
+    // Filtered or sorted: the titles completed by the catalog (genres, ratings), in one request.
+    final details = filtered ? withCatalogDetails(ref, titles) : AsyncData(titles);
+    final shown = filtered ? filterAndSortTitles(details.value ?? const [], _filters) : titles;
+    final rankOf = {for (final (i, item) in titles.indexed) itemIdOf(item.type, item.id): i + 1};
     final count = list.commentsCount + _comments;
     final description = list.description?.trim() ?? '';
     return NetworkPage(
       title: list.title,
       actions: [
+        if (titles.isNotEmpty) ...[
+          SearchFilterButton(
+            filters: _filters,
+            onChanged: (f) => setState(() => _filters = f),
+            kinds: const [SearchKind.all, SearchKind.movie, SearchKind.tv],
+            withRating: true,
+          ),
+          SearchSortButton(
+            filters: _filters,
+            withText: false,
+            onChanged: (f) => setState(() => _filters = f),
+            withRating: true,
+            ownOrder: 'Ordre de la liste',
+          ),
+        ],
         if (list.isMine)
           VxHeaderAction(
             icon: Icons.edit_outlined,
@@ -102,8 +129,21 @@ class _ListDetailsScreenState extends ConsumerState<ListDetailsScreen> {
             // The comments follow it.
             fill: false,
           )
+        else if (filtered && details.isLoading && !details.hasValue)
+          const NetworkLoading()
+        else if (shown.isEmpty)
+          const EmptyState(
+            icon: Icons.filter_alt_off_outlined,
+            title: 'Aucun résultat',
+            message: 'Aucun titre ne correspond à ces filtres. Modifiez-les avec le bouton en haut à droite.',
+            fill: false,
+          )
         else
-          NumberedPosters(titles: titles, numbered: true),
+          NumberedPosters(
+            titles: shown,
+            numbered: true,
+            ranks: filtered ? [for (final item in shown) rankOf[itemIdOf(item.type, item.id)] ?? 0] : null,
+          ),
         SizedBox(height: layout.sectionGap),
         CommentsSection(
           subject: (list: true, id: widget.id),
