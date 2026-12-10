@@ -18,6 +18,7 @@ import 'package:vixeo/features/catalog/models.dart';
 import 'package:vixeo/features/catalog/widgets.dart';
 import 'package:vixeo/features/library/library.dart';
 import 'package:vixeo/features/library/my_list_screen.dart';
+import 'package:vixeo/core/local_store.dart';
 import 'package:vixeo/features/network/activity_story.dart';
 import 'package:vixeo/features/network/network.dart';
 import 'package:vixeo/features/network/title_comments.dart';
@@ -245,6 +246,7 @@ Future<void> _pump(WidgetTester tester) async {
     ProviderScope(
       overrides: <Override>[
         sessionProvider.overrideWith(_Signed.new),
+        localStoreProvider.overrideWithValue(MemoryLocalStore()),
         libraryProvider.overrideWith(_Library.new),
         tmdbRepositoryProvider.overrideWithValue(_Tmdb()),
         networkRepositoryProvider.overrideWithValue(_FakeNetwork()),
@@ -555,6 +557,7 @@ void main() {
       ProviderScope(
         overrides: <Override>[
           sessionProvider.overrideWith(_Signed.new),
+        localStoreProvider.overrideWithValue(MemoryLocalStore()),
           libraryProvider.overrideWith(_Library.new),
           allGenresProvider.overrideWith((ref) async => const {MediaType.movie: <Genre>[], MediaType.tv: <Genre>[]}),
           socialConnectionsProvider.overrideWith((ref, key) async {
@@ -614,6 +617,7 @@ void main() {
       ProviderScope(
         overrides: <Override>[
           sessionProvider.overrideWith(_Signed.new),
+        localStoreProvider.overrideWithValue(MemoryLocalStore()),
           libraryProvider.overrideWith(_Library.new),
           allGenresProvider.overrideWith((ref) async => const {MediaType.movie: <Genre>[], MediaType.tv: <Genre>[]}),
           socialTitlesProvider.overrideWith((ref, key) async {
@@ -653,6 +657,7 @@ void main() {
       ProviderScope(
         overrides: <Override>[
           sessionProvider.overrideWith(_Signed.new),
+        localStoreProvider.overrideWithValue(MemoryLocalStore()),
           libraryProvider.overrideWith(_Library.new),
           allGenresProvider.overrideWith((ref) async => const {MediaType.movie: <Genre>[], MediaType.tv: <Genre>[]}),
           socialTitlesProvider.overrideWith(
@@ -708,6 +713,7 @@ void main() {
       ProviderScope(
         overrides: [
           sessionProvider.overrideWith(_Signed.new),
+        localStoreProvider.overrideWithValue(MemoryLocalStore()),
           appVersionProvider.overrideWith((ref) async => const InstalledVersion(version: '1.0.0', build: 401)),
         ],
         child: MaterialApp(theme: buildVixeoTheme(), home: const Scaffold(body: ProfileSettingsScreen())),
@@ -825,6 +831,7 @@ void main() {
       ProviderScope(
         overrides: [
           sessionProvider.overrideWith(_Signed.new),
+        localStoreProvider.overrideWithValue(MemoryLocalStore()),
           linkSharerProvider.overrideWithValue(sharer),
           socialProfileProvider.overrideWith((ref, username) async => shared),
           networkRepositoryProvider.overrideWithValue(_FakeNetwork()),
@@ -911,6 +918,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         sessionProvider.overrideWith(_Signed.new),
+        localStoreProvider.overrideWithValue(MemoryLocalStore()),
         socialRepositoryProvider.overrideWithValue(_SearchSocial([_social, _member])),
       ],
     );
@@ -1120,6 +1128,7 @@ Future<_FakeSocial> _pumpMember(
     ProviderScope(
       overrides: <Override>[
         sessionProvider.overrideWith(_Signed.new),
+        localStoreProvider.overrideWithValue(MemoryLocalStore()),
         libraryProvider.overrideWith(_Library.new),
         socialRepositoryProvider.overrideWithValue(social),
         networkRepositoryProvider.overrideWithValue(_FakeNetwork()),
