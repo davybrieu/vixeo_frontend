@@ -96,14 +96,27 @@ class _ProfileViewState extends State<ProfileView> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.only(top: layout.isPhone ? 0 : layout.space(VxSpace.xs), bottom: pageBottomPadding(context)),
           children: [
-            Stack(
-              children: [
-                _ProfileBanner(cover: widget.cover, shaded: buttons),
-                if (buttons)
-                  Positioned(top: 0, left: 0, right: 0, child: layout.isPhone ? bar : ProfileColumn(child: bar)),
-              ],
+            // The header laid over the bottom of the cover (its avatar half on it), in the same
+            // stack: the whole avatar can be pressed (its stories).
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final width = layout.isPhone
+                    ? constraints.maxWidth
+                    : math.min(constraints.maxWidth - 2 * layout.gutter, layout.size(900, tv: 1500));
+                final overlap = ProfileHeader.overlapOf(layout);
+                return Stack(
+                  children: [
+                    _ProfileBanner(cover: widget.cover, shaded: buttons),
+                    if (buttons)
+                      Positioned(top: 0, left: 0, right: 0, child: layout.isPhone ? bar : ProfileColumn(child: bar)),
+                    Padding(
+                      padding: EdgeInsets.only(top: _ProfileBanner.heightOf(layout, width) - overlap),
+                      child: ProfileColumn(child: widget.header),
+                    ),
+                  ],
+                );
+              },
             ),
-            ProfileColumn(child: widget.header),
             // No figure cards at the top any more (developer's request, 07/12/2026): they are in the
             // « Statistiques » tab.
             if (tabs.length > 1) ...[
@@ -137,13 +150,16 @@ class _ProfileBanner extends StatelessWidget {
   final Widget cover;
   final bool shaded;
 
+  /// Its height for a [width] (the screen's on a phone, the column's elsewhere).
+  static double heightOf(Layout layout, double width) =>
+      math.min(width / coverAspectRatio * 2, layout.size(400, tv: 680));
+
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     Widget banner(double width, double radius) {
-      final height = math.min(width / coverAspectRatio * 2, layout.size(400, tv: 680));
       return SizedBox(
-        height: height,
+        height: heightOf(layout, width),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -262,6 +278,9 @@ class ProfileHeader extends StatelessWidget {
   /// "L" for "Léa", as `Profile.initial`.
   static String initialOf(String name) => name.isEmpty ? '?' : String.fromCharCode(name.runes.first).toUpperCase();
 
+  /// How far the header goes up over the cover: half the avatar and its ring.
+  static double overlapOf(Layout layout) => layout.size(96, tv: 170) / 2 + layout.size(4, tv: 6);
+
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
@@ -277,7 +296,7 @@ class ProfileHeader extends StatelessWidget {
         // The avatar half over the bottom of the cover, in a ring of the page's color; the buttons
         // on its right, under the cover.
         SizedBox(
-          height: avatar / 2 + ring,
+          height: avatar + 2 * ring,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
