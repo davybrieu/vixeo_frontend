@@ -17,6 +17,7 @@ class RatingLabel extends StatelessWidget {
     required this.value,
     this.fontSize = 14,
     this.color = VxColors.text,
+    this.logoMaxWidth,
   });
 
   final RatingSite site;
@@ -24,9 +25,13 @@ class RatingLabel extends StatelessWidget {
   final double fontSize;
   final Color color;
 
+  /// The logo no wider than this (a card, developer's request, 10/12/2026: a wide logo ran into the
+  /// date); lower when it would be.
+  final double? logoMaxWidth;
+
   @override
   Widget build(BuildContext context) {
-    if (site == RatingSite.tmdb) return TmdbRating(value, fontSize: fontSize, color: color);
+    if (site == RatingSite.tmdb) return TmdbRating(value, fontSize: fontSize, color: color, logoMaxWidth: logoMaxWidth);
     return Semantics(
       container: true,
       label: 'Note ${site.label} : ${formatRating(value)} sur 10',
@@ -38,7 +43,7 @@ class RatingLabel extends StatelessWidget {
           SizedBox(width: fontSize * 0.25),
           Text(formatRating(value), style: VxText.body(fontSize, color: color, weight: FontWeight.w600)),
           SizedBox(width: fontSize * 0.45),
-          RatingLogo(site, size: fontSize),
+          RatingLogo(site, size: fontSize, maxWidth: logoMaxWidth),
         ],
       ),
     );
@@ -49,14 +54,20 @@ class RatingLabel extends StatelessWidget {
 /// lower, square ones higher): `assets/images/ratings/<site>.png` (from `brand/ratings`), TMDb's
 /// official one ([TmdbLogo]). Not read by screen readers: the rating's label names the site.
 class RatingLogo extends StatelessWidget {
-  const RatingLogo(this.site, {super.key, required this.size});
+  const RatingLogo(this.site, {super.key, required this.size, this.maxWidth});
 
   final RatingSite site;
   final double size;
 
+  /// No wider than this: lower when it would be.
+  final double? maxWidth;
+
   @override
   Widget build(BuildContext context) {
-    final height = size * site.logoHeight;
+    final natural = size * site.logoHeight;
+    final height = maxWidth == null || natural * site.logoAspect <= maxWidth!
+        ? natural
+        : maxWidth! / site.logoAspect;
     if (site == RatingSite.tmdb) return TmdbLogo(height: height);
     return Image.asset(
       site.logoAsset,

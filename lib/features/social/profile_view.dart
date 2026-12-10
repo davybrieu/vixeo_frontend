@@ -407,21 +407,16 @@ class ProfileHeader extends StatelessWidget {
             ],
           ),
         ],
-        // The networks as icons only, on one line (developer's request, 01/12/2026).
+        // The networks as icons only (developer's request, 01/12/2026), on the next line when there
+        // is no room left: nothing to scroll (10/12/2026).
         if (links.isNotEmpty) ...[
           SizedBox(height: layout.space(VxSpace.s)),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: FocusTraversalGroup(
-              policy: vxTraversalPolicy,
-              child: Row(
-                children: [
-                  for (final (i, link) in links.indexed) ...[
-                    if (i > 0) SizedBox(width: layout.space(VxSpace.xs)),
-                    SocialLinkChip(link: link),
-                  ],
-                ],
-              ),
+          FocusTraversalGroup(
+            policy: vxTraversalPolicy,
+            child: Wrap(
+              spacing: layout.space(VxSpace.xs),
+              runSpacing: layout.space(VxSpace.xs),
+              children: [for (final link in links) SocialLinkChip(link: link)],
             ),
           ),
         ],

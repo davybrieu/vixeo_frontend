@@ -103,9 +103,11 @@ class ReviewCommentRow extends StatelessWidget {
                     SpoilerBlur(
                       covered: spoilers,
                       revealable: false,
+                      // One line, « … » after it: the rest on the comment's page (developer's
+                      // request, 10/12/2026).
                       child: Text(
                         text,
-                        maxLines: 3,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: VxText.body(layout.bodySize, color: VxColors.textSoft, height: 1.35),
                       ),

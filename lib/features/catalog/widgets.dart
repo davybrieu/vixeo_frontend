@@ -51,6 +51,9 @@ class PosterCard extends ConsumerWidget {
   // The caption of a phone card. Its lines follow the text size of the system settings.
   static const _captionGap = 6.0;
   static double _nameHeight(BuildContext context) => MediaQuery.textScalerOf(context).scale(VxText.size(13)) * 1.3;
+  /// The widest a rating's logo gets under a card (IMDb's, about 21; TMDb's lower).
+  static const _cardLogoMaxWidth = 22.0;
+
   static double _factsHeight(BuildContext context) => MediaQuery.textScalerOf(context).scale(VxText.size(11)) * 1.6;
 
   /// Height of the name, year and rating under the image: phones only, 0 elsewhere. Rows and
@@ -179,29 +182,31 @@ class PosterCard extends ConsumerWidget {
                     height: _factsHeight(context),
                     child: Row(
                       children: [
-                        // The date (or the next showtime) shrinks on a narrow card, never the
-                        // rating (developer's request, 10/12/2026: a long date made it tiny).
+                        // The date (or the next showtime) and the rating in the same size
+                        // (developer's request, 10/12/2026); the date cut with « … » when it is
+                        // too long, the rating's logo never wider than [_cardLogoMaxWidth].
                         Expanded(
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                caption ?? item.released ?? '',
-                                maxLines: 1,
-                                style: VxText.body(
-                                  10.5,
-                                  weight: caption != null ? FontWeight.w600 : FontWeight.w400,
-                                  color: caption != null ? VxColors.accent : VxColors.textSecondary,
-                                  height: 1.2,
-                                ),
-                              ),
+                          child: Text(
+                            caption ?? item.released ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: VxText.body(
+                              11,
+                              weight: caption != null ? FontWeight.w600 : FontWeight.w400,
+                              color: caption != null ? VxColors.accent : VxColors.textSecondary,
+                              height: 1.2,
                             ),
                           ),
                         ),
                         if (shown != null) ...[
                           const SizedBox(width: 4),
-                          RatingLabel(site: shown.$1, value: shown.$2.value, fontSize: 11, color: VxColors.textSecondary),
+                          RatingLabel(
+                            site: shown.$1,
+                            value: shown.$2.value,
+                            fontSize: 11,
+                            color: VxColors.textSecondary,
+                            logoMaxWidth: _cardLogoMaxWidth,
+                          ),
                         ],
                       ],
                     ),
@@ -770,11 +775,14 @@ class _MenuTile extends StatelessWidget {
 /// Read as "Note TMDb : 7,1 sur 10" by screen readers. Shown when IMDb doesn't rate the title or
 /// the episode ([RatingLabel]).
 class TmdbRating extends StatelessWidget {
-  const TmdbRating(this.value, {super.key, this.fontSize = 14, this.color = VxColors.text});
+  const TmdbRating(this.value, {super.key, this.fontSize = 14, this.color = VxColors.text, this.logoMaxWidth});
 
   final double value;
   final double fontSize;
   final Color color;
+
+  /// The logo no wider than this (a card): lower when it would be.
+  final double? logoMaxWidth;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -792,7 +800,11 @@ class TmdbRating extends StatelessWidget {
         ),
         SizedBox(width: fontSize * 0.45),
         // As high as the capital letters of the rating.
-        TmdbLogo(height: fontSize * 0.7),
+        TmdbLogo(
+          height: logoMaxWidth == null
+              ? fontSize * 0.7
+              : math.min(fontSize * 0.7, logoMaxWidth! / RatingSite.tmdb.logoAspect),
+        ),
       ],
     ),
   );

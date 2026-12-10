@@ -628,7 +628,7 @@ lib/
   développeur, 25/11/2026 : plus de pages à part dans « Paramètres »), envoyés avec le reste par
   `PUT /profiles/{id}` (`bio`, `social_links`, `is_private`). En-tête du profil (`ProfileHeader`) : cadenas
   après le nom d'un compte privé, puis les réseaux en bas de l'en-tête (`SocialLinkChip` : **l'icône
-  seule** dans un rond, sur une ligne qui défile au besoin, lue « Instagram : @pseudo » ; demande du
+  seule** dans un rond, **à la ligne quand la place manque** (`Wrap`, plus de défilement, 10/12/2026), lue « Instagram : @pseudo » ; demande du
   développeur, 01/12/2026 ; ouvre la page dans le navigateur ; sur TV, affichés seulement). Page d'un membre
   privé qu'on ne suit pas (`can_view` faux) : en-tête et compteurs seulement, carte « Ce compte est
   privé », abonnés / abonnements non cliquables, aucune liste demandée. Bouton (`_FollowButton`,
@@ -847,7 +847,7 @@ lib/
     « Noter » d'avant) ; « Mes avis » / « Ses avis » de la page de profil et leurs pages (`/reviews`,
     `/member/:username/reviews`) montrent **les commentaires notés** (`member_reviews.dart` :
     `ProfileTitleReviewsSection`, `MemberReviewsScreen`, `ReviewCommentRow` : affiche, titre, étoiles,
-    début du texte, **ses commentaires, J'aime et vues** (`_ReviewCounts`), un appui ouvre le commentaire ; **en haut à droite de la page, « Filtrer »** (type, genre parmi `meta.genres`, note, années ; `ReviewFilters`) **et « Trier »** (`ReviewSort` : récents, anciens, notes, date de sortie, commentaires, J'aime, vues ; demande du développeur, 09/12/2026) ; `memberReviewsProvider`, API
+    le texte **sur une ligne** puis « … » (10/12/2026), **ses commentaires, J'aime et vues** (`_ReviewCounts`), un appui ouvre le commentaire ; **en haut à droite de la page, « Filtrer »** (type, genre parmi `meta.genres`, note, années ; `ReviewFilters`) **et « Trier »** (`ReviewSort` : récents, anciens, notes, date de sortie, commentaires, J'aime, vues ; demande du développeur, 09/12/2026) ; `memberReviewsProvider`, API
     `/social/profiles/{pseudo}/title-reviews`). **L'ancien système d'avis n'existe plus pour les
     films et séries** (demande du développeur, 09/12/2026) : l'API a recopié les anciens avis en
     commentaires notés ; **une note seule suffit à publier** ; **un seul avis par titre, modifiable** (demande du développeur, 09/12/2026) : « + » demande « Un avis » ou « Un commentaire » (`showVxChoice`) ; un avis demande sa note, un commentaire n'en a pas ; « Un avis », « Noter », la fin de lecture et le premier lancement passent par `openReviewComposer` (`GET …/my-review` : le mien est modifié, `CommentComposerScreen(editing:)`, `PUT /social/title-comments/{id}`, « Enregistrer » ; sinon écrit) ; « … » de mes commentaires : « Modifier mon avis » / « Modifier le commentaire » (pas de nouvelle photo en modifiant, un GIF oui) ; la fin de lecture (film, série) et le
@@ -1251,8 +1251,9 @@ lib/
   (demande du développeur), sous chaque affiche : le titre sur une ligne, puis l'année à gauche et
   la note (IMDb, sinon TMDb) avec le logo du site à droite (`CardRating` ; hauteur
   `PosterCard.captionHeightOf(context)`, que les rangées et les grilles ajoutent à l'image ;
-  grilles : `posterGridDelegate(…, captionHeight:)`) ; **la date se rétrécit au besoin, jamais la note**
-  (demande du développeur, 10/12/2026). **Tablette et TV : pas de nom sur les
+  grilles : `posterGridDelegate(…, captionHeight:)`) ; **la date et la note dans la même taille** (11),
+  la date coupée par « … » au besoin, le logo du site jamais plus large que 22 (`RatingLabel(logoMaxWidth:)`,
+  demande du développeur, 10/12/2026). **Tablette et TV : pas de nom sur les
   affiches** (l'image suffit) ; le nom n'est écrit que pour un titre sans aucune image, et reste
   dans le libellé pour les lecteurs d'écran. **Jamais de requête de fiche par carte**
   (`titleProvider` dans `PosterCard` = une requête par titre affiché, au-delà de la limite de
