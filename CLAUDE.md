@@ -1252,7 +1252,7 @@ lib/
   la note (IMDb, sinon TMDb) avec le logo du site à droite (`CardRating` ; hauteur
   `PosterCard.captionHeightOf(context)`, que les rangées et les grilles ajoutent à l'image ;
   grilles : `posterGridDelegate(…, captionHeight:)`) ; **la date et la note dans la même taille** (11),
-  la date coupée par « … » au besoin, le logo du site jamais plus large que 22 (`RatingLabel(logoMaxWidth:)`,
+  jamais de « … » : la ligne entière est réduite quand elles ne tiennent pas (`_CardFacts`), le logo du site jamais plus large que 22 (`RatingLabel(logoMaxWidth:)`,
   demande du développeur, 10/12/2026). **Tablette et TV : pas de nom sur les
   affiches** (l'image suffit) ; le nom n'est écrit que pour un titre sans aucune image, et reste
   dans le libellé pour les lecteurs d'écran. **Jamais de requête de fiche par carte**

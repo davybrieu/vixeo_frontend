@@ -180,40 +180,86 @@ class PosterCard extends ConsumerWidget {
                   ),
                   SizedBox(
                     height: _factsHeight(context),
-                    child: Row(
-                      children: [
-                        // The date (or the next showtime) and the rating in the same size
-                        // (developer's request, 10/12/2026); the date cut with « … » when it is
-                        // too long, the rating's logo never wider than [_cardLogoMaxWidth].
-                        Expanded(
-                          child: Text(
-                            caption ?? item.released ?? '',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: VxText.body(
-                              11,
-                              weight: caption != null ? FontWeight.w600 : FontWeight.w400,
-                              color: caption != null ? VxColors.accent : VxColors.textSecondary,
-                              height: 1.2,
-                            ),
-                          ),
-                        ),
-                        if (shown != null) ...[
-                          const SizedBox(width: 4),
-                          RatingLabel(
-                            site: shown.$1,
-                            value: shown.$2.value,
-                            fontSize: 11,
-                            color: VxColors.textSecondary,
-                            logoMaxWidth: _cardLogoMaxWidth,
-                          ),
-                        ],
-                      ],
+                    // The date (or the next showtime) and the rating in the same size, both made
+                    // smaller together when they don't fit: never « … » (developer's request,
+                    // 10/12/2026), the rating's logo never wider than [_cardLogoMaxWidth].
+                    child: _CardFacts(
+                      text: caption ?? item.released ?? '',
+                      highlighted: caption != null,
+                      rating: shown,
                     ),
                   ),
                 ],
               ),
             ),
+    );
+  }
+}
+
+/// The line under a phone card: the date (or [highlighted], the next showtime, in green) on the
+/// left, the rating on the right, both at 11; when they don't fit side by side, the whole line is
+/// made smaller (same size for both), never cut.
+class _CardFacts extends StatelessWidget {
+  const _CardFacts({required this.text, required this.highlighted, required this.rating});
+
+  final String text;
+  final bool highlighted;
+  final (RatingSite, SiteRating)? rating;
+
+  static const _size = 11.0;
+  static const _gap = 6.0;
+
+  double _width(BuildContext context, String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    return painter.width;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = VxText.body(
+      _size,
+      weight: highlighted ? FontWeight.w600 : FontWeight.w400,
+      color: highlighted ? VxColors.accent : VxColors.textSecondary,
+      height: 1.2,
+    );
+    final shown = rating;
+    // The rating as [RatingLabel] lays it out: star, gaps, value, logo (at most [_cardLogoMaxWidth]).
+    final ratingWidth = shown == null
+        ? 0.0
+        : _gap +
+              _size * (1.2 + 0.25 + 0.45) +
+              _width(context, formatRating(shown.$2.value), VxText.body(_size, weight: FontWeight.w600)) +
+              math.min(
+                _size * (shown.$1 == RatingSite.tmdb ? 0.7 : shown.$1.logoHeight) * shown.$1.logoAspect,
+                PosterCard._cardLogoMaxWidth,
+              );
+    final natural = _width(context, text, style) + ratingWidth + 1;
+    return LayoutBuilder(
+      builder: (context, constraints) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          width: math.max(constraints.maxWidth, natural),
+          child: Row(
+            children: [
+              Expanded(child: Text(text, maxLines: 1, softWrap: false, style: style)),
+              if (shown != null)
+                RatingLabel(
+                  site: shown.$1,
+                  value: shown.$2.value,
+                  fontSize: _size,
+                  color: VxColors.textSecondary,
+                  logoMaxWidth: PosterCard._cardLogoMaxWidth,
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
