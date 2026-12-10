@@ -483,13 +483,15 @@ void main() {
       MediaItem(id: 1, type: MediaType.movie, title: 'Nouveau film', date: DateTime(2026, 12, 9)),
       now,
     );
-    expect((fresh.caption, fresh.badges, fresh.query), ('Auj. 20:30', ['Nouveau', '3 cinémas'], 'section=cinemas'));
+    expect((fresh.caption, fresh.query), ('Auj. 20:30', 'section=cinemas'));
+    expect(fresh.badges, ['Nouveau', '3 cinémas']);
     final older = nearbyMovieExtras(
       NearbyMovie.fromJson({'tmdb_id': 2, 'cinemas_count': 1}),
       MediaItem(id: 2, type: MediaType.movie, title: 'Ancien', date: DateTime(2026, 11, 11)),
       now,
     );
-    expect((older.caption, older.badges), (null, ['1 cinéma']));
+    expect(older.caption, isNull);
+    expect(older.badges, ['1 cinéma']);
   });
 
   test('« Voir tout » of the home row: every film shown nearby, 20 at a time, in the row\'s order', () async {
