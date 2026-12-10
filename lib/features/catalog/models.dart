@@ -181,7 +181,7 @@ class Section {
 /// What a title card shows besides the usual (« Au cinéma près de chez vous », developer's
 /// request, 10/12/2026): a line in place of the release date (« Auj. 20:30 », in green), small
 /// labels at the bottom of the poster (« Nouveau », « 3 cinémas ») and a query added to the
-/// address of the title page it opens (`section=cinemas`: the page scrolls to the showtimes).
+/// address of the title page it opens (none for now: the page opens at its top).
 class PosterExtras {
   const PosterExtras({this.caption, this.badges = const [], this.query});
 

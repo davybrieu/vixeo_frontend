@@ -447,28 +447,6 @@ void main() {
     expect(find.text('Fiche 603'), findsOneWidget);
   });
 
-  testWidgets('« Activité »: each action under its day, with its time', (tester) async {
-    final network = await _pump(
-      tester,
-      const SingleChildScrollView(child: ProfileActivitySection(username: 'lea', mine: true)),
-    );
-    // The next page as soon as the end of the list is near (here, on screen).
-    expect(network.calls, ['activity lea', 'activity lea before 2']);
-    expect(find.text('Mon activité'), findsOneWidget);
-    expect(find.text('Aujourd’hui'), findsOneWidget);
-    expect(find.text('Aimé'), findsOneWidget);
-    expect(find.text('Matrix'), findsOneWidget);
-    // Another year: the date says it.
-    expect(find.textContaining('2025'), findsOneWidget);
-    expect(find.text('Vu · 3 épisodes'), findsOneWidget);
-    expect(find.text('Afficher plus'), findsNothing);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-
-    await tester.tap(find.text('Matrix'));
-    await tester.pumpAndSettle();
-    expect(find.text('Fiche 603'), findsOneWidget);
-  });
-
   testWidgets('« Ajouter à une liste »: « À voir » first, then my lists', (tester) async {
     final network = await _pump(
       tester,

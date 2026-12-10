@@ -304,9 +304,10 @@ void main() {
     // No figure cards at the top any more (developer's request, 07/12/2026).
     expect(find.text('TEMPS DE VISIONNAGE'), findsNothing);
 
-    // Three tabs: « Profil » (sections one under the other), « Activité », « Statistiques ».
-    for (final (i, tab) in ['Profil', 'Activité', 'Statistiques'].indexed) {
-      expect(_pressable('$tab, onglet ${i + 1} sur 3'), findsOneWidget);
+    // Two tabs: « Profil » (sections one under the other) and « Statistiques »; the activity is
+    // in the stories of the avatar.
+    for (final (i, tab) in ['Profil', 'Statistiques'].indexed) {
+      expect(_pressable('$tab, onglet ${i + 1} sur 2'), findsOneWidget);
     }
     expect(find.textContaining('Journal'), findsNothing);
     // « Profil »: « À voir » and my lists, my latest reviews (3), my J'aime and my titles watched.
@@ -325,12 +326,17 @@ void main() {
     expect(top('Mes avis'), lessThan(top('Mes J’aime')));
     expect(top('Mes J’aime'), lessThan(top('Mes titres vus')));
 
-    // « Activité »: each action with its date.
-    await _tab(tester, 'Activité');
-    expect(find.text('Mon activité'), findsOneWidget);
-    expect(find.text('Aujourd’hui'), findsOneWidget);
-    expect(find.text('Aimé'), findsOneWidget);
+    // The activity: stories, opened by the avatar (like Instagram).
+    await tester.tap(_pressable('Activité de Léa'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('VOUS AIMEZ'), findsOneWidget);
     expect(find.text('Matrix'), findsOneWidget);
+    expect(find.text('Voir la fiche'), findsOneWidget);
+    // Mine: nothing to answer.
+    expect(find.textContaining('Écrire à'), findsNothing);
+    await tester.tap(_pressable('Fermer'));
+    await tester.pumpAndSettle();
 
     // « Statistiques »: a filter button (no year tabs), the styles with their rank among the viewers
     // of Vixeo (like Bingers), the figures, the genres; no « Jours actifs », « Jours de suite »,
@@ -459,8 +465,8 @@ void main() {
     expect(find.text('@max'), findsOneWidget);
     expect(find.text('Cinéphile.'), findsOneWidget);
     expect(_pressable('3 abonnés'), findsOneWidget);
-    for (final (i, tab) in ['Profil', 'Activité', 'Statistiques'].indexed) {
-      expect(_pressable('$tab, onglet ${i + 1} sur 3'), findsOneWidget);
+    for (final (i, tab) in ['Profil', 'Statistiques'].indexed) {
+      expect(_pressable('$tab, onglet ${i + 1} sur 2'), findsOneWidget);
     }
     // « Profil »: their lists, reviews, J'aime and titles watched, one under the other.
     expect(_pressable('À voir, 1 titre'), findsOneWidget);
@@ -490,9 +496,16 @@ void main() {
 
   testWidgets('a member\'s activity and statistics', (tester) async {
     await _pumpMember(tester);
-    await _tab(tester, 'Activité');
-    expect(find.text('Son activité'), findsOneWidget);
+    // Their activity: stories, opened by the avatar, with « Écrire à Max » and the heart.
+    await tester.tap(_pressable('Activité de Max'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('AIME'), findsOneWidget);
     expect(find.text('Matrix'), findsOneWidget);
+    expect(find.text('Écrire à Max'), findsOneWidget);
+    expect(_pressable('J’aime'), findsOneWidget);
+    await tester.tap(_pressable('Fermer'));
+    await tester.pumpAndSettle();
 
     await _tab(tester, 'Statistiques');
     expect(find.text('Ses styles'), findsOneWidget);
@@ -924,7 +937,7 @@ void main() {
     expect(find.byWidgetPredicate((w) => w is Icon && w.semanticLabel == 'Compte privé'), findsOneWidget);
     expect(find.text('Ce compte est privé'), findsOneWidget);
     // Its activity, lists, likes and reviews are not asked for.
-    expect(find.text('Son activité'), findsNothing);
+    expect(_pressable('Activité de Max'), findsNothing);
     expect(find.text('Ses J’aime'), findsNothing);
     expect(find.text('Ses avis'), findsNothing);
     expect(find.text('Fight Club'), findsNothing);

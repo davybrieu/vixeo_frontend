@@ -217,9 +217,18 @@ class ProfileHeader extends StatelessWidget {
     this.followsYou = false,
     this.links = const [],
     this.compatibility,
+    this.onAvatarPressed,
+    this.hasStory = false,
   });
 
   final String name;
+
+  /// A press on the avatar: the profile's activity as stories ([openActivityStory]).
+  final VoidCallback? onAvatarPressed;
+
+  /// Something to see in its stories: the ring around the avatar is the jade gradient, like
+  /// Instagram.
+  final bool hasStory;
 
   /// Avatar of the catalog (`GET /avatars`); without one, the initial of [name].
   final String? avatarId;
@@ -275,9 +284,11 @@ class ProfileHeader extends StatelessWidget {
               Positioned(
                 left: -ring,
                 bottom: 0,
-                child: Container(
-                  padding: EdgeInsets.all(ring),
-                  decoration: const BoxDecoration(color: VxColors.background, shape: BoxShape.circle),
+                child: _StoryAvatar(
+                  ring: ring,
+                  story: hasStory,
+                  onPressed: onAvatarPressed,
+                  label: 'Activité de $name',
                   child: AvatarTile(
                     avatarId: avatarId,
                     photoUrl: photoUrl,
@@ -502,6 +513,45 @@ class _FollowLink extends StatelessWidget {
         ? '${spoken.sublist(0, spoken.length - 1).join(', ')} et ${spoken.last}'
         : spoken.single,
   );
+}
+
+/// The avatar of a profile's header in its ring: the page's color, or the jade gradient when it
+/// has stories (a thin gap of the page's color inside); a press opens them.
+class _StoryAvatar extends StatelessWidget {
+  const _StoryAvatar({
+    required this.ring,
+    required this.story,
+    required this.onPressed,
+    required this.label,
+    required this.child,
+  });
+
+  final double ring;
+  final bool story;
+  final VoidCallback? onPressed;
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final framed = Container(
+      padding: EdgeInsets.all(ring),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: story ? null : VxColors.background,
+        gradient: story ? VxColors.accentGradient : null,
+      ),
+      child: story
+          ? Container(
+              padding: EdgeInsets.all(ring * 0.75),
+              decoration: const BoxDecoration(color: VxColors.background, shape: BoxShape.circle),
+              child: child,
+            )
+          : child,
+    );
+    if (onPressed == null) return framed;
+    return VxFocusable(borderRadius: 999, semanticLabel: label, onPressed: onPressed, child: framed);
+  }
 }
 
 /// [titles] completed by the catalog (rating, logo, summary) in one request: never one per card.

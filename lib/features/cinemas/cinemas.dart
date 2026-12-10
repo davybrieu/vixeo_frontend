@@ -501,7 +501,6 @@ PosterExtras nearbyMovieExtras(NearbyMovie movie, MediaItem? item, DateTime now)
       if (isNew) 'Nouveau',
       if (movie.cinemasCount > 0) '${movie.cinemasCount} cinéma${movie.cinemasCount > 1 ? 's' : ''}',
     ],
-    query: 'section=cinemas',
   );
 }
 

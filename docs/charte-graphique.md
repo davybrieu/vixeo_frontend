@@ -348,6 +348,8 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 10/12/2026 | **Plus d'onglet « Activité » sur un profil** : l'activité se voit en **stories, comme Instagram**, en appuyant sur l'avatar (anneau en dégradé jade quand il y a quelque chose à voir) : une action par page, barres en haut, avatar, nom, date et ✕, « A CRÉÉ UNE LISTE » / « A VU » / « AIME » / « A DONNÉ SON AVIS », le titre en grand, l'image, une ligne, un grand bouton blanc (« Ouvrir la liste », « Voir la fiche », « Voir l’avis ») ; en bas, chez un membre, « Écrire à … » et le cœur (`openActivityStory`). |
+| 10/12/2026 | Une carte de « Au cinéma près de chez vous » ouvre la fiche **en haut**, sans défiler jusqu'aux séances. |
 | 10/12/2026 | **Spoilers floutés** : un commentaire, un avis ou une note avec spoilers est flouté (texte, photo, GIF) avec « Spoiler · Afficher » par-dessus ; un appui le montre (`SpoilerBlur`). Plus de bandeau « Contient des spoilers · Afficher » à la place du texte. |
 | 10/12/2026 | **« Filtrer » et « Trier » aussi** sur « Voir tout » de « Films / Séries vus par tes amis » et de « Au cinéma près de chez vous », et sur la page d'une liste (« Ordre de la liste » par défaut, chaque titre garde son numéro). |
 | 10/12/2026 | Cartes du téléphone : **la date se rétrécit, jamais la note** (date à 10,5, réduite au besoin ; la note garde sa taille). « Au cinéma près de chez vous » : **la prochaine séance** à la place de la date (« Auj. 20:30 », « Demain 14:00 », en vert), sur l'affiche en bas **« Nouveau »** (sorti cette semaine, en vert) et **« 3 cinémas »** ; un appui ouvre la fiche **sur ses séances**. |

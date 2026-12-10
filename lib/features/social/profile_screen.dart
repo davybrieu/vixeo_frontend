@@ -23,6 +23,7 @@ import '../network/actions.dart' show canRecommend, recommendToFriend, showMembe
 import '../network/hidden_accounts_screen.dart';
 import '../network/member_reviews.dart';
 import '../network/title_comments.dart' show memberReviewsProvider;
+import '../network/activity_story.dart' show openActivityStory;
 import '../network/network.dart' show activityProvider, memberListsProvider, myListsProvider, sortedListsProvider;
 import '../network/profile_sections.dart';
 import '../notifications/inbox.dart';
@@ -125,10 +126,21 @@ class ProfileScreen extends ConsumerWidget {
         following: social?.followingCount,
         onFollowers: () => context.push('/profile/social/followers'),
         onFollowing: () => context.push('/profile/social/following'),
+        // My activity as stories (developer's request, 10/12/2026: in place of the « Activité » tab).
+        hasStory: username.isNotEmpty && (ref.watch(activityProvider(username)).value?.items.isNotEmpty ?? false),
+        onAvatarPressed: username.isEmpty
+            ? null
+            : () => openActivityStory(context, (
+                username: username,
+                name: profile.name,
+                avatarId: profile.avatar,
+                photoUrl: profile.photoUrl,
+                mine: true,
+              )),
       ),
       tabs: [
         // « Profil »: sections one under the other (developer's request, 07/12/2026: sections rather
-        // than tabs), then « Activité » and « Statistiques ».
+        // than tabs), then « Statistiques » (« Activité »: the stories of the avatar, 10/12/2026).
         (
           label: 'Profil',
           sections: [
@@ -164,12 +176,6 @@ class ProfileScreen extends ConsumerWidget {
           ],
         ),
         (
-          label: 'Activité',
-          sections: [
-            if (username.isEmpty) _chooseUsername else ProfileActivitySection(username: username, mine: true),
-          ],
-        ),
-        (
           label: 'Statistiques',
           sections: [
             if (username.isEmpty) _chooseUsername else ProfileStatisticsSection(username: username, mine: true),
@@ -180,11 +186,11 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-/// My « Activité » and « Statistiques » without a username yet.
+/// My « Statistiques » without a username yet.
 const _chooseUsername = EmptyState(
   icon: Icons.alternate_email_rounded,
   title: 'Choisissez un pseudo',
-  message: 'Dans « ⋮ » → « Modifier mon profil » : votre activité, vos statistiques et votre page apparaîtront ici.',
+  message: 'Dans « ⋮ » → « Modifier mon profil » : vos statistiques et votre page apparaîtront ici.',
 );
 
 /// « Partager le profil » (developer's request, 07/12/2026: the same as « Partager » of a title
@@ -372,6 +378,17 @@ class PublicProfileScreen extends ConsumerWidget {
           following: social.followingCount,
           onFollowers: canView ? () => context.push(_section('followers')) : null,
           onFollowing: canView ? () => context.push(_section('following')) : null,
+          // Their activity as stories (developer's request, 10/12/2026).
+          hasStory: canView && (ref.watch(activityProvider(username)).value?.items.isNotEmpty ?? false),
+          onAvatarPressed: canView
+              ? () => openActivityStory(context, (
+                  username: social.username,
+                  name: social.name,
+                  avatarId: social.avatar,
+                  photoUrl: social.photoUrl,
+                  mine: social.isSelf,
+                ))
+              : null,
           // « Envoyer un message » just left of the follow button (developer's request, 07/12/2026).
           action: social.isSelf
               ? null
@@ -457,7 +474,6 @@ class PublicProfileScreen extends ConsumerWidget {
           ),
         ],
       ),
-      (label: 'Activité', sections: [ProfileActivitySection(username: username)]),
       (label: 'Statistiques', sections: [ProfileStatisticsSection(username: username)]),
     ];
   }

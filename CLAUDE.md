@@ -475,8 +475,8 @@ lib/
   (demande du développeur, 10/12/2026 ; `Section.extras` → `PosterExtras`, `nearbyMovieExtras`) : la
   prochaine séance à la place de la date (`next_showtime` de l'API, `nextShowtimeLabel` : « Auj. 20:30 »,
   « Demain 14:00 », « Sam. 09:05 », en vert), en bas de l'affiche « Nouveau » (sorti il y a moins de
-  7 jours) et « 3 cinémas » ; un appui ouvre la fiche sur ses séances (`/title/movie/{id}?section=cinemas`,
-  `DetailsScreen(toCinemas:)`, `FilmCinemasTarget` : la page défile jusqu'à la section).
+  7 jours) et « 3 cinémas » ; un appui ouvre la fiche **en haut, sans défiler jusqu'aux séances** (demande du
+  développeur, 10/12/2026).
   **Seulement avec la position de l'appareil déjà autorisée** (`devicePositionProvider`,
   `DeviceLocator.locateIfAllowed` : ne demande jamais rien ; sinon, ni rangée ni section). Sur la
   **fiche d'un film**, section du même nom (`FilmCinemasSection`, `cinemas/film_cinemas.dart`, avant
@@ -773,7 +773,21 @@ lib/
     `listsAvailable`), le bouton ajoute à « À voir » ou en retire directement. Fiche : aussi
     « Envoyer à un ami » (`recommendToFriend` : une conversation ou un membre, `share` de
     `POST /messages/{id}` ; la bulle montre la carte, `SharedCard`, un appui l'ouvre).
-  - **Page de profil** (`ProfileView`) : **trois onglets « Profil · Activité · Statistiques »**
+  - **Stories de l'activité, comme Instagram** (demande du développeur, 10/12/2026 : à la place de
+    l'onglet « Activité ») : un appui sur l'avatar d'un profil (`ProfileHeader(onAvatarPressed:,
+    hasStory:)`, anneau en dégradé jade quand `activityProvider` a quelque chose ; membre privé qu'on
+    ne suit pas : rien) ouvre `ActivityStoryScreen` (`network/activity_story.dart`,
+    `openActivityStory`, poussée par le `Navigator`, sans adresse) : une action par page (liste créée,
+    avis, titre vu, titre aimé), la plus récente d'abord, 6 s chacune (barres en haut) ; appui à droite
+    ou Droite : la suivante, à gauche ou Gauche : la précédente, appui long : pause, glisser vers le bas
+    ou ✕ : fermer ; fond flouté de l'image ; « A CRÉÉ UNE LISTE » / « A VU » / « AIME » / « A DONNÉ SON
+    AVIS » (« Vous avez… » pour moi), le titre, l'image (une liste : ses couvertures coupées en biais),
+    la description, les étoiles ou la date (avis avec spoilers : `SpoilerBlur`), un bouton blanc
+    (« Ouvrir la liste », « Voir l’avis », « Voir la fiche »). Chez un membre (pas sur TV) : « Écrire à
+    … » (message avec la carte de l'action, `share`) et le cœur (J'aime de la liste, de l'avis ou du
+    titre). Page suivante de l'activité demandée en approchant de la fin.
+  - **Page de profil** (`ProfileView`) : **deux onglets « Profil · Statistiques »** (l'onglet
+    « Activité » remplacé par les stories, 10/12/2026 ; avant : trois onglets « Profil · Activité · Statistiques »**
     (demande du développeur, 07/12/2026 : « des sections plutôt que des onglets » ; avant : cinq
     onglets Activité · Listes · Avis · Aimés · Vus). **Profil** : les sections l'une sous l'autre :
     listes (« À voir » puis les listes), les 3 derniers avis, la rangée des J'aime et celle des titres
@@ -1439,8 +1453,8 @@ lib/
   réseaux sociaux du profil, J'aime sur les avis des autres membres, push « Activité ».
 - Fait aussi (23/11/2026) : réseau social des films et séries (fil d'actualité avec avis, vus,
   J'aime et listes, avis et commentaires avec spoilers, listes ordonnées avec « À voir » en tête,
-  choix de la liste au marque-page, page de profil (aujourd'hui trois onglets : Profil, Activité,
-  Statistiques) dont l'activité datée,
+  choix de la liste au marque-page, page de profil (aujourd'hui deux onglets : Profil,
+  Statistiques ; l'activité en stories sur l'avatar),
   partage en image, fiche sociale, goûts en commun, premier lancement, signaler /
   bloquer / masquer, note proposée en fin de lecture avec son réglage). **Pas encore vérifié sur un
   appareil** (la CI compile et teste).

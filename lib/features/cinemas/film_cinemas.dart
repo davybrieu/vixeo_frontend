@@ -35,22 +35,6 @@ class FilmCinemasSection extends ConsumerStatefulWidget {
 
 class _FilmCinemasSectionState extends ConsumerState<FilmCinemasSection> {
   int _day = 0;
-  bool _scrolled = false;
-
-  /// Opened from the home row (`?section=cinemas`): once, the page scrolls to the section.
-  void _scrollHereOnce() {
-    if (_scrolled || !FilmCinemasTarget.activeIn(context)) return;
-    _scrolled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      Scrollable.ensureVisible(
-        context,
-        alignment: 0.05,
-        duration: const Duration(milliseconds: 400),
-        curve: Curves.easeOutCubic,
-      );
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +52,6 @@ class _FilmCinemasSectionState extends ConsumerState<FilmCinemasSection> {
         ? AsyncValue.data(today)
         : ref.watch(filmShowtimesProvider((widget.title.id, dayKey)));
     final cinemas = page.value?.items ?? const <NearbyCinema>[];
-    _scrollHereOnce();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -114,20 +97,6 @@ class _FilmCinemasSectionState extends ConsumerState<FilmCinemasSection> {
       ],
     );
   }
-}
-
-/// Set by a film's page opened from « Au cinéma près de chez vous » (`?section=cinemas`): its
-/// [FilmCinemasSection] scrolls into view once its showtimes are there.
-class FilmCinemasTarget extends InheritedWidget {
-  const FilmCinemasTarget({super.key, required this.active, required super.child});
-
-  final bool active;
-
-  static bool activeIn(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<FilmCinemasTarget>()?.active ?? false;
-
-  @override
-  bool updateShouldNotify(FilmCinemasTarget oldWidget) => active != oldWidget.active;
 }
 
 /// A cinema and the film's showtimes there.

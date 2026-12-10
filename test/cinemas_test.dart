@@ -484,7 +484,7 @@ void main() {
       MediaItem(id: 1, type: MediaType.movie, title: 'Nouveau film', date: DateTime(2026, 12, 9)),
       now,
     );
-    expect((fresh.caption, fresh.query), ('Auj. 20:30', 'section=cinemas'));
+    expect((fresh.caption, fresh.query), ('Auj. 20:30', null));
     expect(fresh.badges, ['Nouveau', '3 cinémas']);
     final older = nearbyMovieExtras(
       NearbyMovie.fromJson({'tmdb_id': 2, 'cinemas_count': 1}),
