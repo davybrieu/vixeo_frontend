@@ -113,6 +113,18 @@ Future<List<SocialProfile>> matchContacts(SocialRepository repository, List<Stri
   return found.values.toList()..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 }
 
+/// Reads the contacts (asks the permission first) and finds the members among them: the access
+/// given, and the members when it was granted. « Retrouver mes amis » and the first launch.
+Future<(ContactsAccess, List<SocialProfile>?)> findContactFriends(WidgetRef ref, ContactsReader reader) async {
+  final access = await reader.request();
+  if (access != ContactsAccess.granted) return (access, null);
+  final phone = ref.read(phoneProvider).value;
+  final callingCode = phone?.country?.callingCode ?? '33';
+  final hashes = contactHashes(await reader.read(), callingCode: callingCode);
+  final found = hashes.isEmpty ? <SocialProfile>[] : await matchContacts(ref.read(socialRepositoryProvider), hashes);
+  return (access, found);
+}
+
 /// « Retrouver mes amis » (`/settings/find-friends`): « Votre numéro » (added and verified by
 /// SMS), then « Vos contacts » (the members among them, each with « Suivre »).
 class FindFriendsScreen extends ConsumerStatefulWidget {
@@ -138,15 +150,12 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
       _error = null;
     });
     try {
-      final access = await reader.request();
+      final (access, found) = await findContactFriends(ref, reader);
       if (!mounted) return;
-      setState(() => _access = access);
-      if (access != ContactsAccess.granted) return;
-      final phone = ref.read(phoneProvider).value;
-      final callingCode = phone?.country?.callingCode ?? '33';
-      final hashes = contactHashes(await reader.read(), callingCode: callingCode);
-      final found = hashes.isEmpty ? <SocialProfile>[] : await matchContacts(ref.read(socialRepositoryProvider), hashes);
-      if (mounted) setState(() => _found = found);
+      setState(() {
+        _access = access;
+        if (found != null) _found = found;
+      });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } on PlatformException {
@@ -246,7 +255,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
             ],
           ),
         if (_access == ContactsAccess.denied || _access == ContactsAccess.permanentlyDenied)
-          _AccessDenied(
+          ContactsAccessDenied(
             permanently: _access == ContactsAccess.permanentlyDenied,
             onAllow: _search,
             onSettings: () => reader?.openSettings(),
@@ -283,8 +292,8 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
 }
 
 /// The contacts can't be read: ask again, or open the settings after « Ne plus demander ».
-class _AccessDenied extends StatelessWidget {
-  const _AccessDenied({required this.permanently, required this.onAllow, required this.onSettings});
+class ContactsAccessDenied extends StatelessWidget {
+  const ContactsAccessDenied({super.key, required this.permanently, required this.onAllow, required this.onSettings});
 
   final bool permanently;
   final VoidCallback onAllow;

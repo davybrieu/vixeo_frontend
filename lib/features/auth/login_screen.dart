@@ -11,12 +11,13 @@ import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
 import 'device_login.dart';
+import 'intro_screen.dart';
 import 'session.dart';
 import 'social_sign_in.dart';
 import '../profiles/profile_editor_screen.dart';
 
 /// Entry page of the app (`/sign-in`), like the other film apps' (developer's request,
-/// 25/11/2026): the logo, a tagline, then « Continuer avec Google », « Continuer avec Apple » and
+/// 25/11/2026), after the presentation of the app the first time on a device ([IntroView]): the logo, a tagline, then « Continuer avec Google », « Continuer avec Apple » and
 /// « Continuer avec l’e-mail ». Google and Apple sign in in a browser (social_sign_in.dart); not on
 /// a TV, which signs in with a code ([TvCodeCard], also on a large screen).
 class LoginScreen extends ConsumerStatefulWidget {
@@ -74,6 +75,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
+    // The presentation of the app first, once per device (intro_screen.dart).
+    if (ref.watch(introSeenProvider).value == false) {
+      return Scaffold(
+        body: Stack(
+          children: [
+            const Positioned.fill(child: _WelcomeBackground()),
+            SafeArea(child: IntroView(onDone: () => ref.read(introSeenProvider.notifier).markSeen())),
+          ],
+        ),
+      );
+    }
     final social = ref.watch(browserAuthorizerProvider) != null;
     // Known before a tap: a provider the server isn't set up for says so without the browser.
     if (social) ref.watch(socialProvidersProvider);

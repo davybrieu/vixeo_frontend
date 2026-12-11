@@ -8,6 +8,7 @@ import 'core/widgets/focus_navigation.dart';
 import 'core/widgets/focusable.dart';
 import 'features/notifications/notifications_gate.dart';
 import 'features/updates/update_gate.dart';
+import 'features/auth/intro_screen.dart';
 import 'router.dart';
 
 /// Same keys everywhere (TV remote, keyboard): arrows move the focus, OK / Enter / Space
@@ -37,6 +38,8 @@ class VixeoApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    // Read at once: the sign-in page knows whether to show the presentation of the app first.
+    ref.read(introSeenProvider);
     return MaterialApp.router(
       title: 'Vixeo',
       debugShowCheckedModeBanner: false,

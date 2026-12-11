@@ -177,7 +177,12 @@ lib/
   **« Continuer avec Apple »** et **« Continuer avec l’e-mail »** (`EmailLoginScreen`,
   `/sign-in/email` : l'adresse, puis le **code à 6 chiffres** reçu par e-mail, valable 10 minutes,
   « Renvoyer un code » ; Retour : l'accueil), puis « Vixeo ne reçoit de Google ou d’Apple que
-  votre nom et votre adresse e-mail. ». **Pas de ligne « vous acceptez nos Conditions… »** :
+  votre nom et votre adresse e-mail. ». **Présentation de l'appli avant** (demande du développeur,
+  11/12/2026 ; `IntroView`, `auth/intro_screen.dart`) : la première fois sur l'appareil
+  (`introSeenProvider`, `vixeo.intro.seen`, lu dès le lancement par `VixeoApp`), quatre pages à faire
+  glisser (Gauche / Droite sur TV) : « Bienvenue sur Vixeo », « Notez et partagez vos avis »,
+  « Suivez vos amis », « Ne ratez plus rien » ; points de la page, « Passer » en haut à droite,
+  « Suivant » puis « Commencer » ; ensuite la page de connexion. **Pas de ligne « vous acceptez nos Conditions… »** :
   ni conditions d'utilisation ni politique de confidentialité de l'appli pour l'instant. Grand
   écran : boutons à côté de `TvCodeCard` ; **TV : pas de Google ni d'Apple** (pas de navigateur),
   l'e-mail et le code. Logos : `brand/sign-in` → `assets/images/sign_in/` (`brand/tools/sign_in_logos.py`).
@@ -906,8 +911,18 @@ lib/
     (`ProfilePreferencesScreen.rateAfterWatchingLocation` : le réglage a le focus). « Noter »
     remplace aussi le lecteur, par la page de note (retour : la fiche).
   - **Premier lancement** (`OnboardingScreen`, `/welcome`, ouvert après l'authentification quand
-    `onboarded` est faux ; pas sur TV) : noter des titres connus, puis des comptes à suivre ;
-    « Passer » à tout moment (`PUT /profiles/{id}` `onboarded: true`). Un nouveau compte a
+    `onboarded` est faux ; pas sur TV ; refait le 11/12/2026, demande du développeur) : **cinq
+    étapes** (`OnboardingStep`), en haut le retour (étape précédente, aussi la touche Retour), une
+    barre par étape et **« Passer » qui saute l'étape affichée** ; en bas « Continuer » (avec le
+    nombre choisi) puis « Terminer » (`PUT /profiles/{id}` `onboarded: true`) : 1. **le profil**
+    (aperçu couverture, avatar, nom, biographie, « Modifier mon profil » ouvre `/profiles/edit/:id`),
+    2. **les titres vus** et 3. **les J'aime** (une grille des plus populaires ou cherchés,
+    `addTitlesPageProvider` ; un appui marque ou démarque tout de suite, `setWatched` / `setLiked`),
+    4. **retrouver ses amis** (« Rechercher dans mes contacts » sur Android, `findContactFriends` de
+    `find_friends.dart`, et la recherche de membres, `FriendRow` avec « Suivre »), 5. **des comptes
+    pour vous** (`suggestionsProvider` relu en arrivant : l'API propose aussi les membres qui ont vu
+    ou aimé les mêmes titres, « 12 titres en commun », `SuggestionCard` avec « Suivre »). Test :
+    `test/onboarding_test.dart`. Un nouveau compte a
     `onboarded` faux (l'API ne le marque pas fait à l'inscription) : la page revient à chaque
     lancement tant qu'elle n'est ni finie ni passée (confirmé par le développeur, 30/11/2026).
   - **Signaler, bloquer, masquer** partout (profil, avis, liste, commentaire, message : `report`,
