@@ -122,7 +122,7 @@ void main() {
     await tester.tap(find.byType(RatingButton));
     await tester.pumpAndSettle();
 
-    expect(find.bySemanticsLabel('IMDb : pas de note'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^IMDb')), findsNothing);
     expect(find.bySemanticsLabel('TMDb : 7,2 sur 10, 12 votants'), findsOneWidget);
     // A window on a large screen: « Fermer » has the focus.
     await tester.tap(find.text('Fermer'));
@@ -348,7 +348,7 @@ void main() {
       expect(find.text('Notes'), findsOneWidget);
       // No title's name under « Notes ».
       expect(find.text('Épisode 1 · Le départ'), findsNothing);
-      expect(find.bySemanticsLabel('IMDb : pas de note'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^IMDb')), findsNothing);
       expect(find.bySemanticsLabel('TMDb : 7,4 sur 10, 25 votants'), findsOneWidget);
     });
 
