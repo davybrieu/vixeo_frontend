@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/add_slot.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/focusable.dart';
@@ -580,7 +581,9 @@ AsyncValue<List<MediaItem>> withCatalogDetails(WidgetRef ref, List<MediaItem> ti
 
 /// Titles of a profile (« Mes J'aime », « Vus »…): a row of posters, as on the home page, or a
 /// [grid] (the first [profileGridShown], a tab of their own); the round arrow ([onSeeAll]) opens
-/// them all. None: the [EmptyState] of the app ([emptyIcon], [emptyTitle], [emptyMessage]).
+/// them all. None (developer's request, 11/12/2026): mine, the dashed « + » ([onAdd], a
+/// [ProfileAddSection]); a member's ([compact]), nothing at all; otherwise the [EmptyState] of the
+/// app ([emptyIcon], [emptyTitle], [emptyMessage]).
 class ProfileTitlesSection extends ConsumerWidget {
   const ProfileTitlesSection({
     super.key,
@@ -593,10 +596,18 @@ class ProfileTitlesSection extends ConsumerWidget {
     this.count,
     this.grid = false,
     this.compact = false,
+    this.onAdd,
+    this.addLabel,
   });
 
   final String title;
   final AsyncValue<List<MediaItem>> titles;
+
+  /// Mine: the page that adds titles, opened by the dashed « + » when there is none.
+  final VoidCallback? onAdd;
+
+  /// The « + » for screen readers (« Ajouter des titres à vos J’aime »).
+  final String? addLabel;
   final String emptyMessage;
   final String emptyTitle;
   final IconData emptyIcon;
@@ -626,8 +637,9 @@ class ProfileTitlesSection extends ConsumerWidget {
           : ProfileSectionLoading(title: title, height: rowHeight);
     }
     if (items.isEmpty) {
+      if (onAdd case final add?) return ProfileAddSection(title: title, label: addLabel ?? title, onAdd: add);
       return compact
-          ? ProfileSectionMessage(title: title, message: emptyMessage)
+          ? const SizedBox.shrink()
           : EmptyState(icon: emptyIcon, title: emptyTitle, message: emptyMessage);
     }
     if (!grid) return PosterRow(title: title, items: items, onSeeAll: onSeeAll, count: count);
@@ -649,6 +661,32 @@ class ProfileTitlesSection extends ConsumerWidget {
               builder: (context, c) => PosterCard(item: shown[i], width: c.maxWidth),
             ),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A section of mine without anything yet (developer's request, 11/12/2026: no sentence): its title
+/// and a dashed frame the size of a poster with a « + », which opens the page to add some ([onAdd]).
+class ProfileAddSection extends StatelessWidget {
+  const ProfileAddSection({super.key, required this.title, required this.label, required this.onAdd});
+
+  final String title;
+  final String label;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final width = rowCardWidth(layout);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(title),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: layout.gutter, vertical: layout.isLarge ? layout.tv(16) : 0),
+          child: VxAddSlot(label: label, onPressed: onAdd, width: width, height: PosterCard.heightFor(width)),
         ),
       ],
     );

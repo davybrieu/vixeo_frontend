@@ -921,6 +921,20 @@ lib/
     `lists`, `welcome`, `messages`, `description`, `search`, `reviews`, `profile`, `settings`…
     (anciens mots français gardés). Tests : `test/network_test.dart`,
     `test/profile_screen_test.dart`.
+- **Sections vides du profil** (demande du développeur, 11/12/2026, d'après une autre appli) : sur
+  **ma** page, une section sans rien (« Mes listes », « Mes avis », « Mes J’aime », « Mes titres vus »)
+  n'a **plus de phrase** : son titre puis **un cadre en pointillés de la taille d'une affiche avec un
+  « + »** (`VxAddSlot`, `core/widgets/add_slot.dart` ; `ProfileAddSection` de `profile_view.dart`) ;
+  de même les pages vides « À voir », J'aime, titres vus et « Mes avis » (plus un « + » en haut à droite
+  des trois premières). Le « + » ouvre **`AddTitlesScreen`** (`library/add_titles_screen.dart`,
+  `/profile/add/watchlist|liked|watched|review`, `AddTitlesKind`) : recherche, « Filtrer » et « Trier »
+  (le système commun ; type, genre, années, note, votants), les titres 20 par 20 de chaque type
+  (`addTitlesPageProvider` : `titlesProvider`, films et séries mêlés ; sans texte : le catalogue
+  parcouru, les plus populaires d'abord), une ligne par titre (affiche, nom, type et date, note IMDb
+  sinon TMDb ; un appui ouvre la fiche) et **le bouton d'ajout à droite** (cœur, vu, marque-page
+  « À voir », étoile : `openReviewComposer`) ; « Mes listes » vide : le cadre crée une liste.
+  **Page d'un membre : une section vide n'est pas affichée du tout** (ses listes : seulement sans
+  liste ni « À voir »). Test : `test/add_titles_test.dart`.
 - **Résumé et biographie** (`DescriptionLink`, `catalog/description_screen.dart`) : sur la fiche et
   la page d'une personne, les 5 premières lignes puis, **seulement si le texte est plus long**,
   « Lire la suite », qui ouvre le texte entier sur une page à part (`DescriptionScreen`,

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
+import '../../core/widgets/add_slot.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
 import '../catalog/catalog_repository.dart';
@@ -13,6 +14,7 @@ import '../catalog/widgets.dart';
 import '../search/filter_bar.dart';
 import '../search/search_filters.dart';
 import '../social/social_repository.dart';
+import 'add_titles_screen.dart';
 import 'library.dart';
 
 /// The titles a profile keeps: « À voir » (the default, « Ma liste » until 23/11/2026: the synced
@@ -65,6 +67,12 @@ class _MyListScreenState extends ConsumerState<MyListScreen> {
     super.dispose();
   }
 
+  AddTitlesKind get _addKind => switch (widget.collection) {
+    TitleCollection.toWatch => AddTitlesKind.watchlist,
+    TitleCollection.liked => AddTitlesKind.liked,
+    TitleCollection.watched => AddTitlesKind.watched,
+  };
+
   void _setFilters(SearchFilters filters) {
     setState(() {
       _filters = filters;
@@ -113,6 +121,13 @@ class _MyListScreenState extends ConsumerState<MyListScreen> {
             // « Filtrer » and « Trier » at the top right (developer's request, 09/12/2026): filtered and
             // sorted here, on the rating each card shows (IMDb's, else TMDb's).
             actions: [
+              // Mine: the titles to add (developer's request, 11/12/2026).
+              if (member == null)
+                VxHeaderAction(
+                  icon: Icons.add_rounded,
+                  label: 'Ajouter des titres',
+                  onPressed: () => context.push(addTitlesLocation(_addKind)),
+                ),
               SearchFilterButton(
                 filters: _filters,
                 onChanged: _setFilters,
@@ -252,6 +267,23 @@ class _MyListScreenState extends ConsumerState<MyListScreen> {
     }
     if (matching.isEmpty) {
       final isEmpty = titles.isEmpty;
+      // Mine without any title (developer's request, 11/12/2026): no sentence, the dashed « + ».
+      if (isEmpty && mine) {
+        return ListView(
+          padding: pageContentPadding(context),
+          children: [
+            Align(
+              alignment: Alignment.topLeft,
+              child: VxAddSlot.poster(
+                context,
+                label: 'Ajouter des titres',
+                autofocus: true,
+                onPressed: () => context.push(addTitlesLocation(_addKind)),
+              ),
+            ),
+          ],
+        );
+      }
       return switch (widget.collection) {
         TitleCollection.liked => EmptyState(
           icon: Icons.favorite_border_rounded,

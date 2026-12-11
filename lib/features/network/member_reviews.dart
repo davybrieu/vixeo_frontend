@@ -7,18 +7,20 @@ import 'package:go_router/go_router.dart';
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/add_slot.dart';
 import '../../core/widgets/choice.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/filter_menu.dart';
 import '../auth/session.dart';
+import '../library/add_titles_screen.dart' show AddTitlesKind, addTitlesLocation;
 import '../catalog/catalog_repository.dart' show TitleRef, titlesByIdProvider, titlesKey;
 import '../catalog/models.dart';
 import '../catalog/widgets.dart' show titlePath;
 import '../notifications/inbox.dart' show timeAgo;
 import '../search/filter_bar.dart' show pickRatingRange, pickYearRange;
 import '../search/search_filters.dart' show RangeStops, ratingRangeLabel, yearRangeLabel;
-import '../social/profile_view.dart' show ProfileColumn, ProfileSectionLoading, ProfileSectionMessage;
+import '../social/profile_view.dart' show ProfileAddSection, ProfileColumn, ProfileSectionLoading, ProfileSectionMessage;
 import '../tmdb/rating_form.dart' show StarRow;
 import '../tmdb/tmdb.dart' show formatReviewScore;
 import 'title_comments.dart';
@@ -169,12 +171,17 @@ class ProfileTitleReviewsSection extends ConsumerWidget {
     required this.username,
     required this.emptyMessage,
     this.onSeeAll,
+    this.onAdd,
   });
 
   final String title;
   final String username;
   final String emptyMessage;
   final VoidCallback? onSeeAll;
+
+  /// Mine: without a review, the dashed « + » that opens the titles to review (developer's request,
+  /// 11/12/2026); a member's: no section at all.
+  final VoidCallback? onAdd;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -186,7 +193,12 @@ class ProfileTitleReviewsSection extends ConsumerWidget {
           ? ProfileSectionMessage(title: title, message: 'Impossible de charger les avis.')
           : ProfileSectionLoading(title: title, height: layout.size(96, tv: 160));
     }
-    if (data.comments.isEmpty) return ProfileSectionMessage(title: title, message: emptyMessage);
+    if (data.comments.isEmpty) {
+      if (onAdd case final add?) {
+        return ProfileAddSection(title: title, label: 'Donner mon avis sur un film ou une série', onAdd: add);
+      }
+      return const SizedBox.shrink();
+    }
     final latest = data.comments.take(3).toList();
     final posters = _posters(ref, latest);
     return Column(
@@ -372,13 +384,17 @@ class _MemberReviewsScreenState extends ConsumerState<MemberReviewsScreen> {
                   title: 'Aucun résultat',
                   message: 'Aucun avis ne correspond à ces filtres. Modifiez-les avec le bouton en haut à droite.',
                 )
-              : EmptyState(
-                  icon: Icons.star_outline_rounded,
-                  title: 'Aucun avis',
-                  message: widget.mine
-                      ? 'Donnez votre avis sur un film ou une série depuis sa fiche : il apparaîtra ici.'
-                      : 'Ses avis sur les films et les séries apparaîtront ici.',
-                ),
+              : widget.mine
+              // Mine (developer's request, 11/12/2026): the dashed « + », no sentence.
+              ? Align(
+                  alignment: Alignment.topLeft,
+                  child: VxAddSlot.poster(
+                    context,
+                    label: 'Donner mon avis sur un film ou une série',
+                    onPressed: () => context.push(addTitlesLocation(AddTitlesKind.review)),
+                  ),
+                )
+              : const EmptyState(icon: Icons.star_outline_rounded, title: 'Aucun avis pour l’instant'),
         for (final (i, review) in reviews.indexed) ...[
           if (i > 0) const Divider(height: 1, thickness: 1, color: VxColors.line),
           ReviewCommentRow(review: review, title: posters[review.title]),

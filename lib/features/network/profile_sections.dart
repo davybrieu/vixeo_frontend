@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/add_slot.dart';
 import '../../core/widgets/card.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
@@ -133,6 +134,12 @@ class ProfileListsSection extends ConsumerWidget {
     final title = mine ? 'Mes listes' : 'Ses listes';
     final page = lists.value;
     final value = page?.items;
+    // A member without a list nor anything to watch (developer's request, 11/12/2026): no section.
+    final memberWatchlist = mine ? null : ref.watch(socialTitlesProvider((username, 1))).value?.items;
+    if (!mine && value != null && value.isEmpty && memberWatchlist != null && memberWatchlist.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final noList = value != null && value.isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -147,7 +154,8 @@ class ProfileListsSection extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (mine) ...[
+              // Mine with lists: « Nouvelle liste »; without one, the dashed « + » below.
+              if (mine && !noList) ...[
                 Align(
                   alignment: Alignment.centerLeft,
                   child: VxButton(
@@ -160,7 +168,8 @@ class ProfileListsSection extends ConsumerWidget {
                 ),
                 SizedBox(height: layout.space(VxSpace.m)),
               ],
-              WatchlistCard(username: mine ? null : username),
+              // A member's « À voir »: only when it has something.
+              if (mine || (memberWatchlist?.isNotEmpty ?? true)) WatchlistCard(username: mine ? null : username),
               if (value == null)
                 Padding(
                   padding: EdgeInsets.only(top: layout.listGap),
@@ -174,13 +183,17 @@ class ProfileListsSection extends ConsumerWidget {
                           child: const Center(child: CircularProgressIndicator()),
                         ),
                 )
-              else if (value.isEmpty && mine)
+              else if (noList && mine)
+                // No sentence (developer's request, 11/12/2026): a dashed « + » that creates a list.
                 Padding(
                   padding: EdgeInsets.only(top: layout.listGap),
-                  child: Text(
-                    'Créez vos listes, par exemple « Top 10 de ${DateTime.now().year} », et rangez les titres dans '
-                    'l’ordre de votre choix.',
-                    style: VxText.body(layout.bodySize, color: VxColors.textSecondary),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: VxAddSlot.poster(
+                      context,
+                      label: 'Nouvelle liste',
+                      onPressed: () => context.push(newListLocation()),
+                    ),
                   ),
                 )
               else
@@ -195,4 +208,3 @@ class ProfileListsSection extends ConsumerWidget {
     );
   }
 }
-

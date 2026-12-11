@@ -25,6 +25,7 @@ import 'features/cinemas/cinemas_screen.dart';
 import 'features/catalog/list_screen.dart';
 import 'features/catalog/models.dart';
 import 'features/catalog/person_screen.dart';
+import 'features/library/add_titles_screen.dart';
 import 'features/library/my_list_screen.dart';
 import 'features/notifications/inbox.dart';
 import 'features/notifications/inbox_screen.dart';
@@ -254,6 +255,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           // My lists and my year (the « Listes » and « Vus » tabs of my page).
           GoRoute(path: '/profile/lists', redirect: socialOnly, builder: (_, _) => const ProfileListsScreen()),
+          // The titles to add to an empty section of my page (developer's request, 11/12/2026).
+          GoRoute(
+            path: '/profile/add/:kind',
+            redirect: (_, state) => AddTitlesKind.of(state.pathParameters['kind']) == null ? '/profile' : null,
+            builder: (_, state) => AddTitlesScreen(kind: AddTitlesKind.of(state.pathParameters['kind'])!),
+          ),
           GoRoute(path: '/profile', pageBuilder: (_, state) => tab(state, const ProfileScreen())),
           // « Messages » (vixeo_backend/docs/messagerie.md): not for a child's profile.
           GoRoute(

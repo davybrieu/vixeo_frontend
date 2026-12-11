@@ -17,6 +17,7 @@ import '../auth/session.dart';
 import '../catalog/models.dart';
 import '../catalog/paging.dart';
 import '../library/library.dart';
+import '../library/add_titles_screen.dart';
 import '../library/my_list_screen.dart';
 import '../messages/messages.dart' show conversationLocation, startConversation;
 import '../network/actions.dart' show canRecommend, recommendToFriend, showMemberMenu;
@@ -156,6 +157,7 @@ class ProfileScreen extends ConsumerWidget {
                 username: username,
                 emptyMessage: 'Donnez votre avis sur un film ou une série depuis sa fiche : il apparaîtra ici.',
                 onSeeAll: () => context.push('/reviews'),
+                onAdd: () => context.push(addTitlesLocation(AddTitlesKind.review)),
               ),
             ProfileTitlesSection(
               title: 'Mes J’aime',
@@ -163,6 +165,8 @@ class ProfileScreen extends ConsumerWidget {
               compact: true,
               emptyMessage: 'Aimez des films et des séries avec le cœur de leur fiche : ils apparaîtront ici.',
               onSeeAll: () => context.push('/profile/social/liked'),
+              onAdd: () => context.push(addTitlesLocation(AddTitlesKind.liked)),
+              addLabel: 'Ajouter des titres à vos J’aime',
               count: library.value?.liked.length,
             ),
             ProfileTitlesSection(
@@ -171,6 +175,8 @@ class ProfileScreen extends ConsumerWidget {
               compact: true,
               emptyMessage: 'Les films et les séries que vous marquez comme vus, ou que vous notez, apparaîtront ici.',
               onSeeAll: () => context.push('/profile/social/watched'),
+              onAdd: () => context.push(addTitlesLocation(AddTitlesKind.watched)),
+              addLabel: 'Ajouter des titres vus',
               count: library.value?.watched.length,
             ),
           ],
