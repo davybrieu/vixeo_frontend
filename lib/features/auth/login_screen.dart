@@ -113,11 +113,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Column(
-                              children: [
-                                const VxLogo(size: 40),
-                              ],
-                            ),
+                            // Away from the status bar (developer's request, 11/12/2026: it touched the top).
+                            const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: VxLogo(size: 32))),
                             const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: _Tagline()),
                             Padding(padding: const EdgeInsets.only(bottom: 24), child: buttons),
                           ],
@@ -174,7 +171,7 @@ class _Tagline extends StatelessWidget {
     return Text(
       'Regardez vos films et vos séries\nPartagez vos avis avec la communauté',
       textAlign: TextAlign.center,
-      style: VxText.title(layout.isLarge ? layout.tv(54) : 30).copyWith(height: 1.25),
+      style: VxText.title(layout.isLarge ? layout.tv(54) : 24).copyWith(height: 1.3),
     );
   }
 }

@@ -348,6 +348,7 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 11/12/2026 | **Page de connexion (téléphone)** : le logo n’est plus collé en haut (40 sous la barre d’état, logo plus petit, `size` 32) et l’accroche est plus petite (24 au lieu de 30). |
 | 11/12/2026 | **Présentation de l’appli** avant la connexion (une fois par appareil : 4 pages, points, « Passer » en haut à droite, « Suivant » / « Commencer ») et **premier lancement en 5 étapes** (profil, titres vus, J’aime, amis, comptes suggérés) : une barre par étape, **« Passer » saute seulement l’étape affichée**, retour à l’étape précédente. |
 | 11/12/2026 | **« Notes » : un site sans note (IMDb, TMDb…) n’a pas de ligne**, plus de « – ». |
 | 11/12/2026 | **Section vide de mon profil** (« Mes listes », « Mes avis », « Mes J’aime », « Mes titres vus ») et page vide de « À voir », J’aime, titres vus, « Mes avis » : **plus de phrase**, un **cadre en pointillés de la taille d’une affiche avec un « + »** (`VxAddSlot`), qui ouvre la page pour en ajouter (`AddTitlesScreen` : recherche, « Filtrer » et « Trier » en haut à droite, une ligne par titre avec affiche, nom, type et date, note, et **le bouton d’ajout à droite** : cœur, vu, « À voir » ou étoile). **Profil d’un membre : une section vide n’est pas affichée du tout.** |
