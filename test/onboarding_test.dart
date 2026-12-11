@@ -107,6 +107,7 @@ void main() {
 
     // 1. The profile.
     expect(find.text('Bienvenue, Léa'), findsOneWidget);
+    await tester.dragUntilVisible(find.text('Modifier mon profil'), find.byType(ListView), const Offset(0, -200));
     expect(find.text('Modifier mon profil'), findsOneWidget);
     expect(find.bySemanticsLabel('Étape 1 sur 5'), findsOneWidget);
     await tester.tap(find.text('Passer'));
