@@ -469,6 +469,19 @@ lib/
   les films tendances (films puis séries ; demande du développeur, 07/12/2026),
   seulement quand un compte suivi a vu quelque chose ; « Voir tout » : `TitleListScreen` avec la liste
   `friends` (`friendsWatchedList`) ; rangées à trier et masquer comme les autres.
+- **Stories et « Listes en tendance » sur l'accueil** (demande du développeur, 11/12/2026 ;
+  `network/home_social.dart` ; API : `vixeo_backend/docs/social.md`) : avec le réseau social
+  (`socialAvailable`), **pas sur TV**. **Stories** (`HomeStoriesRow`, sous le carrousel du téléphone,
+  en haut des rangées sur grand écran) : d'abord **« Retrouver »** (« Retrouver mes amis »,
+  `FindFriendsScreen`), puis les comptes suivis actifs ces 7 derniers jours (`homeStoriesProvider`,
+  `GET /social/stories`, `StoryAccount` : profil et `latest_activity_id`), anneau jade tant que cette
+  dernière action n'est pas dans `seenStoriesProvider` ; un appui ouvre ses stories
+  (`openActivityStory`). **« Listes en tendance »** (`TrendingListsRow`, `trendingListsProvider`,
+  `GET /social/lists/trending`, 20 par page, `meta.total` → `Paged.totalResults`) : après les
+  rangées des amis et du cinéma (sinon après la première rangée), pas dans « Rangées de l’accueil » ;
+  cartes (affiches, titre, auteur, J'aime, commentaires), un appui ouvre la liste ; « Voir tout » :
+  `TrendingListsScreen` (`/lists/trending`, `ListPost` 20 par 20) ; aucune : pas de rangée. Tirer
+  l'accueil vers le bas relit les deux. Test : `test/home_social_test.dart`.
 - **« Au cinéma près de chez vous »** (demande du développeur, 09/12/2026 ; API :
   `vixeo_backend/docs/cinemas.md`) : **une rangée de l'accueil** (`cinemasNearbyRowProvider`,
   `cinemas/cinemas.dart`, clé `cinemas_nearby`, après « vus par tes amis », à trier et masquer comme

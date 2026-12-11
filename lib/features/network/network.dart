@@ -407,6 +407,10 @@ class TitleSocial {
 /// An account to follow, and why.
 typedef Suggestion = ({SocialProfile profile, int? compatibility, String reason});
 
+/// An account followed with stories: the id of its latest action (`activity_id`), to know whether
+/// it was already shown.
+typedef StoryAccount = ({SocialProfile profile, int latestActivityId});
+
 /// A reason to report, and its text.
 typedef ReportReason = ({String reason, String label});
 
@@ -471,6 +475,21 @@ class NetworkRepository {
       ],
       next: json['next'] as int?,
     );
+  }
+
+  /// A page of the « Listes en tendance » (20): the lists of the network the most liked and
+  /// commented lately (`GET /social/lists/trending`).
+  Future<Paged<SocialList>> trendingLists({int page = 1}) async =>
+      Paged.fromJson(await _api.get('/social/lists/trending', query: {'page': page}), SocialList.fromJson);
+
+  /// The accounts followed that did something this week, the most recent first, with their
+  /// latest action (`GET /social/stories`).
+  Future<List<StoryAccount>> stories() async {
+    final json = await _api.get('/social/stories');
+    return [
+      for (final s in (json['data'] as List? ?? const []).whereType<Map<String, dynamic>>())
+        (profile: SocialProfile.fromJson(s), latestActivityId: s['latest_activity_id'] as int? ?? 0),
+    ];
   }
 
   Future<List<Suggestion>> suggestions() async {
@@ -690,6 +709,16 @@ class Feed extends AsyncNotifier<FeedPage> {
     ));
   }
 }
+
+/// A page of the « Listes en tendance » of the home page.
+final trendingListsProvider = FutureProvider.autoDispose.family<Paged<SocialList>, int>(
+  (ref, page) => ref.read(networkRepositoryProvider).trendingLists(page: page),
+);
+
+/// The stories of the home page: the accounts followed that did something this week.
+final homeStoriesProvider = FutureProvider.autoDispose<List<StoryAccount>>(
+  (ref) => ref.read(networkRepositoryProvider).stories(),
+);
 
 /// Accounts to follow.
 final suggestionsProvider = FutureProvider.autoDispose<List<Suggestion>>(

@@ -348,6 +348,7 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 11/12/2026 | **Accueil : stories et « Listes en tendance »** (avec le réseau social, pas sur TV) : sous le carrousel, une rangée de ronds comme Instagram : d’abord **« Retrouver »** (rond vide, icône d’ajout verte : « Retrouver mes amis »), puis les comptes suivis actifs cette semaine (avatar 64, anneau en dégradé jade tant que leur dernière action n’a pas été vue, gris sinon, nom 11 dessous) ; puis, après les rangées des amis et du cinéma, **« Listes en tendance »** : des cartes de 196 (affiches de la liste, titre sur deux lignes, auteur et nombre de titres, J’aime et commentaires), « Voir tout » vers toutes les listes en tendance. |
 | 11/12/2026 | **Premier lancement, « Des comptes pour vous »** : une grille de **3 colonnes** (`SuggestionCard(compact: true)` : avatar 52, textes 13 / 11), pas une carte par ligne. |
 | 11/12/2026 | **Page de connexion (téléphone)** : le logo n’est plus collé en haut (40 sous la barre d’état, logo plus petit, `size` 32) et l’accroche est plus petite (24 au lieu de 30). |
 | 11/12/2026 | **Présentation de l’appli** avant la connexion (une fois par appareil : 4 pages, points, « Passer » en haut à droite, « Suivant » / « Commencer ») et **premier lancement en 5 étapes** (profil, titres vus, J’aime, amis, comptes suggérés) : une barre par étape, **« Passer » saute seulement l’étape affichée**, retour à l’étape précédente. |

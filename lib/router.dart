@@ -34,6 +34,7 @@ import 'features/messages/conversation_screen.dart';
 import 'features/messages/conversations_screen.dart';
 import 'features/messages/group_screen.dart';
 import 'features/messages/messages.dart' show newGroupLocation;
+import 'features/network/home_social.dart';
 import 'features/network/member_reviews.dart';
 import 'features/network/feed_screen.dart';
 import 'features/network/hidden_accounts_screen.dart';
@@ -233,6 +234,8 @@ final routerProvider = Provider<GoRouter>((ref) {
               item: state.uri.queryParameters['item'],
             ),
           ),
+          // « Voir tout » of the « Listes en tendance » of the home page, before « :id ».
+          GoRoute(path: TrendingListsRow.location, redirect: socialOnly, builder: (_, _) => const TrendingListsScreen()),
           GoRoute(
             path: '/lists/:id',
             redirect: (context, state) => socialOnly(context, state) ?? (idOf(state) == null ? '/home' : null),

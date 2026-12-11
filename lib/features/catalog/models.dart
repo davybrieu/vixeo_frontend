@@ -261,7 +261,7 @@ class Paged<T> {
   const Paged({required this.items, this.page = 1, this.totalPages = 1, this.totalResults});
 
   /// `meta` of the catalog (`page`, `total_pages`, `total_results`) or of the social network's
-  /// lists (`current_page`, `last_page`).
+  /// lists (`current_page`, `last_page`, `total`).
   factory Paged.fromJson(Map<String, dynamic> json, T? Function(Map<String, dynamic>) parse) {
     final meta = json['meta'] is Map ? json['meta'] as Map : const {};
     return Paged(
@@ -271,7 +271,7 @@ class Paged<T> {
       ],
       page: (meta['page'] ?? meta['current_page']) as int? ?? 1,
       totalPages: (meta['total_pages'] ?? meta['last_page']) as int? ?? 1,
-      totalResults: meta['total_results'] as int?,
+      totalResults: (meta['total_results'] ?? meta['total']) as int?,
     );
   }
 

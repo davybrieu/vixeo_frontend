@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show min;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,8 +10,12 @@ import '../../core/device/layout.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/page_header.dart';
+import '../auth/session.dart';
 import '../cinemas/cinemas.dart';
 import '../library/library.dart';
+import '../network/home_social.dart';
+import '../network/network.dart' show homeStoriesProvider, trendingListsProvider;
+import '../notifications/inbox.dart' show socialAvailable;
 import '../profiles/row_preferences.dart';
 import '../search/search_filters.dart' show SearchFilters;
 import 'catalog_repository.dart';
@@ -36,6 +41,8 @@ class HomeScreen extends ConsumerWidget {
       ref.invalidate(titleListProvider((MediaType.tv, friendsWatchedList, 1, const SearchFilters())));
       ref.invalidate(titleListProvider((MediaType.movie, friendsWatchedList, 1, const SearchFilters())));
       ref.invalidate(devicePositionProvider);
+      ref.invalidate(homeStoriesProvider);
+      ref.invalidate(trendingListsProvider);
       await Future.wait([ref.read(homeProvider.future), ref.read(libraryProvider.notifier).refresh()]);
     }
 
@@ -65,12 +72,19 @@ class HomeScreen extends ConsumerWidget {
           featured: data.featured,
           sections: rowPreferences.visible(sections, (section) => section.key),
         );
+        // The stories of the accounts followed and the « Listes en tendance » (developer's request,
+        // 11/12/2026): with the social network, not on a TV. The lists come after the rows of the
+        // friends and of the cinema (after the first row without them).
+        final social = socialAvailable(ref.watch(sessionProvider)) && !DeviceInfo.isTv;
+        final socialKeys = {for (final section in [...friends, ?cinemas]) section.key};
+        final socialRows = shown.sections.where((section) => socialKeys.contains(section.key)).length;
+        final trendingAt = social ? min(socialRows == 0 ? 1 : socialRows, shown.sections.length) : null;
         return layout.isPhone
             ? RefreshIndicator(
                 onRefresh: refresh,
-                child: _PhoneHome(home: shown, resume: resume),
+                child: _PhoneHome(home: shown, resume: resume, stories: social, trendingAt: trendingAt),
               )
-            : _LargeHome(home: shown, resume: resume);
+            : _LargeHome(home: shown, resume: resume, stories: social, trendingAt: trendingAt);
       },
     );
   }
@@ -84,10 +98,16 @@ void _seeAll(BuildContext context, Section section) =>
 // ───────────────────────────── Phone ─────────────────────────────
 
 class _PhoneHome extends StatelessWidget {
-  const _PhoneHome({required this.home, required this.resume});
+  const _PhoneHome({required this.home, required this.resume, this.stories = false, this.trendingAt});
 
   final Home home;
   final List<ProfileItem> resume;
+
+  /// The stories of the accounts followed, under the carousel.
+  final bool stories;
+
+  /// Where the « Listes en tendance » go among the rows (null: nowhere).
+  final int? trendingAt;
 
   @override
   Widget build(BuildContext context) {
@@ -98,6 +118,7 @@ class _PhoneHome extends StatelessWidget {
       padding: EdgeInsets.only(bottom: pageBottomPadding(context)),
       children: [
         if (home.featured.isNotEmpty) FeaturedCarousel(items: home.featured),
+        if (stories) ...[SizedBox(height: layout.space(VxSpace.s)), const HomeStoriesRow()],
         if (resume.isNotEmpty) ...[
           gap,
           const SectionHeader('Continuer à regarder'),
@@ -112,7 +133,8 @@ class _PhoneHome extends StatelessWidget {
             ),
           ),
         ],
-        for (final section in home.sections) ...[
+        for (final (index, section) in home.sections.indexed) ...[
+          if (index == trendingAt) const _TrendingLists(),
           gap,
           _HomeRow(
             section: section,
@@ -120,7 +142,27 @@ class _PhoneHome extends StatelessWidget {
             onSeeAll: () => _seeAll(context, section),
           ),
         ],
+        if (trendingAt == home.sections.length) const _TrendingLists(),
       ],
+    );
+  }
+}
+
+/// « Listes en tendance », with its gap only once it has lists.
+class _TrendingLists extends ConsumerWidget {
+  const _TrendingLists({this.gapBelow = false});
+
+  /// The gap after it (large screens) rather than before it (phone).
+  final bool gapBelow;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shown = ref.watch(trendingListsProvider(1)).value?.items.isNotEmpty ?? false;
+    if (!shown) return const SizedBox.shrink();
+    final gap = Layout.of(context).sectionGap;
+    return Padding(
+      padding: gapBelow ? EdgeInsets.only(bottom: gap) : EdgeInsets.only(top: gap),
+      child: const TrendingListsRow(),
     );
   }
 }
@@ -128,10 +170,12 @@ class _PhoneHome extends StatelessWidget {
 // ───────────────────────────── TV / large ─────────────────────────────
 
 class _LargeHome extends StatefulWidget {
-  const _LargeHome({required this.home, required this.resume});
+  const _LargeHome({required this.home, required this.resume, this.stories = false, this.trendingAt});
 
   final Home home;
   final List<ProfileItem> resume;
+  final bool stories;
+  final int? trendingAt;
 
   @override
   State<_LargeHome> createState() => _LargeHomeState();
@@ -186,6 +230,7 @@ class _LargeHomeState extends State<_LargeHome> {
               child: ListView(
                 padding: EdgeInsets.only(bottom: pageBottomPadding(context)),
                 children: [
+                  if (widget.stories) ...[const HomeStoriesRow(), SizedBox(height: layout.space(VxSpace.s))],
                   if (widget.resume.isNotEmpty) ...[
                     const SectionHeader('Continuer à regarder'),
                     FocusTraversalGroup(
@@ -211,6 +256,7 @@ class _LargeHomeState extends State<_LargeHome> {
                     SizedBox(height: layout.sectionGap),
                   ],
                   for (final (index, section) in widget.home.sections.indexed) ...[
+                    if (index == widget.trendingAt) const _TrendingLists(gapBelow: true),
                     _HomeRow(
                       section: section,
                       onSeeAll: () => _seeAll(context, section),
@@ -221,6 +267,7 @@ class _LargeHomeState extends State<_LargeHome> {
                     ),
                     if (index < widget.home.sections.length - 1) SizedBox(height: layout.sectionGap),
                   ],
+                  if (widget.trendingAt == widget.home.sections.length) const _TrendingLists(),
                 ],
               ),
             ),
