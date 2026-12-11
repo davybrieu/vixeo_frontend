@@ -1042,7 +1042,8 @@ lib/
   fenêtre avec « Fermer » ailleurs) : **un tableau** (demande du développeur, 30/11/2026) sous
   l'en-tête « PLATEFORME · VOTANTS · NOTE » (`_RatingsTableHeader`, colonnes `_RatingsColumns`) :
   IMDb puis TMDb, logo, nombre de votants seul (« 2 400 000 », `formatCount`, sans le mot
-  « votants ») et note « 8,8 / 10 », « – » quand l'un manque. **Épisode** :
+  « votants ») et note « 8,8 / 10 » ; **un site sans note n'a pas de ligne** (demande du développeur, 11/12/2026 :
+  plus de « – » ; « – » reste pour des votants inconnus). **Épisode** :
   sa note **juste à droite de la durée**, avec le logo du site (demande du développeur,
   21/11/2026) ; un appui dessus (ou appui long / touche menu sur la carte, à la télécommande)
   ouvre « Notes » ; rien en No spoil. Logo TMDb :

@@ -127,7 +127,11 @@ class _AllRatings extends ConsumerWidget {
     // Watched first here: MDBList is never asked before « Notes » opens (an episode: never).
     final others = title == null ? null : ref.watch(externalRatingsProvider((title.type, title.id)));
     final found = others?.value ?? const <RatingSite, SiteRating>{};
-    final sites = [RatingSite.imdb, RatingSite.tmdb, ...RatingSite.external.where(found.containsKey)];
+    // A site without a rating has no line (developer's request, 11/12/2026: no « – »).
+    final sites = [
+      for (final site in [RatingSite.imdb, RatingSite.tmdb, ...RatingSite.external])
+        if ((ratings[site] ?? found[site]) != null) site,
+    ];
 
     return ListView(
       shrinkWrap: true,

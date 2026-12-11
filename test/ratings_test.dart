@@ -331,7 +331,7 @@ void main() {
       }
     });
 
-    testWidgets('« Notes »: both sites with their votes, « – » for a missing one', (tester) async {
+    testWidgets('« Notes »: both sites with their votes, no line for a missing one', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -364,9 +364,10 @@ void main() {
       );
       await tester.tap(find.byType(RatingButton));
       await tester.pumpAndSettle();
-      // No rating: « – » for its votes and its rating.
-      expect(find.text('–'), findsNWidgets(2));
-      expect(find.bySemanticsLabel('TMDb : pas de note'), findsOneWidget);
+      // No rating on TMDb: no line at all (developer's request, 11/12/2026).
+      expect(find.text('–'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('^TMDb')), findsNothing);
+      expect(find.bySemanticsLabel('IMDb : 6,1 sur 10, 80 votants'), findsOneWidget);
     });
 
     testWidgets('« À voir » sorts and filters on the rating each card shows', (tester) async {

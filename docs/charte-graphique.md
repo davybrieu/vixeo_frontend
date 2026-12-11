@@ -348,6 +348,7 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 11/12/2026 | **« Notes » : un site sans note (IMDb, TMDb…) n’a pas de ligne**, plus de « – ». |
 | 11/12/2026 | **Section vide de mon profil** (« Mes listes », « Mes avis », « Mes J’aime », « Mes titres vus ») et page vide de « À voir », J’aime, titres vus, « Mes avis » : **plus de phrase**, un **cadre en pointillés de la taille d’une affiche avec un « + »** (`VxAddSlot`), qui ouvre la page pour en ajouter (`AddTitlesScreen` : recherche, « Filtrer » et « Trier » en haut à droite, une ligne par titre avec affiche, nom, type et date, note, et **le bouton d’ajout à droite** : cœur, vu, « À voir » ou étoile). **Profil d’un membre : une section vide n’est pas affichée du tout.** |
 | 11/12/2026 | **Plus de Letterboxd dans les réseaux sociaux** d'un profil (ni champ dans « Modifier le profil », ni icône sur la page). |
 | 10/12/2026 | **Plus d'onglet « Activité » sur un profil** : l'activité se voit en **stories, comme Instagram**, en appuyant sur l'avatar (anneau en dégradé jade quand il y a quelque chose à voir) : une action par page, barres en haut, avatar, nom, date et ✕, « A CRÉÉ UNE LISTE » / « A VU » / « AIME » / « A DONNÉ SON AVIS », le titre en grand, l'image, une ligne, un grand bouton blanc (« Ouvrir la liste », « Voir la fiche », « Voir l’avis ») ; en bas, chez un membre, « Écrire à … » et le cœur (`openActivityStory`). |
