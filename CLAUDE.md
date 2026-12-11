@@ -921,7 +921,7 @@ lib/
     4. **retrouver ses amis** (« Rechercher dans mes contacts » sur Android, `findContactFriends` de
     `find_friends.dart`, et la recherche de membres, `FriendRow` avec « Suivre »), 5. **des comptes
     pour vous** (`suggestionsProvider` relu en arrivant : l'API propose aussi les membres qui ont vu
-    ou aimé les mêmes titres, « 12 titres en commun », `SuggestionCard` avec « Suivre »). Test :
+    ou aimé les mêmes titres, « 12 titres en commun », **grille de 3 colonnes** de `SuggestionCard(compact: true)` avec « Suivre »). Test :
     `test/onboarding_test.dart`. Un nouveau compte a
     `onboarded` faux (l'API ne le marque pas fait à l'inscription) : la page revient à chaque
     lancement tant qu'elle n'est ni finie ni passée (confirmé par le développeur, 30/11/2026).

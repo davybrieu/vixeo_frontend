@@ -663,13 +663,18 @@ class _SuggestionsStep extends ConsumerWidget {
             fill: false,
           )
         else
-          Wrap(
-            spacing: layout.cardGap,
-            runSpacing: layout.cardGap,
-            children: [
-              for (final suggestion in value)
-                SizedBox(height: SuggestionCard.heightOf(layout), child: SuggestionCard(suggestion: suggestion)),
-            ],
+          // Three columns (developer's request, 11/12/2026): many accounts on one screen.
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: value.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              mainAxisSpacing: layout.space(VxSpace.xs),
+              crossAxisSpacing: layout.space(VxSpace.xs),
+              mainAxisExtent: SuggestionCard.compactHeightOf(layout),
+            ),
+            itemBuilder: (context, i) => SuggestionCard(suggestion: value[i], compact: true),
           ),
       ],
     );

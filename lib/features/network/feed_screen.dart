@@ -236,9 +236,16 @@ class _Suggestions extends ConsumerWidget {
 /// An account to follow: avatar, name, @pseudo, why (« 82 % de goûts en commun », « Suivi par
 /// Léa »), « Suivre ».
 class SuggestionCard extends ConsumerStatefulWidget {
-  const SuggestionCard({super.key, required this.suggestion});
+  const SuggestionCard({super.key, required this.suggestion, this.compact = false});
 
   final Suggestion suggestion;
+
+  /// In a grid of three columns (the first launch, developer's request, 11/12/2026): the width of
+  /// its cell, a smaller avatar and smaller texts.
+  final bool compact;
+
+  /// The height of a [compact] card.
+  static double compactHeightOf(Layout layout) => layout.size(196, tv: 320);
 
   static double widthOf(Layout layout) => layout.size(168, tv: 280);
   static double heightOf(Layout layout) => layout.size(236, tv: 390);
@@ -282,15 +289,18 @@ class _SuggestionCardState extends ConsumerState<SuggestionCard> {
     final layout = Layout.of(context);
     final suggestion = widget.suggestion;
     final profile = suggestion.profile;
-    final avatar = layout.size(64, tv: 104);
+    final compact = widget.compact;
+    final avatar = compact ? layout.size(52, tv: 84) : layout.size(64, tv: 104);
+    final nameSize = compact ? layout.size(13, tv: 20) : layout.bodySize;
+    final smallSize = compact ? layout.size(11, tv: 17) : layout.captionSize;
     final name = profile.name.trim().isEmpty ? '@${profile.username}' : profile.name;
     final why = suggestion.compatibility != null
         ? '${suggestion.compatibility} % de goûts en commun'
         : suggestion.reason;
     return SizedBox(
-      width: SuggestionCard.widthOf(layout),
+      width: compact ? null : SuggestionCard.widthOf(layout),
       child: VxCard(
-        padding: EdgeInsets.all(layout.space(VxSpace.s)),
+        padding: EdgeInsets.all(layout.space(compact ? VxSpace.xs : VxSpace.s)),
         child: Column(
           children: [
             VxFocusable(
@@ -312,13 +322,13 @@ class _SuggestionCardState extends ConsumerState<SuggestionCard> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: VxText.body(layout.bodySize, weight: FontWeight.w700),
+                    style: VxText.body(nameSize, weight: FontWeight.w700),
                   ),
                   Text(
                     '@${profile.username}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: VxText.body(layout.captionSize, color: VxColors.textSecondary),
+                    style: VxText.body(smallSize, color: VxColors.textSecondary),
                   ),
                   SizedBox(height: layout.space(VxSpace.xxs)),
                   Text(
@@ -326,7 +336,7 @@ class _SuggestionCardState extends ConsumerState<SuggestionCard> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: VxText.body(layout.captionSize, color: VxColors.textMuted),
+                    style: VxText.body(smallSize, color: VxColors.textMuted),
                   ),
                 ],
               ),
