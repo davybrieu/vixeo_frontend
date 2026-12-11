@@ -83,10 +83,10 @@ Future<GoRouter> _pump(WidgetTester tester, {List<SocialList>? lists}) async {
 void main() {
   testWidgets('the stories: « Retrouver » first, then the accounts followed, new ones ringed', (tester) async {
     final router = await _pump(tester);
-    expect(find.bySemanticsLabel('Retrouver mes amis'), findsOneWidget);
-    expect(find.bySemanticsLabel('Stories de Zoé, nouvelles'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Retrouver mes amis')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Stories de Zoé, nouvelles')), findsOneWidget);
     // Already seen: no ring.
-    expect(find.bySemanticsLabel('Stories de Max'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Stories de Max(?!,)')), findsOneWidget);
 
     await tester.tap(find.text('Retrouver'));
     await tester.pumpAndSettle();
@@ -105,7 +105,7 @@ void main() {
 
     router.go('/');
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel(RegExp('^Voir tout')));
+    await tester.tap(find.byIcon(Icons.chevron_right_rounded));
     await tester.pumpAndSettle();
     expect(router.state.uri.path, TrendingListsRow.location);
   });
