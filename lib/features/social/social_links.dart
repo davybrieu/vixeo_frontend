@@ -8,7 +8,6 @@ enum SocialNetwork {
   x('x', 'X', FontAwesomeIcons.xTwitter),
   tiktok('tiktok', 'TikTok', FontAwesomeIcons.tiktok),
   youtube('youtube', 'YouTube', FontAwesomeIcons.youtube),
-  letterboxd('letterboxd', 'Letterboxd', FontAwesomeIcons.film),
   threads('threads', 'Threads', FontAwesomeIcons.threads),
   bluesky('bluesky', 'Bluesky', FontAwesomeIcons.bluesky),
   website('website', 'Site web', FontAwesomeIcons.globe);
