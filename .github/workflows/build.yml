@@ -158,15 +158,23 @@ jobs:
           if [ -n "$missing" ]; then
             echo "::warning::Missing secrets:$missing. This APK receives no push notification (docs/android-release.md)"
           fi
-          flutter build apk --release \
-            --build-number="${{ steps.app-version.outputs.build }}" \
-            --dart-define=API_URL="${{ env.API_URL }}" \
-            --dart-define=REVERB_HOST="${{ env.REVERB_HOST }}" \
-            --dart-define=REVERB_PORT="${{ env.REVERB_PORT }}" \
-            --dart-define=REVERB_SCHEME="${{ env.REVERB_SCHEME }}" \
-            --dart-define=REVERB_APP_KEY="${{ env.REVERB_APP_KEY }}" \
-            --dart-define=PUBLISHER_NAME="${{ env.PUBLISHER_NAME }}" \
-            --dart-define=SUPPORT_EMAIL="${{ env.SUPPORT_EMAIL }}"
+          # Maven Central sometimes answers 429 (Too Many Requests): up to 3 tries, a minute apart.
+          for attempt in 1 2 3; do
+            if flutter build apk --release \
+              --build-number="${{ steps.app-version.outputs.build }}" \
+              --dart-define=API_URL="${{ env.API_URL }}" \
+              --dart-define=REVERB_HOST="${{ env.REVERB_HOST }}" \
+              --dart-define=REVERB_PORT="${{ env.REVERB_PORT }}" \
+              --dart-define=REVERB_SCHEME="${{ env.REVERB_SCHEME }}" \
+              --dart-define=REVERB_APP_KEY="${{ env.REVERB_APP_KEY }}" \
+              --dart-define=PUBLISHER_NAME="${{ env.PUBLISHER_NAME }}" \
+              --dart-define=SUPPORT_EMAIL="${{ env.SUPPORT_EMAIL }}"; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            echo "::warning::APK build failed (try $attempt), retrying in 60 s"
+            sleep 60
+          done
           mkdir -p release
           cp build/app/outputs/flutter-apk/app-release.apk "release/vixeo-${{ steps.app-version.outputs.build }}.apk"
           sha256sum "release/vixeo-${{ steps.app-version.outputs.build }}.apk" > "release/vixeo-${{ steps.app-version.outputs.build }}.apk.sha256"
@@ -193,6 +201,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      # The Windows image of 11/12/2026 has no unzip any more: flutter-action needs it to unpack
+      # the Flutter SDK (« unzip: command not found »).
+      - name: Install unzip
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip --no-progress -y
+          }
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2

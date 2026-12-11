@@ -25,7 +25,8 @@ le site (`www.vixeo.app/#installer`), pas par le Microsoft Store (demande du dé
 La CI s'en charge (`.github/workflows/build.yml`, tâche « Build Windows installer and publish
 GitHub Release », sur `windows-latest`) : à chaque poussée sur `main`, après l'analyse et les
 tests, elle compile l'appli Windows avec le même numéro de build que l'APK (numéro du run + 400, `BUILD_OFFSET`),
-fait l'installateur (Inno Setup, installé par `choco` s'il manque) et publie la **release
+fait l'installateur (Inno Setup, installé par `choco` s'il manque ; `unzip` aussi, que l'image
+Windows de GitHub n'a plus depuis le 11/12/2026 et dont `flutter-action` a besoin) et publie la **release
 GitHub** `windows-<build>` (« Vixeo Windows v1.0.0 - build 160 ») avec `vixeo-setup-<build>.exe`
 et son fichier `.exe.sha256`.
 
