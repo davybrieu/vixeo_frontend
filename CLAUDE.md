@@ -367,6 +367,26 @@ lib/
   `appVersionProvider` ; **plus de « Licences »**, demande du développeur, 01/12/2026 : les textes
   des licences restent dans les fichiers de l'appli, `assets/licenses`, `assets/fonts/OFL-*.txt`).
   « Masquer les spoilers des épisodes » est dans « Lecture » (01/12/2026).
+- **« Assistants IA »** (demande du développeur, 15/12/2026, d'après les captures de Bingers ; API :
+  `vixeo_backend/docs/assistants-ia.md`) : le membre branche Vixeo à **son** assistant IA (Claude,
+  ChatGPT, Gemini, Grok, Le Chat, autre) par le **serveur MCP** de l'API (`https://api.vixeo.app/mcp`,
+  `mcpAddress`) ; Vixeo n'appelle aucun modèle d'IA. `features/assistants/` : ligne « Assistants IA »
+  du groupe « Général » de « Paramètres » → `AssistantsScreen` (`/settings/assistants` : grande tuile
+  en dégradé jade, une phrase centrée, groupe « Vos assistants » (une tuile de couleur par assistant,
+  `Assistant`, `AssistantColors` ; **icônes génériques, aucun logo de marque dessiné**), « Connectés à
+  votre compte » (`GET /me/assistants`, « Déconnecter » après confirmation), « Ensuite, demandez par
+  exemple » et, **fixé en bas, « Connecter un assistant IA »** (choix de l'assistant)) ; une page par
+  assistant `AssistantScreen` (`/settings/assistants/claude|chatgpt|gemini|grok|le-chat|other` : sa
+  tuile, « Connecter Claude », sa limite dans une carte ⓘ, « Comment ça marche » : étapes numérotées,
+  la première « Copiez l’adresse de Vixeo : » avec l'adresse en chasse fixe et l'icône copier
+  (`McpAddressField`), puis les exemples ; fixé en bas « Ouvrir Claude » (copie l'adresse et ouvre la
+  page des connecteurs de l'assistant), « Copier l’adresse » pour « Autre assistant » ; pas de bouton
+  sur TV). **« Autoriser l’accès »** (`AssistantAuthorizeScreen`, `/assistants/authorize?request=…`,
+  hors de la navigation) : le navigateur de l'assistant y arrive par l'API (`/oauth/authorize`) ;
+  connecté (sinon après la connexion, le lien est gardé), le membre voit le nom de l'assistant, son
+  site et ce qu'il pourra faire, puis « Autoriser » / « Refuser » (`POST /assistants/authorizations/…`) ;
+  le navigateur repart vers l'assistant (même onglet sur le web) ; expirée : « Demande expirée ».
+  Test : `test/assistants_test.dart`.
 - **« Messages » et « Qui peut m’écrire »** (demande du développeur, 01/12/2026 ; API :
   `vixeo_backend/docs/messagerie.md`, « Qui peut m'écrire ») : la ligne **« Messages »** du groupe
   « Général » de « Paramètres » ouvre **la page « Messages »** (`MessageSettingsScreen`,

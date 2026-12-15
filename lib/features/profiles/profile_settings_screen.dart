@@ -7,6 +7,7 @@ import '../../core/device/layout.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
 import '../account/import_screen.dart';
+import '../assistants/assistants_screen.dart';
 import '../account/info_page.dart';
 import '../auth/session.dart';
 import '../notifications/inbox.dart' show socialAvailable;
@@ -159,6 +160,14 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       color: SettingsColors.pink,
                       title: 'Notifications',
                       onPressed: () => context.push(NotificationsScreen.location),
+                    ),
+                    // « Assistants IA » (developer's request, 15/12/2026, after Bingers): Claude,
+                    // ChatGPT, Le Chat… connected to the account through the MCP server of the API.
+                    SettingsTile(
+                      icon: Icons.auto_awesome_rounded,
+                      color: SettingsColors.purple,
+                      title: 'Assistants IA',
+                      onPressed: () => context.push(AssistantsScreen.location),
                     ),
                     // « Messages » (developer's request, 01/12/2026): its page holds « Qui peut
                     // m’écrire »; for an account with a username.
