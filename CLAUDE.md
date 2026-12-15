@@ -171,7 +171,13 @@ lib/
   celle du profil d'un nouveau compte. **Plus d'accès invité** (supprimé le 25/11/2026, demande du
   développeur) : toute page demande un compte.
 - **Page d'accueil (connexion)** (`/sign-in`, `LoginScreen`, demande du développeur, 25/11/2026,
-  d'après une autre appli de films) : fond sombre éclairé de vert, logo en haut, accroche au
+  d'après une autre appli de films) : **fond animé d'affiches, comme bingers.com** (demande du
+  développeur, 15/12/2026 ; `PosterWallBackground`, `auth/poster_wall.dart` : colonnes d'affiches
+  inclinées de 12° qui défilent lentement, une sur deux en sens inverse, une seule horloge de 90 s,
+  immobiles si le système demande moins d'animations, sous un voile sombre et la lueur jade ; les
+  affiches sont les films et séries tendance de la semaine sur TMDb, `welcomePostersProvider`,
+  `GET /welcome/posters` sans compte, en cache côté API ; aucune : le fond uni ; aussi sous la
+  présentation et, plus sombre (`dim`), sous la connexion par e-mail), logo en haut, accroche au
   milieu (« Regardez vos films et vos séries / Partagez vos avis avec la communauté »), en bas
   trois grands boutons arrondis : **« Continuer avec Google »** (blanc, « G » officiel),
   **« Continuer avec Apple »** et **« Continuer avec l’e-mail »** (`EmailLoginScreen`,

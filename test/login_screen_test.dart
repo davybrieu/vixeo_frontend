@@ -9,6 +9,7 @@ import 'package:vixeo/features/auth/login_screen.dart';
 import 'package:vixeo/features/auth/models.dart';
 import 'package:vixeo/features/auth/session.dart';
 import 'package:vixeo/features/auth/social_sign_in.dart';
+import 'package:vixeo/features/auth/poster_wall.dart';
 
 class FakeAuthRepository extends AuthRepository {
   FakeAuthRepository() : super(ApiClient(token: () => null));
@@ -86,6 +87,8 @@ void main() {
       sessionStorageProvider.overrideWithValue(storage),
       browserAuthorizerProvider.overrideWithValue(browser),
       sessionProvider.overrideWith(SignedOut.new),
+      // The wall of posters: none here (no network in the tests).
+      welcomePostersProvider.overrideWith((ref) async => const []),
     ]);
   });
 

@@ -12,6 +12,7 @@ import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
 import 'device_login.dart';
 import 'intro_screen.dart';
+import 'poster_wall.dart';
 import 'session.dart';
 import 'social_sign_in.dart';
 import '../profiles/profile_editor_screen.dart';
@@ -80,7 +81,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       return Scaffold(
         body: Stack(
           children: [
-            const Positioned.fill(child: _WelcomeBackground()),
+            const Positioned.fill(child: PosterWallBackground()),
             SafeArea(child: IntroView(onDone: () => ref.read(introSeenProvider.notifier).markSeen())),
           ],
         ),
@@ -100,7 +101,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          const Positioned.fill(child: _WelcomeBackground()),
+          const Positioned.fill(child: PosterWallBackground()),
           SafeArea(
             child: layout.isPhone
                 ? LayoutBuilder(
@@ -333,39 +334,6 @@ class _TextLink extends StatelessWidget {
   }
 }
 
-/// Dark welcome background, lit with green from the top.
-class _WelcomeBackground extends StatelessWidget {
-  const _WelcomeBackground();
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        const ColoredBox(color: VxColors.background),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(0.7, -1.2),
-              radius: 1.3,
-              colors: [VxColors.accent.withValues(alpha: 0.2), VxColors.accent.withValues(alpha: 0)],
-            ),
-          ),
-        ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(-1.1, 0.2),
-              radius: 1.1,
-              colors: [VxColors.accent.withValues(alpha: 0.06), VxColors.accent.withValues(alpha: 0)],
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
 /// Connexion par code à usage unique envoyé par e-mail.
 class EmailLoginScreen extends ConsumerStatefulWidget {
   const EmailLoginScreen({super.key});
@@ -438,19 +406,25 @@ class _EmailLoginScreenState extends ConsumerState<EmailLoginScreen> {
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            VxPageHeader(
-              title: _codeSent ? 'Saisissez votre code' : 'Connexion par e-mail',
-              back: true,
-              onBack: () => context.go('/sign-in'),
+      body: Stack(
+        children: [
+          // The wall of posters of the welcome page, darker under the form.
+          const Positioned.fill(child: PosterWallBackground(dim: true)),
+          SafeArea(
+            bottom: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                VxPageHeader(
+                  title: _codeSent ? 'Saisissez votre code' : 'Connexion par e-mail',
+                  back: true,
+                  onBack: () => context.go('/sign-in'),
+                ),
+                Expanded(child: _form(context, layout)),
+              ],
             ),
-            Expanded(child: _form(context, layout)),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
