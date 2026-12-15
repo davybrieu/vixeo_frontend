@@ -834,10 +834,17 @@ lib/
     **« + Ajouter des titres »** (bouton blanc fixé en bas, `SocialList.canAdd` : la mienne, ou ouverte à
     tous) ouvre `ListAddTitlesScreen` (recherche, filtres et tri, seulement le type de titres de la liste ;
     « + » ou coche par titre, envoyé tout de suite, retrait de ce que je peux retirer, `removable`).
-    **« Créer une liste » / « Modifier la liste »** (`ListEditorScreen`) : « BANNIÈRE » (« Automatique » ou
-    « Choisir un titre », crayon), « NOM », « DESCRIPTION », « TYPE DE TITRE » (`ListTitleType` : Les deux,
-    Séries TV, Films ; coche verte), « Autoriser les ajouts de tous » (`open_to_all`), coche en haut à droite
-    (`VxConfirmButton`) ; en modifiant, les titres à ranger. Tests : `test/network_test.dart`,
+    **« Créer une liste » / « Modifier la liste »** (`ListEditorScreen`) : « BANNIÈRE » (crayon :
+    « Automatique », « Depuis un film ou une série » puis une de ses images de fond (`BannerImagePicker`,
+    `banner` + `banner_image`) ou « Importer une photo » (`chooseProfileImage(FramingShape.banner)`, 1,8:1,
+    envoyée après l'enregistrement, `uploadListBanner` ; retirée par `deleteListBanner`)), « NOM »,
+    « DESCRIPTION », coche en haut à droite (`VxConfirmButton`) ; en modifiant, les titres à ranger ; **plus
+    de type de titre ni d'« ajouts de tous »** dans l'appli (demande du développeur, 15/12/2026 ; l'API les
+    garde). **Page d'une liste, suite** (même jour) : en-tête « Liste » (`VxPageHeader`) avec Modifier,
+    Partager (`ListShareButton` : Partager via…, Envoyer à un ami, Copier le lien `share_url`
+    `vixeo.app/lists/12`, Partager en image) et Supprimer (`deleteList`), « ⋮ » pour la liste d'un autre ;
+    le nom puis la description ; « Filtrer » / « Trier » au-dessus des titres. « Mes listes » : « + » à
+    gauche de « Trier ». Tests : `test/network_test.dart`,
     `test/profile_screen_test.dart`.
   - **« Ajouter à une liste »** (demande du développeur, 23/11/2026 : choisir la liste) : le bouton
     marque-page d'un titre (`FavoriteButton`, fiche, grande image, appui long sur une carte :

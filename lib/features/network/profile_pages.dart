@@ -62,13 +62,14 @@ class _ProfileListsScreenState extends ConsumerState<ProfileListsScreen> {
         child: NetworkPage(
           title: mine ? 'Mes listes' : 'Listes de @$who',
           actions: [
-            SortAction(current: sort.label, active: sort != ListSort.recent, onPressed: _chooseSort),
+            // « + » to the left of « Trier » (developer's request, 15/12/2026).
             if (mine)
               VxHeaderAction(
                 icon: Icons.add_rounded,
                 label: 'Nouvelle liste',
                 onPressed: () => context.push(newListLocation()),
               ),
+            SortAction(current: sort.label, active: sort != ListSort.recent, onPressed: _chooseSort),
           ],
           onRefresh: () async {
             ref.invalidate(sortedListsProvider);

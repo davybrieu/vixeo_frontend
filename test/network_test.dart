@@ -475,7 +475,7 @@ void main() {
     expect(find.text('Fiche 603'), findsOneWidget);
   });
 
-  testWidgets('an empty list of mine: its name, a sentence in the middle, « Ajouter des titres » at the bottom', (
+  testWidgets('an empty list of mine: « Liste », its name, a sentence in the middle, « Ajouter des titres » at the bottom', (
     tester,
   ) async {
     await _pump(
@@ -495,7 +495,12 @@ void main() {
         ),
       ],
     );
+    // « Liste » in the header, then its name; edit, share and delete at the top right.
+    expect(find.text('Liste'), findsOneWidget);
     expect(find.text('Test'), findsOneWidget);
+    for (final label in ['Modifier la liste', 'Partager la liste', 'Supprimer la liste']) {
+      expect(find.byWidgetPredicate((w) => w is VxFocusable && w.semanticLabel == label), findsOneWidget);
+    }
     expect(find.text('Pas encore de titre dans cette liste.'), findsOneWidget);
     final add = find.byWidgetPredicate((w) => w is VxFocusable && w.semanticLabel == 'Ajouter des titres');
     expect(add, findsOneWidget);
@@ -503,17 +508,16 @@ void main() {
     expect(tester.getCenter(add).dy, greaterThan(2000));
   });
 
-  testWidgets('« Créer une liste »: banner, name, description, type of titles, « ajouts de tous »', (tester) async {
+  testWidgets('« Créer une liste »: banner, name, description', (tester) async {
     await _pump(tester, const ListEditorScreen());
     expect(find.text('Créer une liste'), findsOneWidget);
     for (final label in ['BANNIÈRE', 'NOM', 'DESCRIPTION']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(find.text('Automatique'), findsOneWidget);
-    for (final type in ['Les deux', 'Séries TV', 'Films']) {
-      expect(find.text(type), findsOneWidget);
-    }
-    expect(find.text('Autoriser les ajouts de tous'), findsOneWidget);
+    // No type of titles nor « ajouts de tous » (developer's request, 15/12/2026).
+    expect(find.text('Séries TV'), findsNothing);
+    expect(find.text('Autoriser les ajouts de tous'), findsNothing);
   });
 
   testWidgets('« Ajouter à une liste »: « À voir » first, then my lists', (tester) async {
