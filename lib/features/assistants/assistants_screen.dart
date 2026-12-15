@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
-import '../../core/links.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/choice.dart';
 import '../../core/widgets/common.dart';
@@ -19,8 +18,8 @@ import 'assistants.dart';
 
 /// « Assistants IA » (« Paramètres » → « Général », developer's request, 15/12/2026, after
 /// Bingers): a large tile and a sentence, « Vos assistants » (one page each), the assistants
-/// already connected (to disconnect), questions to ask, and « Connecter un assistant IA » fixed at
-/// the bottom.
+/// already connected (to disconnect), and questions to ask. No button fixed at the bottom
+/// (developer's request, 15/12/2026).
 class AssistantsScreen extends ConsumerWidget {
   const AssistantsScreen({super.key});
 
@@ -48,16 +47,6 @@ class AssistantsScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _choose(BuildContext context) async {
-    final choice = await showVxChoice<Assistant>(
-      context,
-      title: 'Connecter un assistant IA',
-      options: [for (final assistant in Assistant.values) (assistant, assistant.label)],
-      selected: null,
-    );
-    final assistant = choice?.$1;
-    if (assistant != null && context.mounted) context.push(locationOf(assistant));
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,12 +55,6 @@ class AssistantsScreen extends ConsumerWidget {
 
     return AssistantPage(
       title: 'Assistants IA',
-      bottom: VxButton(
-        label: 'Connecter un assistant IA',
-        icon: Icons.lock_open_rounded,
-        expand: true,
-        onPressed: () => _choose(context),
-      ),
       children: [
         const AssistantHero(
           tile: AssistantTile.large(icon: Icons.auto_awesome_rounded, gradient: VxColors.accentGradient),
@@ -125,33 +108,16 @@ class AssistantsScreen extends ConsumerWidget {
 }
 
 /// One assistant (`/settings/assistants/claude`): its tile, « Connecter Claude », its limits, how
-/// to add Vixeo in it (« Comment ça marche », the address to copy first), questions to ask, and,
-/// fixed at the bottom, « Ouvrir Claude » (copies the address and opens where its connectors are
-/// added; « Copier l’adresse » for « Autre assistant »). No button on a TV (no browser).
-class AssistantScreen extends ConsumerWidget {
+/// to add Vixeo in it (« Comment ça marche », the address to copy first: one press copies it) and
+/// questions to ask. No « Ouvrir Claude » button (developer's request, 15/12/2026).
+class AssistantScreen extends StatelessWidget {
   const AssistantScreen({super.key, required this.assistant});
 
   final Assistant assistant;
 
-  Future<void> _open(BuildContext context, WidgetRef ref) async {
-    await Clipboard.setData(ClipboardData(text: mcpAddress));
-    final url = assistant.url;
-    if (url == null) {
-      if (context.mounted) showVxSnack(context, 'Adresse copiée', icon: Icons.copy_rounded);
-      return;
-    }
-    final opened = await ref.read(externalLinksProvider).open(Uri.parse(url));
-    if (context.mounted) {
-      showVxSnack(
-        context,
-        opened ? 'Adresse copiée : collez-la dans ${assistant.label}.' : 'Adresse copiée',
-        icon: Icons.copy_rounded,
-      );
-    }
-  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final layout = Layout.of(context);
     final other = assistant == Assistant.other;
     final steps = [
@@ -162,14 +128,6 @@ class AssistantScreen extends ConsumerWidget {
     return AssistantPage(
       title: assistant.label,
       fallback: AssistantsScreen.location,
-      bottom: DeviceInfo.isTv
-          ? null
-          : VxButton(
-              label: other ? 'Copier l’adresse' : 'Ouvrir ${assistant.label}',
-              icon: other ? Icons.copy_rounded : Icons.open_in_new_rounded,
-              expand: true,
-              onPressed: () => _open(context, ref),
-            ),
       children: [
         AssistantHero(
           tile: other ? null : AssistantLogo(assistant: assistant, large: true),
@@ -196,25 +154,21 @@ class AssistantScreen extends ConsumerWidget {
   }
 }
 
-/// A page of « Assistants IA »: the header of every page, the content in the reading column, and
-/// [bottom] fixed under it (above the tab bar).
+/// A page of « Assistants IA »: the header of every page, then the content in the reading column.
 class AssistantPage extends StatelessWidget {
   const AssistantPage({
     super.key,
     required this.title,
     required this.children,
-    this.bottom,
     this.fallback = '/settings',
   });
 
   final String title;
   final List<Widget> children;
-  final Widget? bottom;
   final String fallback;
 
   @override
   Widget build(BuildContext context) {
-    final layout = Layout.of(context);
     final canPop = GoRouter.maybeOf(context)?.canPop() ?? Navigator.of(context).canPop();
     return Scaffold(
       body: SafeArea(
@@ -224,21 +178,6 @@ class AssistantPage extends StatelessWidget {
           children: [
             VxPageHeader(title: title, back: true, onBack: canPop ? null : () => context.go(fallback)),
             Expanded(child: InfoBody(children: children)),
-            if (bottom != null)
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  layout.gutter,
-                  layout.space(VxSpace.s),
-                  layout.gutter,
-                  layout.space(VxSpace.m) + MediaQuery.paddingOf(context).bottom,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: layout.size(720, tv: 1200)),
-                    child: bottom,
-                  ),
-                ),
-              ),
           ],
         ),
       ),

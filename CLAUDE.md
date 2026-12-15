@@ -375,13 +375,12 @@ lib/
   en dégradé jade, une phrase centrée, groupe « Vos assistants » (une tuile de couleur par assistant,
   `Assistant`, `AssistantColors`, `AssistantLogo` : **le logo officiel s'il a été déposé dans `assets/images/assistants/<slug>.png`** (README du dossier ; `SettingsTile(leading:)`), sinon une icône générique), « Connectés à
   votre compte » (`GET /me/assistants`, « Déconnecter » après confirmation), « Ensuite, demandez par
-  exemple » et, **fixé en bas, « Connecter un assistant IA »** (choix de l'assistant)) ; une page par
+  exemple » ; **aucun bouton fixé en bas**, demande du développeur, 15/12/2026) ; une page par
   assistant `AssistantScreen` (`/settings/assistants/claude|chatgpt|gemini|grok|le-chat|other` : sa
   tuile, « Connecter Claude », sa limite dans une carte ⓘ, « Comment ça marche » : étapes numérotées,
   la première « Copiez l’adresse de Vixeo : » avec l'adresse en chasse fixe et l'icône copier
-  (`McpAddressField`), puis les exemples ; fixé en bas « Ouvrir Claude » (copie l'adresse et ouvre la
-  page des connecteurs de l'assistant), « Copier l’adresse » pour « Autre assistant » ; pas de bouton
-  sur TV). **« Autoriser l’accès »** (`AssistantAuthorizeScreen`, `/assistants/authorize?request=…`,
+  (`McpAddressField`), puis les exemples ; **pas de bouton « Ouvrir Claude »**, demande du développeur,
+  15/12/2026 : l'adresse se copie d'un appui à l'étape 1). **« Autoriser l’accès »** (`AssistantAuthorizeScreen`, `/assistants/authorize?request=…`,
   hors de la navigation) : le navigateur de l'assistant y arrive par l'API (`/oauth/authorize`) ;
   connecté (sinon après la connexion, le lien est gardé), le membre voit le nom de l'assistant, son
   site et ce qu'il pourra faire, puis « Autoriser » / « Refuser » (`POST /assistants/authorizations/…`) ;

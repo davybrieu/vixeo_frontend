@@ -133,7 +133,8 @@ void main() {
     expect(find.text('CONNECTÉS À VOTRE COMPTE'), findsOneWidget);
     expect(find.text('Ensuite, demandez par exemple'), findsOneWidget);
     expect(find.text('« Qu’est-ce que je regarde ce soir ? »'), findsOneWidget);
-    expect(find.text('Connecter un assistant IA'), findsOneWidget);
+    // No button fixed at the bottom (developer's request, 15/12/2026).
+    expect(find.text('Connecter un assistant IA'), findsNothing);
 
     // Disconnected after a confirmation.
     await tester.tap(find.text('Déconnecter'));
@@ -151,10 +152,11 @@ void main() {
     expect(find.text('Copiez l’adresse de Vixeo :'), findsOneWidget);
     expect(find.text(mcpAddress), findsOneWidget);
     expect(find.textContaining('seul un admin'), findsOneWidget);
-    expect(find.text('Ouvrir Le Chat'), findsOneWidget);
+    // No « Ouvrir Le Chat » (developer's request, 15/12/2026): the address is copied from step 1.
+    expect(find.text('Ouvrir Le Chat'), findsNothing);
   });
 
-  testWidgets('« Autre assistant »: the address and what to do, « Copier l’adresse »', (tester) async {
+  testWidgets('« Autre assistant »: the address and what to do', (tester) async {
     _phone(tester);
     await tester.pumpWidget(_app('${AssistantsScreen.location}/other', _Repository()));
     await tester.pumpAndSettle();
@@ -162,7 +164,6 @@ void main() {
     expect(find.text('Autre assistant'), findsOneWidget);
     expect(find.textContaining('Perplexity'), findsOneWidget);
     expect(find.text(mcpAddress), findsOneWidget);
-    expect(find.text('Copier l’adresse'), findsOneWidget);
     expect(find.text('COMMENT ÇA MARCHE'), findsNothing);
   });
 
