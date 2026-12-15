@@ -10,6 +10,9 @@ import 'features/account/import_screen.dart';
 import 'features/account/imports.dart';
 import 'features/account/devices_screen.dart';
 import 'features/account/phone.dart';
+import 'features/assistants/assistants.dart';
+import 'features/assistants/assistants_screen.dart';
+import 'features/assistants/authorize_screen.dart';
 import 'features/auth/device_login.dart';
 import 'features/auth/login_screen.dart';
 import 'features/catalog/artwork.dart';
@@ -321,6 +324,15 @@ final routerProvider = Provider<GoRouter>((ref) {
             redirect: socialOnly,
             builder: (_, _) => const MessageSettingsScreen(),
           ),
+          // « Assistants IA » (developer's request, 15/12/2026): the list, then one page per assistant.
+          GoRoute(path: AssistantsScreen.location, builder: (_, _) => const AssistantsScreen()),
+          GoRoute(
+            path: '${AssistantsScreen.location}/:assistant',
+            // An unknown assistant: the list.
+            redirect: (_, state) =>
+                Assistant.parse(state.pathParameters['assistant']) == null ? AssistantsScreen.location : null,
+            builder: (_, state) => AssistantScreen(assistant: Assistant.parse(state.pathParameters['assistant'])!),
+          ),
           GoRoute(
             path: PrivacySettingsScreen.location,
             redirect: socialOnly,
@@ -452,6 +464,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
         ],
+      ),
+      // An AI assistant asks to use the account (vixeo_backend/docs/assistants-ia.md): opened by its
+      // browser through the API, without the navigation; after signing in when needed.
+      GoRoute(
+        path: AssistantAuthorizeScreen.location,
+        builder: (_, state) => AssistantAuthorizeScreen(request: state.uri.queryParameters['request'] ?? ''),
       ),
       // The first launch of a profile with social features (no navigation).
       GoRoute(
