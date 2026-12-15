@@ -141,10 +141,13 @@ class ProfileListsSection extends ConsumerWidget {
             policy: vxTraversalPolicy,
             child: SizedBox(
               height: height,
-              child: ListView(
+              // Built at once (a dozen cards at most), like a row of posters.
+              child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: EdgeInsets.symmetric(horizontal: layout.gutter),
-                children: [
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                   for (final (i, card) in cards.indexed) ...[
                     if (i > 0) SizedBox(width: layout.cardGap),
                     SizedBox(width: width, child: card),
@@ -166,6 +169,7 @@ class ProfileListsSection extends ConsumerWidget {
                     ),
                   ],
                 ],
+                ),
               ),
             ),
           ),

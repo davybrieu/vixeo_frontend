@@ -542,7 +542,9 @@ void main() {
 
   testWidgets('a member\'s « À voir » and titles watched open whole', (tester) async {
     await _pumpMember(tester);
-    await tester.tap(_pressable('À voir, 1 titre'));
+    await tester.tap(
+      find.byWidgetPredicate((w) => w is VxFocusable && (w.semanticLabel ?? '').startsWith('À voir, ')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Page watchlist'), findsOneWidget);
 
