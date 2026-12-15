@@ -120,6 +120,8 @@ flutter:
     # Logos of « Continuer avec Google / Apple » (brand/sign-in, brand/tools/sign_in_logos.py).
     - assets/images/sign_in/
     - assets/licenses/lucide-ISC.txt
+    # Official logos of the AI assistants (« Assistants IA »), added by hand: see its README.
+    - assets/images/assistants/
     # Flags of the countries of « Où regarder » (flag-icons, MIT; brand/tools/country_flags.py).
     - assets/images/flags/
     - assets/licenses/flag-icons-MIT.txt

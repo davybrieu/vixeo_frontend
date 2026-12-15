@@ -373,7 +373,7 @@ lib/
   `mcpAddress`) ; Vixeo n'appelle aucun modèle d'IA. `features/assistants/` : ligne « Assistants IA »
   du groupe « Général » de « Paramètres » → `AssistantsScreen` (`/settings/assistants` : grande tuile
   en dégradé jade, une phrase centrée, groupe « Vos assistants » (une tuile de couleur par assistant,
-  `Assistant`, `AssistantColors` ; **icônes génériques, aucun logo de marque dessiné**), « Connectés à
+  `Assistant`, `AssistantColors`, `AssistantLogo` : **le logo officiel s'il a été déposé dans `assets/images/assistants/<slug>.png`** (README du dossier ; `SettingsTile(leading:)`), sinon une icône générique), « Connectés à
   votre compte » (`GET /me/assistants`, « Déconnecter » après confirmation), « Ensuite, demandez par
   exemple » et, **fixé en bas, « Connecter un assistant IA »** (choix de l'assistant)) ; une page par
   assistant `AssistantScreen` (`/settings/assistants/claude|chatgpt|gemini|grok|le-chat|other` : sa
