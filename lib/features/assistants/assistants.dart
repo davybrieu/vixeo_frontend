@@ -136,6 +136,10 @@ enum Assistant {
     _ => name,
   };
 
+  /// Its official logo, when one was added (`assets/images/assistants/claude.png`…: a square PNG,
+  /// see the README of the folder); else the generic [icon] on [color].
+  String get logoAsset => 'assets/images/assistants/$slug.png';
+
   static Assistant? parse(String? value) {
     for (final assistant in values) {
       if (assistant.slug == value) return assistant;

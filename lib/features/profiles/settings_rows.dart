@@ -147,9 +147,13 @@ class _RowFrame extends StatelessWidget {
     required this.semanticLabel,
     required this.autofocus,
     this.enabled = true,
+    this.leading,
   });
 
   final IconData? icon;
+
+  /// Instead of the colored tile of [icon] (a logo), the same size.
+  final Widget? leading;
   final Color color;
   final Widget content;
   final Widget? trailing;
@@ -178,7 +182,9 @@ class _RowFrame extends StatelessWidget {
               child: Row(
                 children: [
                   if (icon != null) ...[
-                    SettingsIcon(icon!, color: color),
+                    leading == null
+                        ? SettingsIcon(icon!, color: color)
+                        : SizedBox.square(dimension: SettingsIcon.sizeOf(layout), child: leading),
                     SizedBox(width: SettingsIcon.withGapOf(layout) - SettingsIcon.sizeOf(layout)),
                   ],
                   Expanded(child: content),
@@ -245,11 +251,15 @@ class SettingsTile extends StatelessWidget implements SettingsRow {
     this.busy = false,
     this.autofocus = false,
     this.semanticLabel,
+    this.leading,
   });
 
   @override
   final IconData? icon;
   final Color color;
+
+  /// A logo instead of the colored tile of [icon] (which still sets where the line starts).
+  final Widget? leading;
   final String title;
   final String? subtitle;
   final String? value;
@@ -276,6 +286,7 @@ class SettingsTile extends StatelessWidget implements SettingsRow {
     return _RowFrame(
       icon: icon,
       color: color,
+      leading: leading,
       autofocus: autofocus,
       onPressed: busy ? null : onPressed,
       semanticLabel:

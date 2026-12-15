@@ -86,6 +86,7 @@ class AssistantsScreen extends ConsumerWidget {
               SettingsTile(
                 icon: assistant.icon,
                 color: assistant.color,
+                leading: AssistantLogo(assistant: assistant, radius: 7),
                 title: assistant.label,
                 autofocus: i == 0,
                 onPressed: () => context.push(locationOf(assistant)),
@@ -171,7 +172,7 @@ class AssistantScreen extends ConsumerWidget {
             ),
       children: [
         AssistantHero(
-          tile: other ? null : AssistantTile.large(icon: assistant.icon, color: assistant.color),
+          tile: other ? null : AssistantLogo(assistant: assistant, large: true),
           title: other ? null : 'Connecter ${assistant.label}',
           text: other
               ? 'Tout assistant ou outil qui peut ajouter un serveur MCP (un connecteur personnalisé) peut utiliser '
@@ -271,6 +272,39 @@ class AssistantTile extends StatelessWidget {
         border: color == const Color(0xFF000000) ? Border.all(color: VxColors.line) : null,
       ),
       child: Icon(icon, size: side * 0.5, color: gradient == null ? Colors.white : VxColors.onAccent),
+    );
+  }
+}
+
+/// The official logo of [assistant] when its file was added (`Assistant.logoAsset`), else its
+/// generic tile. [large]: the tile at the top of its page.
+class AssistantLogo extends StatelessWidget {
+  const AssistantLogo({super.key, required this.assistant, this.large = false, this.radius});
+
+  final Assistant assistant;
+  final bool large;
+
+  /// Corners of the logo in a row of a group (like the tiles of the settings); default: those of
+  /// [AssistantTile].
+  final double? radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final fallback = large
+        ? AssistantTile.large(icon: assistant.icon, color: assistant.color)
+        : SettingsIcon(assistant.icon, color: assistant.color);
+    final side = large ? layout.size(96, tv: 96 * 1.6) : null;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius == null ? (side ?? 26) * 0.26 : layout.size(radius!, tv: radius! * 1.7)),
+      child: Image.asset(
+        assistant.logoAsset,
+        width: side,
+        height: side,
+        fit: BoxFit.cover,
+        excludeFromSemantics: true,
+        errorBuilder: (_, _, _) => fallback,
+      ),
     );
   }
 }
