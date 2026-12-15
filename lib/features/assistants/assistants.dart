@@ -32,13 +32,13 @@ abstract final class AssistantColors {
 }
 
 /// The assistants of the page, in its order, with how to add Vixeo in each (their own menus keep
-/// their names, often in English). Generic icons: no brand logo is drawn by the app.
+/// their names, often in English). Their official logo when its file was added (`logoAsset`),
+/// else a generic icon on their color.
 enum Assistant {
   claude(
     label: 'Claude',
     icon: Icons.flare_rounded,
     color: AssistantColors.claude,
-    url: 'https://claude.ai/customize/connectors',
     info: 'Avec un compte gratuit, Claude accepte un connecteur personnalisé. Dans une organisation (Team, '
         'Enterprise), seul un propriétaire peut l’ajouter.',
     steps: [
@@ -50,7 +50,6 @@ enum Assistant {
     label: 'ChatGPT',
     icon: Icons.chat_bubble_rounded,
     color: AssistantColors.chatgpt,
-    url: 'https://chatgpt.com/#settings/Connectors',
     info: 'Sur chatgpt.com, avec le mode développeur. Selon votre abonnement, ChatGPT peut se limiter à la '
         'lecture : il répond à vos questions, sans marquer de titres comme vus.',
     steps: [
@@ -63,7 +62,6 @@ enum Assistant {
     label: 'Gemini',
     icon: Icons.auto_awesome_rounded,
     color: AssistantColors.gemini,
-    url: 'https://gemini.google.com',
     info: 'Pour l’instant, Gemini ajoute des apps personnalisées sur le web, pour les comptes personnels aux '
         'États-Unis, avec l’activité des applis Gemini activée.',
     steps: [
@@ -75,7 +73,6 @@ enum Assistant {
     label: 'Grok',
     icon: Icons.bolt_rounded,
     color: AssistantColors.grok,
-    url: 'https://grok.com/connectors',
     info: 'Les connecteurs personnalisés sont réservés aux abonnements payants de Grok.',
     steps: [
       'Sur grok.com, ouvrez Connectors, touchez « New Connector », puis Custom.',
@@ -87,7 +84,6 @@ enum Assistant {
     label: 'Le Chat',
     icon: Icons.pets_rounded,
     color: AssistantColors.leChat,
-    url: 'https://chat.mistral.ai',
     info: 'Dans un espace d’équipe, seul un admin peut ajouter un connecteur personnalisé.',
     steps: [
       'Dans Le Chat, ouvrez Connectors, touchez Add Connector, puis Custom MCP Connector.',
@@ -98,7 +94,6 @@ enum Assistant {
     label: 'Autre assistant',
     icon: Icons.more_horiz_rounded,
     color: AssistantColors.other,
-    url: null,
     info: null,
     steps: [
       'Dans votre assistant, ajoutez un connecteur personnalisé ou un serveur MCP, collez l’adresse, puis '
@@ -110,7 +105,6 @@ enum Assistant {
     required this.label,
     required this.icon,
     required this.color,
-    required this.url,
     required this.info,
     required this.steps,
   });
@@ -119,9 +113,6 @@ enum Assistant {
   final String label;
   final IconData icon;
   final Color color;
-
-  /// Where its connectors are added (« Ouvrir … »); null for « Autre assistant ».
-  final String? url;
 
   /// A limit of the assistant, in a card above the steps.
   final String? info;
@@ -135,6 +126,10 @@ enum Assistant {
     leChat => 'le-chat',
     _ => name,
   };
+
+  /// Its official logo, when one was added (`assets/images/assistants/claude.png`…: a square PNG,
+  /// see the README of the folder); else the generic [icon] on [color].
+  String get logoAsset => 'assets/images/assistants/$slug.png';
 
   static Assistant? parse(String? value) {
     for (final assistant in values) {
