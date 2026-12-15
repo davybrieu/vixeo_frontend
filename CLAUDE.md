@@ -180,8 +180,10 @@ lib/
   d'animations ; les
   affiches sont les films et séries tendance de la semaine sur TMDb, `welcomePostersProvider`,
   `GET /welcome/posters` sans compte, en cache côté API ; aucune : le fond uni ; aussi sous la
-  présentation et, plus sombre (`dim`), sous la connexion par e-mail), logo en haut, accroche au
-  milieu (« Regardez vos films et vos séries / Partagez vos avis avec la communauté »), en bas
+  présentation et, plus sombre (`dim`), sous la connexion par e-mail), **texte aligné à gauche,
+  comme Bingers** (demande du développeur, 15/12/2026) : logo en haut à gauche, puis en bas l'accroche
+  (« Regardez vos films et vos séries » en blanc, « Partagez vos avis avec la communauté » en gris),
+  un titre « Connexion » et une introduction, plus petits et sans gras (`_Intro`), puis
   trois grands boutons arrondis : **« Continuer avec Google »** (blanc, « G » officiel),
   **« Continuer avec Apple »** et **« Continuer avec l’e-mail »** (`EmailLoginScreen`,
   `/sign-in/email` : l'adresse, puis le **code à 6 chiffres** reçu par e-mail, valable 10 minutes,
