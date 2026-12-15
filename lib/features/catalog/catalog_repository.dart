@@ -32,6 +32,23 @@ class CatalogRepository {
     MediaItem.fromJson,
   );
 
+  /// The first page of « Films vus par tes amis » / « Séries vues par tes amis », with who watched
+  /// each title (`meta.watched_by`: their avatars under the poster, developer's request,
+  /// 15/12/2026).
+  Future<(Paged<MediaItem>, Map<int, List<CardWatcher>>)> friendsWatched(MediaType type) async {
+    final json = await _api.get('/social/friends/watched', query: {'type': type.name, 'page': 1});
+    final watchedBy = (json['meta'] is Map ? (json['meta'] as Map)['watched_by'] : null);
+    final watchers = <int, List<CardWatcher>>{};
+    if (watchedBy is Map) {
+      for (final MapEntry(:key, :value) in watchedBy.entries) {
+        final id = int.tryParse('$key'.split(':').last);
+        if (id == null || value is! List) continue;
+        watchers[id] = [for (final w in value) if (w is Map<String, dynamic>) CardWatcher.fromJson(w)];
+      }
+    }
+    return (Paged.fromJson(json, MediaItem.fromJson), watchers);
+  }
+
   /// The ratings of the other sites of a movie or a show (MDBList, vixeo_backend/docs/notes.md),
   /// asked only when « Notes » opens; empty when MDBList can't be asked now.
   Future<Map<RatingSite, SiteRating>> externalRatings(MediaType type, int id) async {
@@ -286,7 +303,7 @@ final friendsWatchedProvider = FutureProvider.autoDispose.family<Section?, Media
   final session = ref.watch(sessionProvider);
   if (!session.isSignedIn || session.profile == null) return null;
   try {
-    final page = await ref.watch(titleListProvider((type, friendsWatchedList, 1, const SearchFilters())).future);
+    final (page, watchers) = await ref.read(catalogRepositoryProvider).friendsWatched(type);
     if (page.items.isEmpty) return null;
     return Section(
       key: 'friends_${type.name}',
@@ -295,6 +312,11 @@ final friendsWatchedProvider = FutureProvider.autoDispose.family<Section?, Media
       list: friendsWatchedList,
       items: page.items,
       total: page.totalResults,
+      // The friends who watched each one, under its poster.
+      extras: {
+        for (final MapEntry(:key, :value) in watchers.entries)
+          if (value.isNotEmpty) key: PosterExtras(watchers: value),
+      },
     );
   } catch (_) {
     return null;

@@ -15,6 +15,7 @@ import 'package:vixeo/features/messages/messages.dart';
 import 'package:vixeo/features/network/actions.dart';
 import 'package:vixeo/features/network/comments.dart';
 import 'package:vixeo/features/network/feed_screen.dart';
+import 'package:vixeo/features/network/list_screen.dart';
 import 'package:vixeo/features/network/network.dart';
 import 'package:vixeo/features/network/profile_sections.dart';
 import 'package:vixeo/features/network/rate_prompt.dart';
@@ -270,6 +271,33 @@ void main() {
       expect(SocialList.maxItems, 100);
       expect(titleCount(1), '1 titre');
       expect(titleCount(0), 'Aucun titre');
+      // Like another app's lists (developer's request, 15/12/2026): series and movies.
+      expect(listCount(showsCount: 5, moviesCount: 1), '5 séries • 1 film');
+      expect(listCount(showsCount: 1, moviesCount: 0), '1 série • 0 film');
+      final typed = SocialList.fromJson({
+        ..._list,
+        'movies_count': 2,
+        'shows_count': 5,
+        'title_type': 'tv',
+        'open_to_all': true,
+        'can_add': true,
+        'backdrops': ['https://image.tmdb.org/t/p/w780/a.jpg'],
+        'banner_url': null,
+        'items': [
+          {'type': 'tv', 'id': 1399, 'item_id': 'tv:1399', 'title': 'GoT', 'can_remove': true},
+          {'type': 'tv', 'id': 1400, 'item_id': 'tv:1400', 'title': 'Autre', 'can_remove': false},
+        ],
+      });
+      expect(typed.summary, '5 séries • 2 films');
+      expect(typed.titleType, ListTitleType.tv);
+      expect(typed.titleType.takes(MediaType.movie), isFalse);
+      expect(typed.openToAll && typed.canAdd, isTrue);
+      expect(typed.removable, {'tv:1399'});
+      expect(typed.backdrops, hasLength(1));
+      // Who watched a title of « Films vus par tes amis » (their avatars under the poster).
+      final watcher = CardWatcher.fromJson(const {'username': 'max', 'name': '', 'avatar': 'cat'});
+      expect(watcher.name, '@max');
+      expect(watcher.avatar, 'cat');
       expect(list.copyWith(liked: false, likesCount: 11).likesCount, 11);
 
       FeedWatched watched(List<Map<String, dynamic>> profiles, int count, {int episodes = 0}) =>
@@ -445,6 +473,47 @@ void main() {
     await tester.tap(find.textContaining('Max aime'));
     await tester.pumpAndSettle();
     expect(find.text('Fiche 603'), findsOneWidget);
+  });
+
+  testWidgets('an empty list of mine: its name, a sentence in the middle, « Ajouter des titres » at the bottom', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const ListDetailsScreen(id: 9),
+      overrides: [
+        listProvider.overrideWith(
+          (ref, id) async => SocialList.fromJson({
+            ..._list,
+            'id': 9,
+            'title': 'Test',
+            'items_count': 0,
+            'is_mine': true,
+            'can_add': true,
+            'items': <Map<String, dynamic>>[],
+          }),
+        ),
+      ],
+    );
+    expect(find.text('Test'), findsOneWidget);
+    expect(find.text('Pas encore de titre dans cette liste.'), findsOneWidget);
+    final add = find.byWidgetPredicate((w) => w is VxFocusable && w.semanticLabel == 'Ajouter des titres');
+    expect(add, findsOneWidget);
+    // Fixed at the bottom of the page.
+    expect(tester.getCenter(add).dy, greaterThan(2000));
+  });
+
+  testWidgets('« Créer une liste »: banner, name, description, type of titles, « ajouts de tous »', (tester) async {
+    await _pump(tester, const ListEditorScreen());
+    expect(find.text('Créer une liste'), findsOneWidget);
+    for (final label in ['BANNIÈRE', 'NOM', 'DESCRIPTION']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.text('Automatique'), findsOneWidget);
+    for (final type in ['Les deux', 'Séries TV', 'Films']) {
+      expect(find.text(type), findsOneWidget);
+    }
+    expect(find.text('Autoriser les ajouts de tous'), findsOneWidget);
   });
 
   testWidgets('« Ajouter à une liste »: « À voir » first, then my lists', (tester) async {

@@ -85,10 +85,12 @@ class _ProfileListsScreenState extends ConsumerState<ProfileListsScreen> {
                 onRetry: () => ref.invalidate(page(1)),
               )
             else ...[
+              // Big cards one under the other, like the other app's « Listes » (developer's
+              // request, 15/12/2026).
               WatchlistCard(username: mine ? null : who),
               for (final list in pages.items) ...[
-                SizedBox(height: layout.listGap),
-                ListPost(list: list, showAuthor: false),
+                SizedBox(height: layout.sectionGap),
+                ListCard(list: list),
               ],
               PagedFooter(pages: pages, page: page),
             ],

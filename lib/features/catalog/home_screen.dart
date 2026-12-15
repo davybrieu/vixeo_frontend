@@ -40,6 +40,7 @@ class HomeScreen extends ConsumerWidget {
       ref.invalidate(homeProvider);
       ref.invalidate(titleListProvider((MediaType.tv, friendsWatchedList, 1, const SearchFilters())));
       ref.invalidate(titleListProvider((MediaType.movie, friendsWatchedList, 1, const SearchFilters())));
+      ref.invalidate(friendsWatchedProvider);
       ref.invalidate(devicePositionProvider);
       ref.invalidate(homeStoriesProvider);
       ref.invalidate(trendingListsProvider);

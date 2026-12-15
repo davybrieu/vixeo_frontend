@@ -179,7 +179,7 @@ class TrendingListsRow extends ConsumerWidget {
     final page = ref.watch(trendingListsProvider(1)).value;
     final lists = page?.items ?? const <SocialList>[];
     if (lists.isEmpty) return const SizedBox.shrink();
-    final width = layout.size(196, tv: 300);
+    final width = layout.size(260, tv: 420);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -191,80 +191,17 @@ class TrendingListsRow extends ConsumerWidget {
         FocusTraversalGroup(
           policy: vxTraversalPolicy,
           child: SizedBox(
-            height: _TrendingListCard.heightOf(layout),
+            height: ListCardFrame.heightFor(context, width),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.symmetric(horizontal: layout.gutter),
               itemCount: lists.length,
               separatorBuilder: (_, _) => SizedBox(width: layout.cardGap),
-              itemBuilder: (context, i) => SizedBox(width: width, child: _TrendingListCard(list: lists[i])),
+              itemBuilder: (context, i) => SizedBox(width: width, child: ListCard(list: lists[i], author: true)),
             ),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _TrendingListCard extends StatelessWidget {
-  const _TrendingListCard({required this.list});
-
-  final SocialList list;
-
-  static double _postersOf(Layout layout) => layout.size(104, tv: 160);
-  static double heightOf(Layout layout) => _postersOf(layout) + layout.size(84, tv: 128);
-
-  @override
-  Widget build(BuildContext context) {
-    final layout = Layout.of(context);
-    final author = list.author.name.trim().isEmpty ? '@${list.author.username}' : list.author.name;
-    return VxFocusable(
-      borderRadius: layout.size(VxRadius.card, tv: VxRadius.cardTv),
-      semanticLabel: '${list.title}, ${list.summary}, de $author, ${list.likesCount} J’aime',
-      onPressed: () => context.push(listLocation(list.id)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRect(
-            child: SizedBox(
-              height: _postersOf(layout),
-              child: PosterMosaic(urls: list.cover, height: _postersOf(layout), seed: list.id),
-            ),
-          ),
-          SizedBox(height: layout.space(VxSpace.xs)),
-          Text(
-            list.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: VxText.body(layout.size(13, tv: 20), weight: FontWeight.w700, height: 1.25),
-          ),
-          SizedBox(height: layout.space(VxSpace.xxs)),
-          Text(
-            '$author · ${list.summary}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: VxText.body(layout.size(11, tv: 17), color: VxColors.textSecondary),
-          ),
-          SizedBox(height: layout.space(VxSpace.xxs)),
-          Row(
-            children: [
-              Icon(Icons.favorite_rounded, size: layout.size(13, tv: 20), color: VxColors.accent),
-              SizedBox(width: layout.space(VxSpace.xxs)),
-              Text(
-                '${list.likesCount}',
-                style: VxText.body(layout.size(11, tv: 17), color: VxColors.textSecondary),
-              ),
-              SizedBox(width: layout.space(VxSpace.s)),
-              Icon(Icons.mode_comment_outlined, size: layout.size(13, tv: 20), color: VxColors.textSecondary),
-              SizedBox(width: layout.space(VxSpace.xxs)),
-              Text(
-                '${list.commentsCount}',
-                style: VxText.body(layout.size(11, tv: 17), color: VxColors.textSecondary),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

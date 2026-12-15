@@ -314,9 +314,11 @@ void main() {
     }
     expect(find.textContaining('Journal'), findsNothing);
     // « Profil »: « À voir » and my lists, my latest reviews (3), my J'aime and my titles watched.
-    expect(_pressable('À voir, 2 titres'), findsOneWidget);
+    // A row of list cards like another app's (developer's request, 15/12/2026): « À voir » with its
+    // series and movies, my lists, then a dashed « + » that creates one.
+    expect(_pressable('À voir, 1 série • 1 film'), findsOneWidget);
     expect(find.text('Top 10 de 2026'), findsOneWidget);
-    expect(find.text('Nouvelle liste'), findsOneWidget);
+    expect(_pressable('Nouvelle liste'), findsOneWidget);
     expect(find.text('Film noté 1'), findsOneWidget);
     expect(find.text('Film noté 3'), findsOneWidget);
     expect(find.text('Film noté 4'), findsNothing);
@@ -438,7 +440,7 @@ void main() {
 
   testWidgets('the arrows open « À voir », every review, like and title watched', (tester) async {
     await _pump(tester);
-    await tester.tap(_pressable('À voir, 2 titres'));
+    await tester.tap(_pressable('À voir, 1 série • 1 film'));
     await tester.pumpAndSettle();
     expect(find.text('Page À voir'), findsOneWidget);
 
@@ -477,9 +479,12 @@ void main() {
       expect(_pressable('$tab, onglet ${i + 1} sur 2'), findsOneWidget);
     }
     // « Profil »: their lists, reviews, J'aime and titles watched, one under the other.
-    expect(_pressable('À voir, 1 titre'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is VxFocusable && (w.semanticLabel ?? '').startsWith('À voir, ')),
+      findsOneWidget,
+    );
     expect(find.text('Top 10 de 2026'), findsOneWidget);
-    expect(find.text('Nouvelle liste'), findsNothing);
+    expect(_pressable('Nouvelle liste'), findsNothing);
     expect(find.text('Ses J’aime'), findsOneWidget);
     expect(find.text('Forrest Gump'), findsWidgets);
     expect(find.text('Ses titres vus'), findsOneWidget);

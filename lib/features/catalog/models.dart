@@ -183,11 +183,32 @@ class Section {
 /// labels at the bottom of the poster (« Nouveau », « 3 cinémas ») and a query added to the
 /// address of the title page it opens (none for now: the page opens at its top).
 class PosterExtras {
-  const PosterExtras({this.caption, this.badges = const [], this.query});
+  const PosterExtras({this.caption, this.badges = const [], this.query, this.watchers = const []});
 
   final String? caption;
   final List<String> badges;
   final String? query;
+
+  /// The friends who watched it (« Films vus par tes amis », developer's request, 15/12/2026):
+  /// their avatars under the poster, the latest first.
+  final List<CardWatcher> watchers;
+}
+
+/// A friend shown under a poster: who watched it (`meta.watched_by` of the API).
+class CardWatcher {
+  const CardWatcher({required this.name, this.username, this.avatar, this.photoUrl});
+
+  factory CardWatcher.fromJson(Map<String, dynamic> json) => CardWatcher(
+    name: (json['name'] as String?)?.trim().isNotEmpty ?? false ? json['name'] as String : '@${json['username'] ?? ''}',
+    username: json['username'] as String?,
+    avatar: json['avatar'] as String?,
+    photoUrl: json['photo_url'] as String?,
+  );
+
+  final String name;
+  final String? username;
+  final String? avatar;
+  final String? photoUrl;
 }
 
 class Home {
