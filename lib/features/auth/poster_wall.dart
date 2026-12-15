@@ -24,15 +24,18 @@ final welcomePostersProvider = FutureProvider<List<String>>((ref) async {
   }
 });
 
-/// The animated background of the sign-in pages (developer's request, 15/12/2026, after
-/// bingers.com): a wall of tilted columns of posters, each sliding slowly, one column up and the
-/// next down, endlessly, under a dark veil and the jade light of the charter. One clock for all
-/// the columns; still when the system asks for less motion. [dim]: a darker veil, for a page with
-/// a form over it.
+/// The animated background of the sign-in pages (developer's request, 15/12/2026, after the video
+/// of bingers.com's sign-in page): large posters, slightly tilted, in columns that all rise slowly
+/// together (each column shifted in height), over the top of the page only, darkened, and fading
+/// into the background towards the middle of the page. Still when the system asks for less
+/// motion. [dim]: a darker veil, for a page with a form over it.
 class PosterWallBackground extends ConsumerWidget {
   const PosterWallBackground({super.key, this.dim = false});
 
   final bool dim;
+
+  /// Part of the page under the posters, from the top.
+  static const coverage = 0.6;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,33 +45,36 @@ class PosterWallBackground extends ConsumerWidget {
         fit: StackFit.expand,
         children: [
           const ColoredBox(color: VxColors.background),
-          AnimatedOpacity(
-            opacity: posters.isEmpty ? 0 : 1,
-            duration: const Duration(milliseconds: 900),
-            child: posters.isEmpty ? const SizedBox() : _Wall(posters: posters),
-          ),
-          // The veil: darker at the bottom (the buttons) and at the top (the logo).
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: const [0, 0.35, 0.65, 1],
-                colors: [
-                  VxColors.background.withValues(alpha: dim ? 0.92 : 0.78),
-                  VxColors.background.withValues(alpha: dim ? 0.86 : 0.55),
-                  VxColors.background.withValues(alpha: dim ? 0.9 : 0.72),
-                  VxColors.background.withValues(alpha: 0.97),
+          Align(
+            alignment: Alignment.topCenter,
+            child: FractionallySizedBox(
+              heightFactor: coverage,
+              widthFactor: 1,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  AnimatedOpacity(
+                    opacity: posters.isEmpty ? 0 : 1,
+                    duration: const Duration(milliseconds: 900),
+                    child: posters.isEmpty ? const SizedBox() : _Wall(posters: posters),
+                  ),
+                  // Darkened, then melting into the background at the bottom.
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0, 0.45, 0.8, 1],
+                        colors: [
+                          VxColors.background.withValues(alpha: dim ? 0.7 : 0.5),
+                          VxColors.background.withValues(alpha: dim ? 0.75 : 0.55),
+                          VxColors.background.withValues(alpha: dim ? 0.92 : 0.85),
+                          VxColors.background,
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
-              ),
-            ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(0.7, -1.2),
-                radius: 1.3,
-                colors: [VxColors.accent.withValues(alpha: 0.18), VxColors.accent.withValues(alpha: 0)],
               ),
             ),
           ),
@@ -88,25 +94,28 @@ class _Wall extends StatefulWidget {
 }
 
 class _WallState extends State<_Wall> with SingleTickerProviderStateMixin {
-  /// One full turn of a column: slow, like a wall drifting behind the page.
-  static const _period = Duration(seconds: 90);
+  /// Time for a poster to rise by its own height (about 20 s, as on bingers.com).
+  static const _secondsPerPoster = 20.0;
 
-  late final AnimationController _clock = AnimationController(vsync: this, duration: _period);
+  /// Time since the wall appeared: one clock for all the columns.
+  final _elapsed = ValueNotifier<Duration>(Duration.zero);
+  late final _ticker = createTicker((elapsed) => _elapsed.value = elapsed);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (still) {
-      _clock.stop();
-    } else if (!_clock.isAnimating) {
-      _clock.repeat();
+    if (still && _ticker.isActive) {
+      _ticker.stop();
+    } else if (!still && !_ticker.isActive) {
+      _ticker.start();
     }
   }
 
   @override
   void dispose() {
-    _clock.dispose();
+    _ticker.dispose();
+    _elapsed.dispose();
     super.dispose();
   }
 
@@ -115,63 +124,68 @@ class _WallState extends State<_Wall> with SingleTickerProviderStateMixin {
     final layout = Layout.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Tilted, the wall must be larger than the page to cover its corners.
-        final width = constraints.maxWidth * 1.5;
-        final height = constraints.maxHeight * 1.5;
-        final columns = layout.isPhone ? 5 : (layout.isLarge ? 9 : 7);
-        final gap = layout.size(10, tv: 16);
-        final posterWidth = (width - gap * (columns - 1)) / columns;
+        // About three posters across a phone; tilted, the wall is larger than its place.
+        final posterWidth = layout.isPhone ? constraints.maxWidth * 0.37 : layout.size(200, tv: 280);
+        final gap = posterWidth * 0.055;
         final posterHeight = posterWidth * 1.5;
-        // Enough posters in a column to fill the wall twice (the loop).
+        final width = constraints.maxWidth * 1.25;
+        final height = constraints.maxHeight * 1.25;
+        final columns = (width / (posterWidth + gap)).ceil() + 1;
         final perColumn = (height / (posterHeight + gap)).ceil() + 1;
-        final loop = perColumn * (posterHeight + gap);
+        final step = posterHeight + gap;
+        final loop = perColumn * step;
+        final speed = posterHeight / _secondsPerPoster;
 
         return ClipRect(
           child: OverflowBox(
             maxWidth: width,
             maxHeight: height,
             child: Transform.rotate(
-              angle: -12 * math.pi / 180,
+              angle: -6 * math.pi / 180,
               child: SizedBox(
                 width: width,
                 height: height,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (var c = 0; c < columns; c++) ...[
-                      if (c > 0) SizedBox(width: gap),
-                      SizedBox(
-                        width: posterWidth,
-                        height: height,
-                        child: RepaintBoundary(
-                          child: AnimatedBuilder(
-                            animation: _clock,
-                            builder: (context, child) {
-                              // One column up, the next down; each starts elsewhere in the loop.
-                              final start = (c * 0.37) % 1;
-                              final t = (_clock.value + start) % 1;
-                              final offset = c.isEven ? -t * loop : -(1 - t) * loop;
-                              return ClipRect(
-                                child: OverflowBox(
-                                  alignment: Alignment.topCenter,
-                                  maxHeight: loop * 2,
-                                  child: Transform.translate(offset: Offset(0, offset), child: child),
+                child: OverflowBox(
+                  maxWidth: columns * (posterWidth + gap),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var c = 0; c < columns; c++)
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: gap / 2),
+                          child: SizedBox(
+                            width: posterWidth,
+                            height: height,
+                            child: RepaintBoundary(
+                              child: ValueListenableBuilder<Duration>(
+                                valueListenable: _elapsed,
+                                builder: (context, elapsed, child) {
+                                  // All rise; each column starts at another height.
+                                  final shift = (c * 0.43 % 1) * step;
+                                  final risen = (elapsed.inMicroseconds / 1e6 * speed + shift) % loop;
+                                  return ClipRect(
+                                    child: OverflowBox(
+                                      alignment: Alignment.topCenter,
+                                      maxHeight: loop * 2,
+                                      child: Transform.translate(offset: Offset(0, -risen), child: child),
+                                    ),
+                                  );
+                                },
+                                child: _Column(
+                                  posters: widget.posters,
+                                  first: c * perColumn,
+                                  count: perColumn,
+                                  width: posterWidth,
+                                  height: posterHeight,
+                                  gap: gap,
                                 ),
-                              );
-                            },
-                            child: _Column(
-                              posters: widget.posters,
-                              first: c * perColumn,
-                              count: perColumn,
-                              width: posterWidth,
-                              height: posterHeight,
-                              gap: gap,
+                              ),
                             ),
                           ),
                         ),
-                      ),
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -181,7 +195,6 @@ class _WallState extends State<_Wall> with SingleTickerProviderStateMixin {
     );
   }
 }
-
 /// A column of posters, twice the same ones: when the first run has slid away, the second is in
 /// its place and the clock starts again, without a jump.
 class _Column extends StatelessWidget {
@@ -203,7 +216,7 @@ class _Column extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(width * 0.08);
+    final radius = BorderRadius.circular(width * 0.06);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [

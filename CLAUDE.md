@@ -172,9 +172,12 @@ lib/
   développeur) : toute page demande un compte.
 - **Page d'accueil (connexion)** (`/sign-in`, `LoginScreen`, demande du développeur, 25/11/2026,
   d'après une autre appli de films) : **fond animé d'affiches, comme bingers.com** (demande du
-  développeur, 15/12/2026 ; `PosterWallBackground`, `auth/poster_wall.dart` : colonnes d'affiches
-  inclinées de 12° qui défilent lentement, une sur deux en sens inverse, une seule horloge de 90 s,
-  immobiles si le système demande moins d'animations, sous un voile sombre et la lueur jade ; les
+  développeur, 15/12/2026 ; `PosterWallBackground`, `auth/poster_wall.dart`, d'après une vidéo de la
+  page de connexion de Bingers : grandes affiches (environ trois de front sur un téléphone, 200
+  ailleurs, TV 280) inclinées de 6°, en colonnes qui **montent toutes** lentement (une affiche
+  toutes les 20 s, colonnes décalées en hauteur, une seule horloge), **sur le haut de la page
+  seulement** (60 %), assombries puis fondues dans le fond ; immobiles si le système demande moins
+  d'animations ; les
   affiches sont les films et séries tendance de la semaine sur TMDb, `welcomePostersProvider`,
   `GET /welcome/posters` sans compte, en cache côté API ; aucune : le fond uni ; aussi sous la
   présentation et, plus sombre (`dim`), sous la connexion par e-mail), logo en haut, accroche au
