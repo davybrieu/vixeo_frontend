@@ -32,7 +32,10 @@ enum FramingShape {
   photo('Cadrer la photo', 'Utiliser cette photo', 1, profilePhotoSide, profilePhotoSide),
 
   /// The cover of the profile page: a 3:1 banner, 1,500 × 500 pixels.
-  cover('Cadrer la couverture', 'Utiliser cette image', 3, 1500, 500);
+  cover('Cadrer la couverture', 'Utiliser cette image', 3, 1500, 500),
+
+  /// The banner of a list (developer's request, 15/12/2026): 1.8:1, 1,440 × 800 pixels.
+  banner('Cadrer la bannière', 'Utiliser cette image', 1.8, 1440, 800);
 
   const FramingShape(this.title, this.useLabel, this.aspectRatio, this.width, this.height);
 

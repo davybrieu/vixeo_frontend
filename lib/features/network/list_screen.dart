@@ -1,27 +1,33 @@
 import 'dart:async';
+import 'dart:typed_data';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
+import '../../core/share.dart';
 import '../../core/theme.dart';
-import '../../core/widgets/common.dart';
 import '../../core/widgets/choice.dart';
+import '../../core/widgets/common.dart';
+import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/focusable.dart';
+import '../../core/widgets/menu.dart';
 import '../../core/widgets/page_header.dart';
+import '../catalog/artwork.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/models.dart';
 import '../catalog/paging.dart';
 import '../catalog/widgets.dart' show titlePath;
 import '../library/add_titles_screen.dart' show addTitlesPageProvider;
-import '../profiles/settings_rows.dart';
+import '../messages/widgets.dart' show errorText;
+import '../profiles/profile_photo.dart';
 import '../ratings/rating_view.dart';
 import '../search/filter_bar.dart';
 import '../search/search_filters.dart';
 import '../social/profile_view.dart' show withCatalogDetails;
-import '../messages/widgets.dart' show errorText;
 import 'actions.dart';
 import 'comments.dart';
 import 'network.dart';
@@ -30,11 +36,12 @@ import 'title_picker.dart';
 import 'widgets.dart';
 
 /// A list (`/lists/:id`, vixeo_backend/docs/social.md), like another app's lists (developer's
-/// request, 15/12/2026): the back and « ⋮ » buttons on dark rounds at the top, its banner, its name
-/// in big letters, « 5 séries • 1 film », its author, its description, « J'aime » and comments,
-/// then its titles in the order its author chose (numbered: a « Top 10 » is a list like the others)
-/// and its comments. Empty: a sentence in the middle. « Ajouter des titres », a white button fixed
-/// at the bottom, for its author or anyone when it is open to all ([SocialList.canAdd]).
+/// requests, 15/12/2026): the page's header « Liste » with, on the right, « Modifier », « Partager »
+/// and « Supprimer » (mine) or « Partager » and « ⋮ » (a member's); then its banner, its name, its
+/// description, « 5 séries • 1 film » and its author, « J'aime » and comments, its titles in the
+/// order its author chose (numbered: a « Top 10 » is a list like the others, « Filtrer » and
+/// « Trier » above them) and its comments. Empty: a sentence in the middle. « Ajouter des titres »,
+/// a white button fixed at the bottom, for its author ([SocialList.canAdd]).
 class ListDetailsScreen extends ConsumerStatefulWidget {
   const ListDetailsScreen({super.key, required this.id});
 
@@ -47,8 +54,8 @@ class ListDetailsScreen extends ConsumerStatefulWidget {
 class _ListDetailsScreenState extends ConsumerState<ListDetailsScreen> {
   int _comments = 0;
 
-  /// « Filtrer » and « Trier » at the top right (developer's request, 10/12/2026): by the app,
-  /// the list being whole; « Ordre de la liste » by default, each title keeping its number.
+  /// « Filtrer » and « Trier » above the titles: by the app, the list being whole; « Ordre de la
+  /// liste » by default, each title keeping its number.
   SearchFilters _filters = const SearchFilters();
 
   Future<void> _refresh() async {
@@ -85,19 +92,17 @@ class _ListDetailsScreenState extends ConsumerState<ListDetailsScreen> {
         AspectRatio(aspectRatio: ListCardFrame.aspectRatio, child: ListBanner(list: list)),
         SizedBox(height: layout.space(VxSpace.l)),
       ],
-      Text(list.title, style: VxText.title(layout.size(32, tv: 52)).copyWith(height: 1.15)),
-      SizedBox(height: layout.space(VxSpace.xs)),
-      Text(
-        [list.summary, if (list.openToAll) 'Ouverte aux ajouts de tous'].join(' · '),
-        style: VxText.body(layout.size(15, tv: 22), color: VxColors.textSecondary),
-      ),
-      if (titles.isNotEmpty || !list.isMine) ...[
-        SizedBox(height: layout.space(VxSpace.s)),
-        MemberLine(profile: list.author, at: list.updatedAt),
-      ],
+      // Its name, then its description (developer's request, 15/12/2026).
+      Text(list.title, style: VxText.title(layout.size(28, tv: 46)).copyWith(height: 1.15)),
       if (description.isNotEmpty) ...[
         SizedBox(height: layout.space(VxSpace.s)),
         Text(description, style: VxText.body(layout.bodySize, color: VxColors.textSoft, height: 1.45)),
+      ],
+      SizedBox(height: layout.space(VxSpace.s)),
+      Text(list.summary, style: VxText.body(layout.size(15, tv: 22), color: VxColors.textSecondary)),
+      if (!list.isMine) ...[
+        SizedBox(height: layout.space(VxSpace.s)),
+        MemberLine(profile: list.author, at: list.updatedAt),
       ],
       if (titles.isNotEmpty) ...[
         SizedBox(height: layout.space(VxSpace.xs)),
@@ -109,24 +114,38 @@ class _ListDetailsScreenState extends ConsumerState<ListDetailsScreen> {
               count: count,
               label: '$count ${count > 1 ? 'commentaires' : 'commentaire'}',
             ),
-            const Spacer(),
-            if (!DeviceInfo.isTv)
-              CountAction(
-                icon: Icons.ios_share_rounded,
-                count: 0,
-                label: 'Partager en image',
-                onPressed: () => openStory(context, StoryContent.list(list)),
-              ),
           ],
         ),
         SizedBox(height: layout.sectionGap),
+        // « Filtrer » and « Trier » above the titles.
+        Row(
+          children: [
+            Expanded(
+              child: Text(titleCount(titles.length), style: VxText.title(layout.size(20, tv: 32))),
+            ),
+            SearchFilterButton(
+              filters: _filters,
+              onChanged: (f) => setState(() => _filters = f),
+              kinds: const [SearchKind.all, SearchKind.movie, SearchKind.tv],
+              withRating: true,
+            ),
+            SearchSortButton(
+              filters: _filters,
+              withText: false,
+              onChanged: (f) => setState(() => _filters = f),
+              withRating: true,
+              ownOrder: 'Ordre de la liste',
+            ),
+          ],
+        ),
+        SizedBox(height: layout.titleGap),
         if (filtered && details.isLoading && !details.hasValue)
           const NetworkLoading()
         else if (shown.isEmpty)
           const EmptyState(
             icon: Icons.filter_alt_off_outlined,
             title: 'Aucun résultat',
-            message: 'Aucun titre ne correspond à ces filtres. Modifiez-les avec le bouton en haut à droite.',
+            message: 'Aucun titre ne correspond à ces filtres. Modifiez-les avec le bouton « Filtrer ».',
             fill: false,
           )
         else
@@ -143,93 +162,144 @@ class _ListDetailsScreenState extends ConsumerState<ListDetailsScreen> {
       ],
     ];
 
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: RefreshIndicator(
-            onRefresh: _refresh,
-            child: SafeArea(
-              bottom: false,
-              child: LayoutBuilder(
-                builder: (context, constraints) => ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(
-                    layout.gutter,
-                    VxFloatingBar.heightOf(layout) + layout.space(VxSpace.l),
-                    layout.gutter,
-                    pageBottomPadding(context) + buttonRoom,
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            VxPageHeader(
+              title: 'Liste',
+              back: true,
+              actions: [
+                if (list.isMine)
+                  VxHeaderAction(
+                    icon: Icons.edit_outlined,
+                    label: 'Modifier la liste',
+                    onPressed: () => context.push(ListEditorScreen.editLocation(list.id)),
                   ),
-                  children: [
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: layout.size(720, tv: 1200)),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: content),
+                if (!DeviceInfo.isTv) ListShareButton(list: list),
+                if (list.isMine)
+                  VxHeaderAction(
+                    icon: Icons.delete_outline_rounded,
+                    label: 'Supprimer la liste',
+                    onPressed: () => deleteList(context, ref, list),
+                  )
+                else
+                  VxHeaderAction(
+                    icon: Icons.more_vert_rounded,
+                    label: 'Options de la liste',
+                    onPressed: () => showListMenu(context, ref, list),
+                  ),
+              ],
+            ),
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: RefreshIndicator(
+                      onRefresh: _refresh,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) => ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(
+                            layout.gutter,
+                            layout.space(VxSpace.s),
+                            layout.gutter,
+                            pageBottomPadding(context) + buttonRoom,
+                          ),
+                          children: [
+                            Center(
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(maxWidth: layout.size(720, tv: 1200)),
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: content),
+                              ),
+                            ),
+                            // Empty: « Pas encore de titre dans cette liste. » in the middle of the page.
+                            if (titles.isEmpty)
+                              SizedBox(
+                                height: constraints.maxHeight * 0.55,
+                                child: Center(
+                                  child: Text(
+                                    'Pas encore de titre dans cette liste.',
+                                    textAlign: TextAlign.center,
+                                    style: VxText.body(layout.size(17, tv: 26), color: VxColors.textSecondary),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-                    // Empty: « Pas encore de titre dans cette liste. » in the middle of the page.
-                    if (titles.isEmpty)
-                      SizedBox(
-                        height: constraints.maxHeight * 0.55,
-                        child: Center(
-                          child: Text(
-                            'Pas encore de titre dans cette liste.',
-                            textAlign: TextAlign.center,
-                            style: VxText.body(layout.size(17, tv: 26), color: VxColors.textSecondary),
+                  ),
+                  if (list.canAdd)
+                    Positioned(
+                      left: layout.gutter,
+                      right: layout.gutter,
+                      bottom: bottomInset + layout.space(VxSpace.m),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: layout.size(720, tv: 1200)),
+                          child: _AddTitlesButton(
+                            autofocus: layout.isLarge,
+                            onPressed: () => openListAddTitles(context, ref, list),
                           ),
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
-          ),
+          ],
         ),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: VxFloatingBar(
-            backAutofocus: layout.isLarge && !list.canAdd,
-            actions: [
-              if (titles.isNotEmpty) ...[
-                SearchFilterButton(
-                  filters: _filters,
-                  onChanged: (f) => setState(() => _filters = f),
-                  kinds: const [SearchKind.all, SearchKind.movie, SearchKind.tv],
-                  withRating: true,
-                ),
-                SearchSortButton(
-                  filters: _filters,
-                  withText: false,
-                  onChanged: (f) => setState(() => _filters = f),
-                  withRating: true,
-                  ownOrder: 'Ordre de la liste',
-                ),
-              ],
-              VxHeaderAction(
-                icon: Icons.more_vert_rounded,
-                label: 'Options de la liste',
-                onPressed: () => showListMenu(context, ref, list),
+      ),
+    );
+  }
+}
+
+/// « Partager la liste » (developer's request, 15/12/2026), the same drop-down as « Partager » of a
+/// title or a profile: « Partager via… » (Android's share sheet), « Envoyer à un ami », « Copier le
+/// lien » (`share_url`: `vixeo.app/lists/12`) and « Partager en image ».
+class ListShareButton extends ConsumerWidget {
+  const ListShareButton({super.key, required this.list});
+
+  final SocialList list;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sharer = ref.watch(linkSharerProvider);
+    final url = list.shareUrl;
+    final message = 'La liste « ${list.title} » sur Vixeo';
+    return Builder(
+      builder: (anchor) => VxHeaderAction(
+        icon: Icons.share_outlined,
+        label: 'Partager la liste',
+        onPressed: () => showVxMenu(
+          anchor,
+          label: 'Partager la liste',
+          items: [
+            if (url != null && sharer.hasShareSheet)
+              vxMenuItem(
+                Icons.ios_share_rounded,
+                'Partager via…',
+                () => shareLink(ref, context, url: url, message: message, subject: 'Vixeo'),
               ),
-            ],
-          ),
+            if (canRecommend(ref))
+              vxMenuItem(
+                Icons.send_outlined,
+                'Envoyer à un ami',
+                () => recommendToFriend(context, (type: 'list', id: '${list.id}', label: 'la liste « ${list.title} »')),
+              ),
+            if (url != null)
+              vxMenuItem(Icons.link_rounded, 'Copier le lien', () async {
+                await Clipboard.setData(ClipboardData(text: url));
+                if (context.mounted) showVxSnack(context, 'Lien copié', icon: Icons.link_rounded);
+              }),
+            if (list.items?.isNotEmpty ?? list.itemsCount > 0)
+              vxMenuItem(Icons.image_outlined, 'Partager en image', () => openStory(context, StoryContent.list(list))),
+          ],
         ),
-        if (list.canAdd)
-          Positioned(
-            left: layout.gutter,
-            right: layout.gutter,
-            bottom: bottomInset + layout.space(VxSpace.m),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: layout.size(720, tv: 1200)),
-                child: _AddTitlesButton(
-                  autofocus: layout.isLarge,
-                  onPressed: () => openListAddTitles(context, ref, list),
-                ),
-              ),
-            ),
-          ),
-      ],
+      ),
     );
   }
 }
@@ -581,12 +651,16 @@ class _ListEditorScreenState extends ConsumerState<ListEditorScreen> {
   late final _title = TextEditingController(text: widget.title ?? '');
   final _description = TextEditingController();
   final _items = <MediaItem>[];
-  ListTitleType _type = ListTitleType.all;
-  bool _openToAll = false;
 
-  /// The banner chosen (`movie:550`) and its picture; null: automatic.
+  /// The banner (developer's request, 15/12/2026): automatic, an image of a movie or a series
+  /// ([_banner] `movie:550` and [_bannerImage] its TMDb path), or a photo imported ([_bannerPng]
+  /// framed now, or [_imported] already on the list). [_bannerUrl]: the picture shown.
   String? _banner;
+  String? _bannerImage;
   String? _bannerUrl;
+  Uint8List? _bannerPng;
+  bool _imported = false;
+  bool _wasImported = false;
   bool _loaded = false;
   bool _saving = false;
   Object? _error;
@@ -613,10 +687,9 @@ class _ListEditorScreenState extends ConsumerState<ListEditorScreen> {
         _title.text = list.title;
         _description.text = list.description ?? '';
         _items.addAll(list.items ?? const []);
-        _type = list.titleType;
-        _openToAll = list.openToAll;
         _banner = list.bannerItem;
         _bannerUrl = list.bannerUrl;
+        _imported = _wasImported = list.bannerImported;
       } else if (widget.item case final item?) {
         final parts = item.split(':');
         final id = int.tryParse(parts.length == 2 ? parts[1] : '');
@@ -644,27 +717,55 @@ class _ListEditorScreenState extends ConsumerState<ListEditorScreen> {
     setState(() => _items.insert(target, _items.removeAt(index)));
   }
 
+  /// « Automatique », « Depuis un film ou une série » (then one of its images) or « Importer une
+  /// photo » (then its framing, 1.8:1).
   Future<void> _chooseBanner() async {
-    final choice = await showVxChoice<bool>(
+    final current = _bannerPng != null || _imported
+        ? 2
+        : _banner != null
+        ? 1
+        : 0;
+    final choice = await showVxChoice<int>(
       context,
       title: 'Bannière',
-      options: const [(false, 'Automatique'), (true, 'Choisir un titre')],
-      selected: _banner != null,
+      options: [
+        (0, 'Automatique'),
+        (1, 'Depuis un film ou une série'),
+        if (canChooseProfilePhoto) (2, 'Importer une photo'),
+      ],
+      selected: current,
     );
     if (choice == null || !mounted) return;
-    if (choice.$1 != true) {
-      setState(() {
-        _banner = null;
-        _bannerUrl = null;
-      });
-      return;
+    switch (choice.$1) {
+      case 0:
+        setState(() {
+          _banner = _bannerImage = _bannerUrl = null;
+          _bannerPng = null;
+          _imported = false;
+        });
+      case 1:
+        final title = await pickTitle(context, title: 'Bannière : un film ou une série');
+        if (title == null || !mounted) return;
+        final image = await Navigator.of(context, rootNavigator: true).push<TitleImage>(
+          MaterialPageRoute(builder: (_) => BannerImagePicker(title: title)),
+        );
+        if (image == null || !mounted) return;
+        setState(() {
+          _banner = itemIdOf(title.type, title.id);
+          _bannerImage = image.path;
+          _bannerUrl = image.url;
+          _bannerPng = null;
+          _imported = false;
+        });
+      case 2:
+        final png = await chooseProfileImage(context, FramingShape.banner);
+        if (png == null || !mounted) return;
+        setState(() {
+          _bannerPng = png;
+          _banner = _bannerImage = _bannerUrl = null;
+          _imported = false;
+        });
     }
-    final title = await pickTitle(context, title: 'Image de la bannière');
-    if (title == null || !mounted) return;
-    setState(() {
-      _banner = itemIdOf(title.type, title.id);
-      _bannerUrl = title.backdropUrl ?? title.posterUrl;
-    });
   }
 
   Future<void> _save() async {
@@ -678,10 +779,7 @@ class _ListEditorScreenState extends ConsumerState<ListEditorScreen> {
     final router = GoRouter.of(context);
     setState(() => _saving = true);
     final repository = ref.read(networkRepositoryProvider);
-    final items = [
-      for (final item in _items)
-        if (_type.takes(item.type)) itemIdOf(item.type, item.id),
-    ];
+    final items = [for (final item in _items) itemIdOf(item.type, item.id)];
     final description = _description.text.trim();
     try {
       final saved = _editing
@@ -690,18 +788,22 @@ class _ListEditorScreenState extends ConsumerState<ListEditorScreen> {
               title: title,
               description: description.isEmpty ? null : description,
               items: items,
-              titleType: _type,
-              openToAll: _openToAll,
               banner: _banner,
+              bannerImage: _bannerImage,
             )
           : await repository.createList(
               title: title,
               description: description.isEmpty ? null : description,
               items: items,
-              titleType: _type,
-              openToAll: _openToAll,
               banner: _banner,
+              bannerImage: _bannerImage,
             );
+      // The photo imported, sent once the list exists; « Automatique »: the old one removed.
+      if (_bannerPng case final png?) {
+        await repository.uploadListBanner(saved.id, png);
+      } else if (_wasImported && !_imported && _banner == null) {
+        await repository.deleteListBanner(saved.id);
+      }
       ref.invalidate(myListsProvider);
       ref.invalidate(sortedListsProvider);
       ref.invalidate(memberListsProvider);
@@ -730,10 +832,9 @@ class _ListEditorScreenState extends ConsumerState<ListEditorScreen> {
         children: [NetworkLoading(error: _error, onRetry: _load)],
       );
     }
-    final mark = layout.size(20, tv: 32);
     final fieldGap = layout.size(24, tv: 36);
     final fieldStyle = VxText.body(layout.size(16, tv: 26));
-    final kept = [for (final item in _items) if (_type.takes(item.type)) item];
+    final kept = _items;
     final automatic = [
       for (final item in kept) ?(item.backdropUrl ?? item.posterUrl),
     ];
@@ -754,7 +855,12 @@ class _ListEditorScreenState extends ConsumerState<ListEditorScreen> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (_bannerUrl != null || automatic.isNotEmpty)
+                if (_bannerPng case final png?)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(layout.size(VxRadius.card, tv: VxRadius.cardTv)),
+                    child: Image.memory(png, fit: BoxFit.cover),
+                  )
+                else if (_bannerUrl != null || automatic.isNotEmpty)
                   SlantedImages(urls: _bannerUrl != null ? [_bannerUrl!] : automatic)
                 else
                   Container(
@@ -775,7 +881,9 @@ class _ListEditorScreenState extends ConsumerState<ListEditorScreen> {
                     ),
                     child: VxHeaderAction(
                       icon: Icons.edit_rounded,
-                      label: _banner == null ? 'Bannière : automatique. Changer' : 'Changer la bannière',
+                      label: _banner == null && _bannerPng == null && !_imported
+                          ? 'Bannière : automatique. Changer'
+                          : 'Changer la bannière',
                       onPressed: _chooseBanner,
                     ),
                   ),
@@ -811,31 +919,6 @@ class _ListEditorScreenState extends ConsumerState<ListEditorScreen> {
           ),
         ),
         SizedBox(height: fieldGap),
-        SettingsGroup(
-          title: 'Type de titre',
-          children: [
-            for (final type in ListTitleType.values)
-              SettingsTile(
-                title: type.label,
-                semanticLabel: type == _type ? '${type.label}, choisi' : type.label,
-                onPressed: () => setState(() => _type = type),
-                trailing: type == _type
-                    ? Icon(Icons.check_rounded, size: mark, color: VxColors.accent)
-                    : SizedBox.square(dimension: mark),
-              ),
-          ],
-        ),
-        SettingsGroup(
-          footer: 'Tous ceux qui voient la liste pourront y ajouter des titres, et retirer ceux qu’ils ont ajoutés.',
-          last: !_editing || kept.isEmpty,
-          children: [
-            SettingsSwitchTile(
-              title: 'Autoriser les ajouts de tous',
-              value: _openToAll,
-              onChanged: (value) => setState(() => _openToAll = value),
-            ),
-          ],
-        ),
         if (_editing && kept.isNotEmpty) ...[
           SectionHeader(titleCount(kept.length), padding: EdgeInsets.only(bottom: layout.titleGap)),
           Padding(
@@ -847,19 +930,88 @@ class _ListEditorScreenState extends ConsumerState<ListEditorScreen> {
             ),
           ),
           for (final (i, item) in _items.indexed)
-            if (_type.takes(item.type))
-              Padding(
-                padding: EdgeInsets.only(bottom: layout.space(VxSpace.xs)),
-                child: _EditorRow(
-                  item: item,
-                  rank: kept.indexOf(item) + 1,
-                  onUp: i == 0 ? null : () => _move(i, -1),
-                  onDown: i == _items.length - 1 ? null : () => _move(i, 1),
-                  onRemove: () => setState(() => _items.removeAt(i)),
-                ),
+            Padding(
+              padding: EdgeInsets.only(bottom: layout.space(VxSpace.xs)),
+              child: _EditorRow(
+                item: item,
+                rank: i + 1,
+                onUp: i == 0 ? null : () => _move(i, -1),
+                onDown: i == _items.length - 1 ? null : () => _move(i, 1),
+                onRemove: () => setState(() => _items.removeAt(i)),
               ),
+            ),
         ],
       ],
+    );
+  }
+}
+
+/// The images of a movie or a series to choose its banner from (developer's request, 15/12/2026):
+/// its usual backdrop first, then TMDb's other backdrops (`GET /catalog/{type}/{id}/images`). A
+/// press gives the image back.
+class BannerImagePicker extends ConsumerWidget {
+  const BannerImagePicker({super.key, required this.title});
+
+  final MediaItem title;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final layout = Layout.of(context);
+    final images = ref.watch(titleImagesProvider((title.type, title.id)));
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            VxPageHeader(title: title.title, back: true),
+            Expanded(
+              child: AsyncView(
+                value: images,
+                onRetry: () => ref.invalidate(titleImagesProvider((title.type, title.id))),
+                data: (images) {
+                  final fallback = images.defaults[ArtworkKind.backdrop];
+                  final all = [
+                    ?fallback,
+                    for (final image in images.images[ArtworkKind.backdrop]!)
+                      if (image.path != fallback?.path) image,
+                  ];
+                  if (all.isEmpty) {
+                    return const EmptyState(
+                      icon: Icons.image_not_supported_outlined,
+                      title: 'Aucune image',
+                      message: 'Ce titre n’a pas d’image de fond. Choisissez-en un autre.',
+                    );
+                  }
+                  return FocusTraversalGroup(
+                    policy: vxTraversalPolicy,
+                    child: GridView.builder(
+                      padding: EdgeInsets.fromLTRB(layout.gutter, 0, layout.gutter, pageBottomPadding(context)),
+                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: layout.isLarge ? layout.tv(480) : (layout.isPhone ? 220.0 : 280.0),
+                        childAspectRatio: ListCardFrame.aspectRatio,
+                        crossAxisSpacing: layout.cardGap,
+                        mainAxisSpacing: layout.cardGap,
+                      ),
+                      itemCount: all.length,
+                      itemBuilder: (context, i) => VxFocusable(
+                        autofocus: i == 0,
+                        borderRadius: layout.size(VxRadius.card, tv: VxRadius.cardTv),
+                        semanticLabel: 'Image ${i + 1}',
+                        onPressed: () => Navigator.of(context).pop(all[i]),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(layout.size(VxRadius.card, tv: VxRadius.cardTv)),
+                          child: NetImage(url: all[i].url, seed: title.id + i),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

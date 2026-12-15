@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 // The social network of movies and TV shows (vixeo_backend/docs/social.md): every publication is
 // about a title (a review, a title watched or liked, a list), the conversation is in the
 // comments. This file holds the models, the API calls and the providers; the pages are beside it.
@@ -119,6 +121,8 @@ class SocialList {
     this.backdrops = const [],
     this.bannerUrl,
     this.bannerItem,
+    this.bannerImported = false,
+    this.shareUrl,
     this.titleType = ListTitleType.all,
     this.openToAll = false,
     this.canAdd = false,
@@ -150,6 +154,8 @@ class SocialList {
     ],
     bannerUrl: json['banner_url'] as String?,
     bannerItem: json['banner_item'] as String?,
+    bannerImported: json['banner_imported'] as bool? ?? false,
+    shareUrl: json['share_url'] as String?,
     titleType: ListTitleType.of(json['title_type'] as String?),
     openToAll: json['open_to_all'] as bool? ?? false,
     canAdd: json['can_add'] as bool? ?? (json['is_mine'] as bool? ?? false),
@@ -190,6 +196,12 @@ class SocialList {
   final String? bannerUrl;
   final String? bannerItem;
 
+  /// The banner is an image imported from a device.
+  final bool bannerImported;
+
+  /// Its page, to share (`vixeo.app/lists/12`).
+  final String? shareUrl;
+
   /// The titles it takes (« Type de titre »).
   final ListTitleType titleType;
 
@@ -228,6 +240,8 @@ class SocialList {
     backdrops: backdrops,
     bannerUrl: bannerUrl,
     bannerItem: bannerItem,
+    bannerImported: bannerImported,
+    shareUrl: shareUrl,
     titleType: titleType,
     openToAll: openToAll,
     canAdd: canAdd,
@@ -614,6 +628,7 @@ class NetworkRepository {
     ListTitleType titleType = ListTitleType.all,
     bool openToAll = false,
     String? banner,
+    String? bannerImage,
   }) async => SocialList.fromJson(
     (await _api.post(
           '/social/lists',
@@ -624,6 +639,7 @@ class NetworkRepository {
             'title_type': titleType.api,
             'open_to_all': openToAll,
             'banner': banner,
+            'banner_image': ?bannerImage,
           },
         ))['data']
         as Map<String, dynamic>,
@@ -639,6 +655,7 @@ class NetworkRepository {
     ListTitleType? titleType,
     bool? openToAll,
     String? banner,
+    String? bannerImage,
   }) async => SocialList.fromJson(
     (await _api.put(
           '/social/lists/$id',
@@ -649,10 +666,27 @@ class NetworkRepository {
             'title_type': ?titleType?.api,
             'open_to_all': ?openToAll,
             'banner': banner,
+            'banner_image': ?bannerImage,
           },
         ))['data']
         as Map<String, dynamic>,
   );
+
+  /// [png] becomes the banner of list [id] (an image of the device, framed by the app).
+  Future<SocialList> uploadListBanner(int id, Uint8List png) async => SocialList.fromJson(
+    (await _api.upload(
+          '/social/lists/$id/banner',
+          field: 'banner',
+          stream: () => Stream.value(png),
+          length: png.length,
+          filename: 'banner.png',
+        ))['data']
+        as Map<String, dynamic>,
+  );
+
+  /// The imported banner of list [id] is removed: automatic again.
+  Future<SocialList> deleteListBanner(int id) async =>
+      SocialList.fromJson((await _api.delete('/social/lists/$id/banner'))['data'] as Map<String, dynamic>);
 
   Future<void> deleteList(int id) => _api.delete('/social/lists/$id');
 
