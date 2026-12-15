@@ -109,70 +109,123 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       padding: EdgeInsets.symmetric(horizontal: layout.gutter),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                        // The logo at the top, the tagline in the middle, the buttons at the bottom.
+                        // Like bingers.com: the logo at the top left, then at the bottom, aligned left,
+                        // the tagline, a title and an introduction, and the buttons.
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             // Away from the status bar (developer's request, 11/12/2026: it touched the top).
-                            const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: VxLogo(size: 32))),
-                            const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: _Tagline()),
-                            Padding(padding: const EdgeInsets.only(bottom: 24), child: buttons),
+                            const Padding(
+                              padding: EdgeInsets.only(top: 40),
+                              child: Align(alignment: Alignment.centerLeft, child: VxLogo(size: 32)),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 48, bottom: 24),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const _Tagline(),
+                                  const SizedBox(height: 32),
+                                  _Intro(social: social),
+                                  const SizedBox(height: 24),
+                                  buttons,
+                                ],
+                              ),
+                            ),
                           ],
                         ),
                       ),
                     ),
                   )
-                : Stack(
-                    children: [
-                      Center(
-                        child: SingleChildScrollView(
-                          padding: EdgeInsets.symmetric(horizontal: layout.gutter, vertical: 40),
-                          child: Column(
-                            children: [
-                              VxLogo(size: layout.isLarge ? layout.tv(60).clamp(34, 64).toDouble() : 44),
-                              SizedBox(height: layout.isLarge ? layout.tv(56) : 40),
-                              const _Tagline(),
-                              SizedBox(height: layout.isLarge ? layout.tv(64) : 48),
-                              Wrap(
-                                alignment: WrapAlignment.center,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: 48,
-                                runSpacing: 40,
-                                children: [
-                                  // TV / large screen: sign in from a phone by typing the code.
-                                  if (layout.isLarge)
-                                    SizedBox(width: layout.tv(620).clamp(400, 640).toDouble(), child: const TvCodeCard()),
-                                  SizedBox(
-                                    width: layout.isLarge ? layout.tv(560).clamp(360, 560).toDouble() : 420,
-                                    child: buttons,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
+                : Center(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.symmetric(horizontal: layout.gutter, vertical: 40),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: _largeWidth(layout)),
+                        // Aligned left, like the phone (developer's request, 15/12/2026).
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            VxLogo(size: layout.isLarge ? layout.tv(60).clamp(34, 64).toDouble() : 44),
+                            SizedBox(height: layout.isLarge ? layout.tv(56) : 40),
+                            const _Tagline(),
+                            SizedBox(height: layout.isLarge ? layout.tv(40) : 32),
+                            _Intro(social: social),
+                            SizedBox(height: layout.isLarge ? layout.tv(48) : 32),
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.start,
+                              spacing: 48,
+                              runSpacing: 40,
+                              children: [
+                                // TV / large screen: sign in from a phone by typing the code.
+                                if (layout.isLarge) SizedBox(width: _cardWidth(layout), child: const TvCodeCard()),
+                                SizedBox(width: _buttonsWidth(layout), child: buttons),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
           ),
         ],
       ),
     );
   }
+
+  static double _cardWidth(Layout layout) => layout.tv(620).clamp(400, 640).toDouble();
+  static double _buttonsWidth(Layout layout) => layout.isLarge ? layout.tv(560).clamp(360, 560).toDouble() : 420;
+  static double _largeWidth(Layout layout) =>
+      layout.isLarge ? _cardWidth(layout) + 48 + _buttonsWidth(layout) : _buttonsWidth(layout);
 }
 
-/// Two lines in the middle of the page.
+/// The tagline, aligned left: the first line white, the second grey (like bingers.com).
 class _Tagline extends StatelessWidget {
   const _Tagline();
 
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    return Text(
-      'Regardez vos films et vos séries\nPartagez vos avis avec la communauté',
-      textAlign: TextAlign.center,
-      style: VxText.title(layout.isLarge ? layout.tv(54) : 24).copyWith(height: 1.3),
+    final size = layout.isLarge ? layout.tv(54) : 24.0;
+    return Text.rich(
+      TextSpan(
+        children: [
+          const TextSpan(text: 'Regardez vos films et vos séries\n'),
+          TextSpan(
+            text: 'Partagez vos avis avec la communauté',
+            style: VxText.title(size, color: VxColors.textMuted),
+          ),
+        ],
+      ),
+      style: VxText.title(size).copyWith(height: 1.3),
+    );
+  }
+}
+
+/// A title and an introduction under the tagline, smaller and not bold (developer's request,
+/// 15/12/2026, like « Sign in » on bingers.com).
+class _Intro extends StatelessWidget {
+  const _Intro({required this.social});
+
+  final bool social;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Connexion', style: VxText.title(layout.isLarge ? layout.tv(36) : 20, weight: FontWeight.w400)),
+        SizedBox(height: layout.isLarge ? layout.tv(12) : 8),
+        Text(
+          social
+              ? 'Connectez-vous ou créez votre compte avec Google, Apple ou votre adresse e-mail. '
+                    'C’est gratuit.'
+              : 'Connectez-vous ou créez votre compte avec votre adresse e-mail. C’est gratuit.',
+          style: VxText.body(layout.isLarge ? layout.tv(22) : 14, color: VxColors.textMuted, height: 1.45),
+        ),
+      ],
     );
   }
 }
@@ -233,7 +286,6 @@ class _WelcomeButtons extends StatelessWidget {
             SizedBox(height: layout.isLarge ? layout.tv(28) : 20),
             Text(
               'Vixeo ne reçoit de Google ou d’Apple que votre nom et votre adresse e-mail.',
-              textAlign: TextAlign.center,
               style: VxText.body(layout.isLarge ? layout.tv(20) : 13, color: VxColors.textMuted, height: 1.4),
             ),
           ],

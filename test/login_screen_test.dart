@@ -110,6 +110,11 @@ void main() {
     expect(find.text('Continuer avec Google'), findsOneWidget);
     expect(find.text('Continuer avec Apple'), findsOneWidget);
     expect(find.text('Continuer avec l’e-mail'), findsOneWidget);
+    // Like bingers.com: a title and an introduction, aligned left with the buttons.
+    expect(find.text('Connexion'), findsOneWidget);
+    final title = tester.getTopLeft(find.text('Connexion'));
+    final email = tester.getTopLeft(find.text('Continuer avec l’e-mail').hitTestable());
+    expect(title.dx, lessThan(email.dx));
   });
 
   testWidgets('email sign-in sends and verifies a six-digit code without opening a browser', (tester) async {
