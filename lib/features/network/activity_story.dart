@@ -674,7 +674,7 @@ class _Picture extends StatelessWidget {
                 for (final (i, url) in images.indexed)
                   Positioned.fill(
                     child: ClipPath(
-                      clipper: _Slant(
+                      clipper: SlantClipper(
                         left: i == 0 ? null : part * i,
                         right: i == images.length - 1 ? null : part * (i + 1),
                         slant: slant,
@@ -690,31 +690,6 @@ class _Picture extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A band between two slanted lines (null: the edge), a thin [gap] on each side.
-class _Slant extends CustomClipper<Path> {
-  const _Slant({required this.left, required this.right, required this.slant, required this.gap});
-
-  final double? left;
-  final double? right;
-  final double slant;
-  final double gap;
-
-  @override
-  Path getClip(Size size) {
-    final l = left;
-    final r = right;
-    return Path()
-      ..moveTo(l == null ? 0 : l + slant + gap, 0)
-      ..lineTo(r == null ? size.width : r + slant - gap, 0)
-      ..lineTo(r == null ? size.width : r - slant - gap, size.height)
-      ..lineTo(l == null ? 0 : l - slant + gap, size.height)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(_Slant old) => old.left != left || old.right != right || old.slant != slant;
 }
 
 /// A sentence in the middle (nothing to show, an error).

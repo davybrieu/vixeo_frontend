@@ -113,7 +113,15 @@ class SocialList {
     required this.title,
     this.description,
     this.itemsCount = 0,
+    this.moviesCount = 0,
+    this.showsCount = 0,
     this.cover = const [],
+    this.backdrops = const [],
+    this.bannerUrl,
+    this.bannerItem,
+    this.titleType = ListTitleType.all,
+    this.openToAll = false,
+    this.canAdd = false,
     this.likesCount = 0,
     this.liked = false,
     this.commentsCount = 0,
@@ -121,6 +129,7 @@ class SocialList {
     this.updatedAt,
     this.contains = false,
     this.items,
+    this.removable = const {},
   });
 
   factory SocialList.fromJson(Map<String, dynamic> json) => SocialList(
@@ -129,10 +138,21 @@ class SocialList {
     title: json['title'] as String? ?? '',
     description: json['description'] as String?,
     itemsCount: json['items_count'] as int? ?? 0,
+    moviesCount: json['movies_count'] as int? ?? 0,
+    showsCount: json['shows_count'] as int? ?? 0,
     cover: [
       for (final url in json['cover'] as List? ?? const [])
         if (url is String) url,
     ],
+    backdrops: [
+      for (final url in json['backdrops'] as List? ?? const [])
+        if (url is String) url,
+    ],
+    bannerUrl: json['banner_url'] as String?,
+    bannerItem: json['banner_item'] as String?,
+    titleType: ListTitleType.of(json['title_type'] as String?),
+    openToAll: json['open_to_all'] as bool? ?? false,
+    canAdd: json['can_add'] as bool? ?? (json['is_mine'] as bool? ?? false),
     likesCount: json['likes_count'] as int? ?? 0,
     liked: json['liked'] as bool? ?? false,
     commentsCount: json['comments_count'] as int? ?? 0,
@@ -140,6 +160,11 @@ class SocialList {
     updatedAt: _date(json['updated_at']),
     contains: json['contains'] as bool? ?? false,
     items: json['items'] is List ? _list(json['items'], titleCardOf) : null,
+    removable: {
+      for (final item in json['items'] as List? ?? const [])
+        if (item is Map && (item['can_remove'] as bool? ?? json['is_mine'] == true) && item['item_id'] is String)
+          item['item_id'] as String,
+    },
   );
 
   final int id;
@@ -148,11 +173,31 @@ class SocialList {
   final String? description;
   final int itemsCount;
 
+  /// Its movies and TV shows (« 5 séries • 1 film »).
+  final int moviesCount;
+  final int showsCount;
+
   /// Titles in a list, at most.
   static const maxItems = 100;
 
   /// Posters of its first 4 titles.
   final List<String> cover;
+
+  /// The automatic banner: the backdrops of its first 3 titles, side by side on a slant.
+  final List<String> backdrops;
+
+  /// The banner chosen (the backdrop of [bannerItem]); null: automatic.
+  final String? bannerUrl;
+  final String? bannerItem;
+
+  /// The titles it takes (« Type de titre »).
+  final ListTitleType titleType;
+
+  /// « Autoriser les ajouts de tous ».
+  final bool openToAll;
+
+  /// The active profile may add titles: its list, or one open to all.
+  final bool canAdd;
   final int likesCount;
   final bool liked;
   final int commentsCount;
@@ -165,8 +210,11 @@ class SocialList {
   /// Its titles in order (an opened list); null in a list of lists.
   final List<MediaItem>? items;
 
-  /// « 7 titres », « 1 titre », « Aucun titre ».
-  String get summary => titleCount(itemsCount);
+  /// The titles (`movie:550`) the active profile may take out (its list, or those it added).
+  final Set<String> removable;
+
+  /// « 5 séries • 1 film », like the other app's lists.
+  String get summary => listCount(showsCount: showsCount, moviesCount: moviesCount, total: itemsCount);
 
   SocialList copyWith({bool? liked, int? likesCount, int? commentsCount}) => SocialList(
     id: id,
@@ -174,7 +222,15 @@ class SocialList {
     title: title,
     description: description,
     itemsCount: itemsCount,
+    moviesCount: moviesCount,
+    showsCount: showsCount,
     cover: cover,
+    backdrops: backdrops,
+    bannerUrl: bannerUrl,
+    bannerItem: bannerItem,
+    titleType: titleType,
+    openToAll: openToAll,
+    canAdd: canAdd,
     likesCount: likesCount ?? this.likesCount,
     liked: liked ?? this.liked,
     commentsCount: commentsCount ?? this.commentsCount,
@@ -182,7 +238,36 @@ class SocialList {
     updatedAt: updatedAt,
     contains: contains,
     items: items,
+    removable: removable,
   );
+}
+
+/// The titles a list takes (« Type de titre », developer's request, 15/12/2026).
+enum ListTitleType {
+  all('all', 'Les deux'),
+  tv('tv', 'Séries TV'),
+  movie('movie', 'Films');
+
+  const ListTitleType(this.api, this.label);
+
+  final String api;
+  final String label;
+
+  static ListTitleType of(String? value) => values.where((t) => t.api == value).firstOrNull ?? all;
+
+  /// Whether a title of [type] goes in.
+  bool takes(MediaType type) => switch (this) {
+    all => true,
+    tv => type == MediaType.tv,
+    movie => type == MediaType.movie,
+  };
+}
+
+/// « 5 séries • 1 film », « 1 série • 0 film »; [total] when the API gave no count per type (an
+/// older one): « 7 titres ».
+String listCount({required int showsCount, required int moviesCount, int? total}) {
+  if (showsCount == 0 && moviesCount == 0 && (total ?? 0) > 0) return titleCount(total!);
+  return '$showsCount ${showsCount > 1 ? 'séries' : 'série'} • $moviesCount ${moviesCount > 1 ? 'films' : 'film'}';
 }
 
 /// « 7 titres », « 1 titre », « Aucun titre ».
@@ -521,21 +606,53 @@ class NetworkRepository {
   Future<SocialList> list(int id) async =>
       SocialList.fromJson((await _api.get('/social/lists/$id'))['data'] as Map<String, dynamic>);
 
-  Future<SocialList> createList({required String title, String? description, List<String> items = const []}) async =>
-      SocialList.fromJson(
-        (await _api.post('/social/lists', body: {'title': title, 'description': description, 'items': items}))['data']
-            as Map<String, dynamic>,
-      );
+  /// Creates a list: [titleType], [openToAll] and [banner] (`movie:550`; null: automatic).
+  Future<SocialList> createList({
+    required String title,
+    String? description,
+    List<String> items = const [],
+    ListTitleType titleType = ListTitleType.all,
+    bool openToAll = false,
+    String? banner,
+  }) async => SocialList.fromJson(
+    (await _api.post(
+          '/social/lists',
+          body: {
+            'title': title,
+            'description': description,
+            'items': items,
+            'title_type': titleType.api,
+            'open_to_all': openToAll,
+            'banner': banner,
+          },
+        ))['data']
+        as Map<String, dynamic>,
+  );
 
-  /// Changes a list; [items] (all of them, in order) when given.
-  Future<SocialList> updateList(int id, {required String title, String? description, List<String>? items}) async =>
-      SocialList.fromJson(
-        (await _api.put(
-              '/social/lists/$id',
-              body: {'title': title, 'description': description, 'items': ?items},
-            ))['data']
-            as Map<String, dynamic>,
-      );
+  /// Changes a list; [items] (all of them, in order) when given; the banner always (null:
+  /// automatic).
+  Future<SocialList> updateList(
+    int id, {
+    required String title,
+    String? description,
+    List<String>? items,
+    ListTitleType? titleType,
+    bool? openToAll,
+    String? banner,
+  }) async => SocialList.fromJson(
+    (await _api.put(
+          '/social/lists/$id',
+          body: {
+            'title': title,
+            'description': description,
+            'items': ?items,
+            'title_type': ?titleType?.api,
+            'open_to_all': ?openToAll,
+            'banner': banner,
+          },
+        ))['data']
+        as Map<String, dynamic>,
+  );
 
   Future<void> deleteList(int id) => _api.delete('/social/lists/$id');
 

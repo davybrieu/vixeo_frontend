@@ -498,7 +498,10 @@ lib/
   `GET /social/friends/watched?type=`, clés `friends_movie` / `friends_tv`), **tout en haut**, avant
   les films tendances (films puis séries ; demande du développeur, 07/12/2026),
   seulement quand un compte suivi a vu quelque chose ; « Voir tout » : `TitleListScreen` avec la liste
-  `friends` (`friendsWatchedList`) ; rangées à trier et masquer comme les autres.
+  `friends` (`friendsWatchedList`) ; rangées à trier et masquer comme les autres. **Sous chaque affiche,
+  les avatars des amis qui l'ont vu** (demande du développeur, 15/12/2026 ; `meta.watched_by` de l'API,
+  `friendsWatched` du dépôt, `PosterExtras.watchers`, `CardWatchers` : 3 au plus, qui se chevauchent, à
+  la place de la date ; tablette et TV : en bas de l'affiche).
 - **Stories et « Listes en tendance » sur l'accueil** (demande du développeur, 11/12/2026 ;
   `network/home_social.dart` ; API : `vixeo_backend/docs/social.md`) : avec le réseau social
   (`socialAvailable`), **pas sur TV**. **Stories** (`HomeStoriesRow`, sous le carrousel du téléphone,
@@ -818,6 +821,24 @@ lib/
     2026 »… ; **plus de type « top 10 » / « liste »** : un « Top 10 » est une liste comme les
     autres), titres choisis par `pickTitle` et rangés avec « monter » / « descendre » / « retirer »
     (des boutons : télécommande) ; J'aime (`ListLikeButton`), commentaires.
+  - **Listes façon Bingers** (demande du développeur, 15/12/2026 ; API : `vixeo_backend/docs/social.md`) :
+    carte `ListCard` / `ListCardFrame` (`network/widgets.dart`) = bannière `ListBanner` (`banner_url`
+    choisie, sinon `SlantedImages` : les images de fond `backdrops` des 3 premiers titres coupées en biais,
+    `SlantClipper`, aussi dans les stories), nom, « 5 séries • 1 film » (`listCount`, `movies_count` /
+    `shows_count`) ; page de profil : une rangée de cartes (`ProfileListsSection`, « À voir » d'abord,
+    `WatchlistCard`, puis un « + » en pointillés pour moi) ; « Mes listes » : grandes cartes l'une sous
+    l'autre ; « Listes en tendance » : les mêmes cartes avec l'auteur ; le fil : `ListPost` avec la
+    bannière. **Page d'une liste** (`ListDetailsScreen`) : `VxFloatingBar` (retour, « Filtrer », « Trier »,
+    « ⋮ »), bannière, nom en grand, résumé (« Ouverte aux ajouts de tous »), auteur, description, J'aime,
+    titres numérotés, commentaires ; vide : « Pas encore de titre dans cette liste. » au milieu ;
+    **« + Ajouter des titres »** (bouton blanc fixé en bas, `SocialList.canAdd` : la mienne, ou ouverte à
+    tous) ouvre `ListAddTitlesScreen` (recherche, filtres et tri, seulement le type de titres de la liste ;
+    « + » ou coche par titre, envoyé tout de suite, retrait de ce que je peux retirer, `removable`).
+    **« Créer une liste » / « Modifier la liste »** (`ListEditorScreen`) : « BANNIÈRE » (« Automatique » ou
+    « Choisir un titre », crayon), « NOM », « DESCRIPTION », « TYPE DE TITRE » (`ListTitleType` : Les deux,
+    Séries TV, Films ; coche verte), « Autoriser les ajouts de tous » (`open_to_all`), coche en haut à droite
+    (`VxConfirmButton`) ; en modifiant, les titres à ranger. Tests : `test/network_test.dart`,
+    `test/profile_screen_test.dart`.
   - **« Ajouter à une liste »** (demande du développeur, 23/11/2026 : choisir la liste) : le bouton
     marque-page d'un titre (`FavoriteButton`, fiche, grande image, appui long sur une carte :
     `addToList`) ouvre `showAddToList` : **« À voir » en tête** puis mes listes (une coche par liste

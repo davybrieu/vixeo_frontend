@@ -423,6 +423,198 @@ class ReviewPost extends ConsumerWidget {
   }
 }
 
+/// A band between two slanted lines (null: the edge), a thin [gap] on each side: the images of a
+/// list's banner, side by side on a slant.
+class SlantClipper extends CustomClipper<Path> {
+  const SlantClipper({required this.left, required this.right, required this.slant, required this.gap});
+
+  final double? left;
+  final double? right;
+  final double slant;
+  final double gap;
+
+  @override
+  Path getClip(Size size) {
+    final l = left;
+    final r = right;
+    return Path()
+      ..moveTo(l == null ? 0 : l + slant + gap, 0)
+      ..lineTo(r == null ? size.width : r + slant - gap, 0)
+      ..lineTo(r == null ? size.width : r - slant - gap, size.height)
+      ..lineTo(l == null ? 0 : l - slant + gap, size.height)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(SlantClipper old) => old.left != left || old.right != right || old.slant != slant;
+}
+
+/// Images side by side, cut on a slant ([SlantClipper]), in rounded corners: the automatic banner
+/// of a list (developer's request, 15/12/2026, like another app's lists). One image: alone; none:
+/// a dark tile with a list icon.
+class SlantedImages extends StatelessWidget {
+  const SlantedImages({super.key, required this.urls, this.seed = 0, this.radius});
+
+  final List<String> urls;
+  final int seed;
+  final double? radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final images = urls.take(3).toList();
+    final Widget content;
+    if (images.isEmpty) {
+      content = ColoredBox(
+        color: VxColors.surface,
+        child: Center(
+          child: Icon(Icons.playlist_play_rounded, size: layout.size(40, tv: 64), color: VxColors.textMuted),
+        ),
+      );
+    } else if (images.length == 1) {
+      content = NetImage(url: images.first, seed: seed);
+    } else {
+      content = LayoutBuilder(
+        builder: (_, constraints) {
+          final part = constraints.maxWidth / images.length;
+          final slant = constraints.maxHeight * 0.1;
+          return Stack(
+            children: [
+              for (final (i, url) in images.indexed)
+                Positioned.fill(
+                  child: ClipPath(
+                    clipper: SlantClipper(
+                      left: i == 0 ? null : part * i,
+                      right: i == images.length - 1 ? null : part * (i + 1),
+                      slant: slant,
+                      gap: 1.5,
+                    ),
+                    child: NetImage(url: url, seed: seed + i),
+                  ),
+                ),
+            ],
+          );
+        },
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius ?? layout.size(VxRadius.card, tv: VxRadius.cardTv)),
+      child: content,
+    );
+  }
+}
+
+/// The banner of a list: the image chosen ([SocialList.bannerUrl]), or automatic, the backdrops
+/// of its first 3 titles on a slant.
+class ListBanner extends StatelessWidget {
+  const ListBanner({super.key, required this.list, this.radius});
+
+  final SocialList list;
+  final double? radius;
+
+  @override
+  Widget build(BuildContext context) => SlantedImages(
+    urls: list.bannerUrl != null ? [list.bannerUrl!] : list.backdrops.isNotEmpty ? list.backdrops : list.cover,
+    seed: list.id,
+    radius: radius,
+  );
+}
+
+/// A list like the other app's (developer's request, 15/12/2026): its banner, then its name and
+/// « 5 séries • 1 film » under it; [author] adds « de Léa ». A press opens it.
+class ListCard extends StatelessWidget {
+  const ListCard({super.key, required this.list, this.author = false});
+
+  final SocialList list;
+  final bool author;
+
+  @override
+  Widget build(BuildContext context) {
+    final by = list.author.name.trim().isEmpty ? '@${list.author.username}' : list.author.name;
+    return ListCardFrame(
+      banner: ListBanner(list: list),
+      title: list.title,
+      subtitle: author ? '$by · ${list.summary}' : list.summary,
+      semanticLabel: '${list.title}, ${list.summary}${author ? ', de $by' : ''}',
+      onPressed: () => context.push(listLocation(list.id)),
+    );
+  }
+}
+
+/// The frame of a list card: a banner (about 16:9), a name and a line under it.
+class ListCardFrame extends StatelessWidget {
+  const ListCardFrame({
+    super.key,
+    required this.banner,
+    required this.title,
+    required this.subtitle,
+    required this.onPressed,
+    this.semanticLabel,
+    this.leading,
+  });
+
+  final Widget banner;
+  final String title;
+  final String subtitle;
+  final VoidCallback onPressed;
+  final String? semanticLabel;
+
+  /// Before the name (the bookmark of « À voir »).
+  final Widget? leading;
+
+  /// The banner's width over its height.
+  static const aspectRatio = 1.8;
+
+  /// Its height for a [width]: the banner, the name and the line.
+  static double heightFor(BuildContext context, double width) {
+    final layout = Layout.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    return width / aspectRatio +
+        layout.space(VxSpace.s) +
+        scaler.scale(VxText.size(layout.size(17, tv: 26))) * 1.3 +
+        scaler.scale(VxText.size(layout.size(14, tv: 21))) * 1.4 +
+        layout.size(4, tv: 6);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final radius = layout.size(VxRadius.card, tv: VxRadius.cardTv);
+    return VxFocusable(
+      borderRadius: radius,
+      semanticLabel: semanticLabel ?? '$title, $subtitle',
+      onPressed: onPressed,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AspectRatio(aspectRatio: aspectRatio, child: banner),
+          SizedBox(height: layout.space(VxSpace.s)),
+          Row(
+            children: [
+              if (leading != null) ...[leading!, SizedBox(width: layout.space(VxSpace.xxs))],
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: VxText.body(layout.size(17, tv: 26), weight: FontWeight.w600, height: 1.3),
+                ),
+              ),
+            ],
+          ),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: VxText.body(layout.size(14, tv: 21), color: VxColors.textSecondary, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// A list as a publication: its covers, its title and author, likes and comments. A
 /// press opens it.
 class ListPost extends ConsumerWidget {
@@ -454,33 +646,28 @@ class ListPost extends ConsumerWidget {
             borderRadius: layout.size(VxRadius.card, tv: VxRadius.cardTv),
             semanticLabel: '${list.title}, ${list.summary}, de ${list.author.name}',
             onPressed: () => context.push(listLocation(list.id)),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                PosterMosaic(urls: list.cover, height: layout.size(96, tv: 150), seed: list.id),
-                SizedBox(width: layout.space(VxSpace.m)),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        list.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: VxText.body(layout.bodySize, weight: FontWeight.w700),
-                      ),
-                      Text(list.summary, style: VxText.body(layout.captionSize, color: VxColors.textSecondary)),
-                      if ((list.description ?? '').trim().isNotEmpty) ...[
-                        SizedBox(height: layout.space(VxSpace.xxs)),
-                        Text(
-                          list.description!.trim(),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: VxText.body(layout.captionSize, color: VxColors.textSoft),
-                        ),
-                      ],
-                    ],
-                  ),
+                // Its banner, like the list cards (developer's request, 15/12/2026).
+                AspectRatio(aspectRatio: ListCardFrame.aspectRatio, child: ListBanner(list: list)),
+                SizedBox(height: layout.space(VxSpace.s)),
+                Text(
+                  list.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: VxText.body(layout.size(17, tv: 26), weight: FontWeight.w600),
                 ),
+                Text(list.summary, style: VxText.body(layout.captionSize, color: VxColors.textSecondary)),
+                if ((list.description ?? '').trim().isNotEmpty) ...[
+                  SizedBox(height: layout.space(VxSpace.xxs)),
+                  Text(
+                    list.description!.trim(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: VxText.body(layout.captionSize, color: VxColors.textSoft),
+                  ),
+                ],
               ],
             ),
           ),

@@ -14,6 +14,7 @@ import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/focusable.dart';
 import '../library/actions.dart';
 import '../library/library.dart';
+import '../profiles/avatars.dart';
 import '../ratings/rating_view.dart';
 import 'models.dart';
 import 'person_screen.dart';
@@ -109,6 +110,13 @@ class PosterCard extends ConsumerWidget {
                   child: const Icon(Icons.check_circle_rounded, color: VxColors.accent, size: 17),
                 ),
               ),
+            // Tablet and TV (no caption): the friends who watched it at the bottom of the poster.
+            if (!withCaption && (extras?.watchers.isNotEmpty ?? false))
+              Positioned(
+                left: width * 0.05,
+                bottom: width * 0.05,
+                child: CardWatchers(watchers: extras!.watchers, size: (width * 0.16).clamp(20, 44).toDouble()),
+              ),
             if (extras?.badges case final badges? when badges.isNotEmpty)
               Positioned(
                 left: width * 0.05,
@@ -151,6 +159,7 @@ class PosterCard extends ConsumerWidget {
       semanticLabel:
           '${item.title}, ${item.type.label.toLowerCase()}${item.released != null ? ', ${item.released}' : ''}'
           '${caption != null ? ', $caption' : ''}${extras == null ? '' : extras!.badges.map((badge) => ', $badge').join()}'
+          '${extras?.watchers.isNotEmpty ?? false ? ', vu par ${extras!.watchers.map((w) => w.name).join(', ')}' : ''}'
           '${watched ? ', vu' : ''}',
       onFocused: onFocused,
       onHovered: onHovered,
@@ -187,6 +196,7 @@ class PosterCard extends ConsumerWidget {
                       text: caption ?? item.released ?? '',
                       highlighted: caption != null,
                       rating: shown,
+                      watchers: extras?.watchers ?? const [],
                     ),
                   ),
                 ],
@@ -200,11 +210,14 @@ class PosterCard extends ConsumerWidget {
 /// left, the rating on the right, both at 11; when they don't fit side by side, the whole line is
 /// made smaller (same size for both), never cut.
 class _CardFacts extends StatelessWidget {
-  const _CardFacts({required this.text, required this.highlighted, required this.rating});
+  const _CardFacts({required this.text, required this.highlighted, required this.rating, this.watchers = const []});
 
   final String text;
   final bool highlighted;
   final (RatingSite, SiteRating)? rating;
+
+  /// The friends who watched it: their avatars instead of the date.
+  final List<CardWatcher> watchers;
 
   static const _size = 11.0;
   static const _gap = 6.0;
@@ -238,7 +251,11 @@ class _CardFacts extends StatelessWidget {
                 _size * (shown.$1 == RatingSite.tmdb ? 0.7 : shown.$1.logoHeight) * shown.$1.logoAspect,
                 PosterCard._cardLogoMaxWidth,
               );
-    final natural = _width(context, text, style) + ratingWidth + 1;
+    final avatar = MediaQuery.textScalerOf(context).scale(VxText.size(_size)) * 1.5;
+    final natural =
+        (watchers.isEmpty ? _width(context, text, style) : CardWatchers.widthOf(watchers.length, avatar)) +
+        ratingWidth +
+        1;
     return LayoutBuilder(
       builder: (context, constraints) => FittedBox(
         fit: BoxFit.scaleDown,
@@ -247,7 +264,14 @@ class _CardFacts extends StatelessWidget {
           width: math.max(constraints.maxWidth, natural),
           child: Row(
             children: [
-              Expanded(child: Text(text, maxLines: 1, softWrap: false, style: style)),
+              Expanded(
+                child: watchers.isEmpty
+                    ? Text(text, maxLines: 1, softWrap: false, style: style)
+                    : Align(
+                        alignment: Alignment.centerLeft,
+                        child: CardWatchers(watchers: watchers, size: avatar),
+                      ),
+              ),
               if (shown != null)
                 RatingLabel(
                   site: shown.$1,
@@ -873,4 +897,52 @@ class TmdbLogo extends StatelessWidget {
     filterQuality: FilterQuality.medium,
     excludeFromSemantics: true,
   );
+}
+
+/// The friends who watched a title, under its poster (« Films vus par tes amis », developer's
+/// request, 15/12/2026): their avatars (or photos) overlapping, the latest first, a ring of the
+/// page's color around each.
+class CardWatchers extends StatelessWidget {
+  const CardWatchers({super.key, required this.watchers, required this.size});
+
+  final List<CardWatcher> watchers;
+  final double size;
+
+  /// How far each avatar overlaps the one before.
+  static const _overlap = 0.3;
+
+  static double widthOf(int count, double size) => count == 0 ? 0 : size + (count - 1) * size * (1 - _overlap);
+
+  @override
+  Widget build(BuildContext context) {
+    final ring = (size * 0.08).clamp(1.0, 3.0).toDouble();
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: widthOf(watchers.length, size),
+        height: size,
+        child: Stack(
+          children: [
+            // The first one on top: drawn last.
+            for (final (i, watcher) in watchers.indexed.toList().reversed)
+              Positioned(
+                left: i * size * (1 - _overlap),
+                child: Container(
+                  width: size,
+                  height: size,
+                  padding: EdgeInsets.all(ring),
+                  decoration: const BoxDecoration(color: VxColors.background, shape: BoxShape.circle),
+                  child: AvatarTile(
+                    avatarId: watcher.avatar,
+                    photoUrl: watcher.photoUrl,
+                    initial: watcher.name.isEmpty ? '?' : String.fromCharCode(watcher.name.runes.first).toUpperCase(),
+                    size: size - ring * 2,
+                    radius: (size - ring * 2) / 2,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

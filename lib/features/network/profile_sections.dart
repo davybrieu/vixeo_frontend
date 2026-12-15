@@ -6,9 +6,8 @@ import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/add_slot.dart';
-import '../../core/widgets/card.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/focusable.dart';
+import '../../core/widgets/focus_navigation.dart';
 import '../catalog/models.dart';
 import '../library/library.dart';
 import '../social/profile_view.dart';
@@ -35,8 +34,9 @@ const frenchMonths = [
 
 /// « À voir » among the lists (developer's request, 23/11/2026: « Ma liste » merged into the
 /// lists): the movies and series to watch later (the synced `favorite` group), always first, never
-/// deleted, without a title or a description to choose. A press opens it ([location], a member's
-/// [memberLocation]).
+/// deleted, without a title or a description to choose. A card like the other lists (developer's
+/// request, 15/12/2026): the backdrops of its first titles on a slant, « À voir », « 5 séries •
+/// 1 film ». A press opens it ([location], a member's [memberLocation]).
 class WatchlistCard extends ConsumerWidget {
   const WatchlistCard({super.key, this.username});
 
@@ -54,82 +54,57 @@ class WatchlistCard extends ConsumerWidget {
     final layout = Layout.of(context);
     final member = username;
     final List<MediaItem>? titles;
-    final int? count;
     if (member == null) {
       titles = ref.watch(libraryProvider).value?.toWatch;
-      count = titles?.length;
     } else {
-      // The first page (20): the mosaic shows 4.
+      // The first page (20): the banner shows 3.
       titles = ref.watch(socialTitlesProvider((member, 1))).value?.items;
-      count = ref.watch(socialProfileProvider(member)).value?.listCount ?? titles?.length;
     }
-    final covers = [
-      for (final title in titles ?? const <MediaItem>[]) ?title.posterUrl,
-    ].take(4).toList();
-    final summary = count == null ? '' : titleCount(count);
-    return VxCard(
-      padding: EdgeInsets.all(layout.space(VxSpace.m)),
-      child: VxFocusable(
-        borderRadius: layout.size(VxRadius.card, tv: VxRadius.cardTv),
-        semanticLabel: '${WatchlistCard.name}, $summary',
-        onPressed: () => context.push(member == null ? location : memberLocation(member)),
-        child: Row(
-          children: [
-            PosterMosaic(urls: covers, height: layout.size(96, tv: 150)),
-            SizedBox(width: layout.space(VxSpace.m)),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.bookmark_rounded, size: layout.size(18, tv: 28), color: VxColors.accent),
-                      SizedBox(width: layout.space(VxSpace.xxs)),
-                      Flexible(
-                        child: Text(
-                          WatchlistCard.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: VxText.body(layout.bodySize, weight: FontWeight.w700),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (summary.isNotEmpty)
-                    Text(summary, style: VxText.body(layout.captionSize, color: VxColors.textSecondary)),
-                  SizedBox(height: layout.space(VxSpace.xxs)),
-                  Text(
-                    member == null ? 'Les films et séries à regarder plus tard.' : 'Ses films et séries à regarder.',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: VxText.body(layout.captionSize, color: VxColors.textSoft),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded, size: layout.size(22, tv: 34), color: VxColors.textMuted),
-          ],
-        ),
-      ),
+    final all = titles ?? const <MediaItem>[];
+    final images = [for (final title in all) ?(title.backdropUrl ?? title.posterUrl)].take(3).toList();
+    // A member's: the first page only, so the total when the API gives it.
+    final total = member == null ? all.length : ref.watch(socialProfileProvider(member)).value?.listCount;
+    final complete = member == null || total == all.length;
+    final summary = titles == null
+        ? ''
+        : complete
+        ? listCount(
+            showsCount: all.where((t) => t.type == MediaType.tv).length,
+            moviesCount: all.where((t) => t.type == MediaType.movie).length,
+          )
+        : titleCount(total ?? all.length);
+    return ListCardFrame(
+      banner: SlantedImages(urls: images),
+      leading: Icon(Icons.bookmark_rounded, size: layout.size(18, tv: 28), color: VxColors.accent),
+      title: WatchlistCard.name,
+      subtitle: summary,
+      semanticLabel: '${WatchlistCard.name}, $summary',
+      onPressed: () => context.push(member == null ? location : memberLocation(member)),
     );
   }
 }
 
-/// The « Listes » tab: « À voir » first (always there, never deleted), then the profile's lists,
-/// the latest first. Mine: « Nouvelle liste ».
+/// The lists of a profile page, like the other app's (developer's request, 15/12/2026): « Mes
+/// listes » with their number and « Voir tout », then a row of cards that scrolls sideways:
+/// « À voir » first (always there, never deleted), then the lists, the latest first. Mine: a dashed
+/// « + » at the end creates one.
 class ProfileListsSection extends ConsumerWidget {
   const ProfileListsSection({super.key, required this.username, this.mine = false});
 
   final String username;
   final bool mine;
 
-  /// Lists shown in the tab before « Voir tout ».
-  static const shown = 5;
+  /// Lists shown in the row before « Voir tout ».
+  static const shown = 10;
+
+  /// A card's width: most of a phone's width, the next one showing.
+  static double cardWidth(Layout layout) =>
+      layout.isLarge ? layout.tv(480) : (layout.isPhone ? (layout.width - layout.gutter * 2) * 0.8 : 320.0);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = Layout.of(context);
-    // The first page (20 lists): the tab shows 5.
+    // The first page (20 lists): the row shows [shown].
     final lists = mine ? ref.watch(myListsProvider((null, 1))) : ref.watch(memberListsProvider((username, 1)));
     final title = mine ? 'Mes listes' : 'Ses listes';
     final page = lists.value;
@@ -139,71 +114,65 @@ class ProfileListsSection extends ConsumerWidget {
     if (!mine && value != null && value.isEmpty && memberWatchlist != null && memberWatchlist.isEmpty) {
       return const SizedBox.shrink();
     }
-    final noList = value != null && value.isEmpty;
+    final width = cardWidth(layout);
+    final height = ListCardFrame.heightFor(context, width);
+    final showWatchlist = mine || (memberWatchlist?.isNotEmpty ?? true);
+    final cards = <Widget>[
+      if (showWatchlist) WatchlistCard(username: mine ? null : username),
+      for (final list in (value ?? const <SocialList>[]).take(shown)) ListCard(list: list),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(
           title,
-          onSeeAll: (value?.length ?? 0) > shown || (page?.hasMore ?? false)
-              ? () => context.push(profileSectionLocation(mine ? null : username, 'lists'))
-              : null,
-          count: page?.totalResults,
+          onSeeAll: () => context.push(profileSectionLocation(mine ? null : username, 'lists')),
+          count: page?.totalResults == null ? null : page!.totalResults! + (showWatchlist ? 1 : 0),
         ),
-        ProfileColumn(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Mine with lists: « Nouvelle liste »; without one, the dashed « + » below.
-              if (mine && !noList) ...[
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: VxButton(
-                    label: 'Nouvelle liste',
-                    icon: Icons.playlist_add_rounded,
-                    kind: VxButtonKind.secondary,
-                    dense: true,
-                    onPressed: () => context.push(newListLocation()),
-                  ),
-                ),
-                SizedBox(height: layout.space(VxSpace.m)),
-              ],
-              // A member's « À voir »: only when it has something.
-              if (mine || (memberWatchlist?.isNotEmpty ?? true)) WatchlistCard(username: mine ? null : username),
-              if (value == null)
-                Padding(
-                  padding: EdgeInsets.only(top: layout.listGap),
-                  child: lists.hasError
-                      ? Text(
-                          'Impossible de charger les listes.',
-                          style: VxText.body(layout.bodySize, color: VxColors.textSecondary),
-                        )
-                      : SizedBox(
-                          height: layout.size(120, tv: 200),
-                          child: const Center(child: CircularProgressIndicator()),
-                        ),
-                )
-              else if (noList && mine)
-                // No sentence (developer's request, 11/12/2026): a dashed « + » that creates a list.
-                Padding(
-                  padding: EdgeInsets.only(top: layout.listGap),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: VxAddSlot.poster(
-                      context,
-                      label: 'Nouvelle liste',
-                      onPressed: () => context.push(newListLocation()),
+        if (value == null && lists.hasError)
+          ProfileColumn(
+            child: Text(
+              'Impossible de charger les listes.',
+              style: VxText.body(layout.bodySize, color: VxColors.textSecondary),
+            ),
+          )
+        else
+          FocusTraversalGroup(
+            policy: vxTraversalPolicy,
+            child: SizedBox(
+              height: height,
+              // Built at once (a dozen cards at most), like a row of posters.
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.symmetric(horizontal: layout.gutter),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                  for (final (i, card) in cards.indexed) ...[
+                    if (i > 0) SizedBox(width: layout.cardGap),
+                    SizedBox(width: width, child: card),
+                  ],
+                  if (value == null) ...[
+                    SizedBox(width: layout.cardGap),
+                    SizedBox(width: width, child: const Center(child: CircularProgressIndicator())),
+                  ] else if (mine) ...[
+                    SizedBox(width: layout.cardGap),
+                    // No sentence (developer's request, 11/12/2026): a dashed « + » that creates a list.
+                    Align(
+                      alignment: Alignment.topLeft,
+                      child: VxAddSlot(
+                        label: 'Nouvelle liste',
+                        width: width * 0.5,
+                        height: width / ListCardFrame.aspectRatio,
+                        onPressed: () => context.push(newListLocation()),
+                      ),
                     ),
-                  ),
-                )
-              else
-                for (final list in value.take(shown)) ...[
-                  SizedBox(height: layout.listGap),
-                  ListPost(list: list, showAuthor: false),
+                  ],
                 ],
-            ],
+                ),
+              ),
+            ),
           ),
-        ),
       ],
     );
   }
