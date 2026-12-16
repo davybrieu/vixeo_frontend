@@ -138,6 +138,21 @@ lib/
                  (`onboarding_screen.dart`), note en fin de lecture (`rate_prompt.dart`)
 ```
 
+## Captures d'écran (`screenshots/`)
+
+Demande du développeur, 16/12/2026 : pour **vérifier visuellement chaque modification d'interface**.
+`flutter test screenshots` lance l'appli entière (routeur, navigation, pages) sur une fausse API
+(`screenshots/support/harness.dart`, réponses dans `fixtures.dart`), avec les vraies polices, et écrit
+chaque page en PNG dans `build/screenshots/<page>-<appareil>.png` : téléphone (412 × 915), tablette
+(800 × 1280), ordinateur / Chromebook (1366 × 768) et TV (960 × 540 dp, 1920 × 1080 pixels, focus
+visible). `missing.txt` liste les appels de l'API sans réponse prévue (réponse vide). Le job
+« Screenshots » de la CI les publie en artefact et sur la branche **`shots/<branche>`** (remplacée à
+chaque passage) : `git clone -b shots/<branche> …` pour les regarder. Pas montrés : les images du
+réseau (affiches et fonds gardent leur couleur d'attente), les animations, la vitesse d'un vrai
+appareil. Une nouvelle page s'ajoute à `_pages` de `screenshots/screens_test.dart` (et ses réponses
+à `defaultRoutes`). Ce n'est pas un test : rien n'est comparé, `flutter test` (dossier `test/`) ne
+les lance pas.
+
 ## Conventions
 
 - **Material** : `import 'package:material_ui/material_ui.dart'` (paquet `material_ui`), **jamais
