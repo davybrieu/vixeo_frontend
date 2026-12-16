@@ -212,6 +212,7 @@ Finder _pressable(String label) =>
     find.byWidgetPredicate((widget) => widget is VxFocusable && widget.semanticLabel == label);
 
 Future<void> _pump(WidgetTester tester) async {
+  _statsQueries.clear();
   tester.view.physicalSize = const Size(430, 3200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -350,11 +351,11 @@ void main() {
     // The card opens the whole statistics: since ever, the styles with their rank among the viewers
     // of Vixeo (like Bingers), the figures, the genres; no « Jours actifs », « Jours de suite »,
     // « Mes mieux notés » nor « Bilan ».
-    _statsQueries.clear();
     await tester.tap(card);
     await tester.pumpAndSettle();
     expect(find.text('Mes statistiques'), findsOneWidget);
-    expect(_statsQueries.last, (username: 'lea', period: 'all', type: null));
+    // The same statistics as the card (since ever): read once.
+    expect(_statsQueries, [(username: 'lea', period: 'all', type: null)]);
     expect(
       find.bySemanticsLabel('Depuis toujours : 5 jours et 9 heures de visionnage, 20 films, 14 séries, 42 épisodes'),
       findsOneWidget,
@@ -528,12 +529,11 @@ void main() {
     await tester.pumpAndSettle();
 
     // Their statistics card opens their whole statistics.
-    _statsQueries.clear();
     await tester.tap(find.byWidgetPredicate((w) => w is VxFocusable && (w.semanticLabel ?? '').startsWith('Statistiques : ')));
     await tester.pumpAndSettle();
     expect(find.text('Statistiques'), findsWidgets);
     expect(find.text('Mes statistiques'), findsNothing);
-    expect(_statsQueries.last, (username: 'max', period: 'all', type: null));
+    expect(_statsQueries, [(username: 'max', period: 'all', type: null)]);
     expect(find.text('Ses styles'), findsOneWidget);
     expect(find.text('Oiseau de nuit'), findsOneWidget);
   });
@@ -1130,6 +1130,7 @@ Future<_FakeSocial> _pumpMember(
   SocialProfile member = _member,
   FollowStatus followAnswer = FollowStatus.following,
 }) async {
+  _statsQueries.clear();
   tester.view.physicalSize = const Size(430, 3200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
