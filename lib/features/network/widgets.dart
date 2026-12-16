@@ -14,8 +14,6 @@ import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
 import '../catalog/models.dart';
 import '../catalog/widgets.dart' show titlePath;
-import '../library/actions.dart' show toggleLiked;
-import '../library/library.dart';
 import '../notifications/inbox.dart' show timeAgo;
 import '../profiles/avatars.dart';
 import '../social/profile_view.dart' show AccountTile, ProfileHeader;
@@ -25,6 +23,7 @@ import '../tmdb/rating_form.dart' show StarRow;
 import '../tmdb/tmdb.dart';
 import 'actions.dart';
 import 'network.dart';
+import 'title_comments_screen.dart' show CommentThreadScreen;
 
 // The cards of the social network (vixeo_backend/docs/social.md): a review, a list, a title
 // watched or liked. The same in the feed, on a title page, on a member's page; a press opens the review,
@@ -354,7 +353,7 @@ class ReviewPost extends ConsumerWidget {
             borderRadius: layout.size(VxRadius.card, tv: VxRadius.cardTv),
             semanticLabel:
                 '${review.author.name} : ${item.label}, ${formatReviewScore(item.value)} sur 5${comment.isEmpty ? '' : '. Ouvrir l’avis'}',
-            onPressed: () => context.push(reviewLocation(review.id)),
+            onPressed: () => _open(context),
             // In the format of a list's publication (developer's request, 16/12/2026): the title's
             // large image, its name, then the stars and the comment.
             child: Column(
@@ -410,13 +409,20 @@ class ReviewPost extends ConsumerWidget {
                 label: review.commentsCount == 0
                     ? 'Commenter'
                     : '${review.commentsCount} ${review.commentsCount > 1 ? 'commentaires' : 'commentaire'}',
-                onPressed: () => context.push(reviewLocation(review.id)),
+                onPressed: () => _open(context),
               ),
             ],
           ),
         ],
       ),
     );
+  }
+
+  /// A review written as a comment on the title opens that comment (its replies, its J'aime);
+  /// an older one, its own page.
+  void _open(BuildContext context) {
+    final comment = review.titleCommentId;
+    context.push(comment != null ? CommentThreadScreen.location(comment) : reviewLocation(review.id));
   }
 }
 
@@ -693,7 +699,8 @@ class ListPost extends ConsumerWidget {
 /// A title watched or liked by followed members, in the format of a list's publication
 /// (developer's request, 16/12/2026: « le même format que le premier »): the member and the date
 /// at the top, the title's large image, its name, « Aimé · Film · 10 déc. 2026 » (« Vu par Léa et
-/// Max… » when several), then my heart and the comments of the title. A press opens the title.
+/// Max… » when several). No heart nor comments under it (developer's request, 16/12/2026): a press
+/// opens the title.
 class TitlePost extends StatelessWidget {
   const TitlePost({super.key, required this.item, this.flat = false});
 
@@ -770,45 +777,8 @@ class TitlePost extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(height: layout.space(VxSpace.xs)),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _TitleLikeAction(item: title),
-              CountAction(
-                icon: Icons.mode_comment_outlined,
-                count: 0,
-                label: 'Commentaires et avis',
-                onPressed: () => context.push(
-                  Uri(
-                    path: '/title/${title.type.name}/${title.id}/comments',
-                    queryParameters: {'title': title.title},
-                  ).toString(),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
-    );
-  }
-}
-
-/// My heart on a title of the feed (my « J'aime », like the heart of its page).
-class _TitleLikeAction extends ConsumerWidget {
-  const _TitleLikeAction({required this.item});
-
-  final MediaItem item;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final liked = ref.watch(libraryProvider).value?.forItem(item)?.isLiked ?? false;
-    return CountAction(
-      icon: liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-      count: 0,
-      color: liked ? VxColors.accent : null,
-      label: liked ? 'Je n’aime plus ${item.title}' : 'J’aime ${item.title}',
-      onPressed: () => toggleLiked(context, item),
     );
   }
 }
