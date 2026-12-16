@@ -9,6 +9,7 @@ import 'package:vixeo/core/api/api_client.dart';
 import 'package:vixeo/core/links.dart';
 import 'package:vixeo/core/share.dart';
 import 'package:vixeo/core/theme.dart';
+import 'package:vixeo/core/widgets/common.dart' show VxButton;
 import 'package:vixeo/features/auth/models.dart';
 import 'package:vixeo/features/auth/session.dart';
 import 'package:vixeo/features/catalog/catalog_repository.dart';
@@ -580,6 +581,18 @@ void main() {
       // Its « Affiches » tab (developer's request, 01/12/2026).
       expect(find.text('Changer l’affiche'), findsNothing);
       expect(find.text('Images 3 poster'), findsOneWidget);
+    });
+
+    testWidgets('« Lecture » is shown but disabled while the server gives nothing to play', (tester) async {
+      await pumpPage(tester, const DetailsScreen(type: MediaType.movie, id: 3), tmdb: FakeTmdb(), overrides: details(full));
+
+      // Developer's request, 16/12/2026: no source yet, the button stays in its place, disabled.
+      expect(playbackAvailable, isFalse);
+      final play = tester.widget<VxButton>(find.widgetWithText(VxButton, 'Lecture'));
+      expect(play.onPressed, isNull);
+      await tester.tap(find.text('Lecture'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('Aucune source disponible.'), findsNothing);
     });
 
     testWidgets('« Retour » stays at the top; « Personnaliser » scrolls with the backdrop', (tester) async {

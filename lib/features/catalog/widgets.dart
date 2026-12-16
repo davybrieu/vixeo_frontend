@@ -479,6 +479,7 @@ class TitleLogo extends StatelessWidget {
     required this.size,
     required this.style,
     this.maxLines,
+    this.shrinkToFit = false,
   });
 
   final String name;
@@ -488,6 +489,11 @@ class TitleLogo extends StatelessWidget {
   final Size? size;
   final TextStyle style;
   final int? maxLines;
+
+  /// The name (no logo) gets smaller, down to half of [style]'s size, until it fits in [maxLines]
+  /// and in the height it is given, instead of being cut with « … » (the hero of a large screen: a
+  /// slot of fixed height). Lot 1 of the design review, 16/12/2026.
+  final bool shrinkToFit;
 
   /// Logo size within [maxWidth] × [maxHeight], keeping its proportions; null without a logo.
   static Size? sizeFor(String? logoUrl, double? aspectRatio, {required double maxWidth, required double maxHeight}) {
@@ -499,7 +505,9 @@ class TitleLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, style: style);
+    final text = shrinkToFit
+        ? _FittedName(name: name, style: style, maxLines: maxLines ?? 2)
+        : Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, style: style);
     final size = this.size;
     if (logoUrl == null || size == null) return text;
 
@@ -521,6 +529,46 @@ class TitleLogo extends StatelessWidget {
           errorWidget: (_, _, _) => text,
         ),
       ),
+    );
+  }
+}
+
+/// A title's name at the largest size (from [style]'s down to half of it) that fits in [maxLines]
+/// and in the height it is given; still too long at half the size: cut with « … ».
+class _FittedName extends StatelessWidget {
+  const _FittedName({required this.name, required this.style, required this.maxLines});
+
+  final String name;
+  final TextStyle style;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final full = style.fontSize ?? 14;
+        var fontSize = full;
+        while (fontSize > full / 2) {
+          final painter = TextPainter(
+            text: TextSpan(text: name, style: style.copyWith(fontSize: fontSize)),
+            maxLines: maxLines,
+            textDirection: direction,
+            textScaler: scaler,
+          )..layout(maxWidth: constraints.maxWidth);
+          final fits = !painter.didExceedMaxLines && painter.height <= constraints.maxHeight;
+          painter.dispose();
+          if (fits) break;
+          fontSize -= 2;
+        }
+        return Text(
+          name,
+          maxLines: maxLines,
+          overflow: TextOverflow.ellipsis,
+          style: style.copyWith(fontSize: math.max(fontSize, full / 2)),
+        );
+      },
     );
   }
 }

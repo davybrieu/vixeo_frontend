@@ -101,9 +101,10 @@ class LikedButton extends ConsumerWidget {
 /// « À voir ». It opens the lists to choose ([addToList]); without lists of its own, it adds the
 /// title to « À voir » or removes it.
 class FavoriteButton extends ConsumerWidget {
-  const FavoriteButton({super.key, required this.item});
+  const FavoriteButton({super.key, required this.item, this.autofocus = false});
 
   final MediaItem item;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -116,6 +117,7 @@ class FavoriteButton extends ConsumerWidget {
           ? 'Retirer de « À voir »'
           : 'Ajouter à « À voir »',
       active: favorite,
+      autofocus: autofocus,
       onPressed: () => addToList(context, item),
     );
   }

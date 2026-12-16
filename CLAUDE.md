@@ -1257,6 +1257,13 @@ les lance pas.
   `catalogEpochProvider` monte et tous les providers du catalogue relisent (ils surveillent
   `_catalogKeyProvider` : profil actif + époque). Test : `test/artwork_test.dart`.
 - **Pas de section « Sources »** sur la fiche (demande du développeur).
+- **« Lecture » désactivé** (demande du développeur, 16/12/2026) : le serveur ne fournit aucune source,
+  donc le bouton reste à sa place mais estompé (`playbackAvailable = false` de `details_screen.dart`,
+  à passer à `true` quand l'API annoncera des sources) ; grand écran : le focus d'arrivée va à
+  « Ajouter à une liste ». **Fiche grand écran** (lot 1 de la revue de design, même jour) : titre,
+  note et infos, **puis les actions**, puis le résumé et les raccourcis, comme sur téléphone ; un
+  fondu sous « Retour » (ce qui défile dessous s'efface). Grande image : un nom sans logo sur deux
+  lignes au plus, réduit plutôt que coupé (`TitleLogo(shrinkToFit: true)`).
 - **Raccourcis de la fiche** (`TitleShortcuts`, `catalog/title_shortcuts.dart`, demande du
   développeur, 28/11/2026 : des lignes à la place des sections) : sous le résumé, « Où regarder »
   (logos des plateformes du pays choisi), « Voir la bande-annonce » (icône, pas de flèche),
@@ -1518,7 +1525,7 @@ les lance pas.
 - **Espacements** (charte, § 5) : les écarts d'une page ont un nom dans `core/design.dart`
   (`layout.sectionGap`, `titleGap`, `introGap`, `listGap`, `cardGap`) et le bas d'une page qui
   défile passe par `pageBottomPadding(context)` (place de la barre d'onglets comprise). Pages
-  secondaires : `InfoPage` / `InfoBody` (colonne de 720, TV 1200), `InfoIntro`, `InfoSection`,
+  secondaires : `InfoPage` / `InfoBody` (colonne de 720, TV 1200, **à gauche sous le titre de l'en-tête**, 16/12/2026), `InfoIntro`, `InfoSection`,
   `VxCard`, tout aligné sur la colonne (pas de retrait) ; **une rangée de liste n'ajoute aucune
   marge à gauche ni à droite** (demande du développeur, 01/12/2026 : comptes, notifications,
   conversations, avis, titres à choisir : `EdgeInsets.symmetric(vertical: …)`, l'anneau de focus
