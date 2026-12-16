@@ -18,10 +18,10 @@ class BackNavigationGuard extends StatelessWidget {
   /// Pages Back leaves the app from (after confirmation).
   static const _entryPages = {'/home', '/sign-in', '/profiles'};
 
-  /// Sign-in pages, and where Back goes from them: the e-mail form, then the welcome page.
+  /// Sign-in pages, and where Back goes from them: the welcome page.
   static const _signInPages = {
-    '/sign-in/email': '/sign-in',
-    '/sign-up': '/sign-in/email',
+    '/auth/email': '/sign-in',
+    '/sign-up': '/sign-in',
   };
 
   /// Moves the focus off the text field being edited, if any: to the element under it, or to

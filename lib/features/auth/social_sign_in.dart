@@ -170,7 +170,17 @@ class LoopbackAuthorizer implements BrowserAuthorizer {
   }
 
   @override
-  Future<Uri?> authorize(Uri url) async {
+  Future<Uri?> authorize(Uri url) => _waitForBrowser(timeout, open: () async {
+    if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+      throw PlatformException(code: 'BROWSER', message: 'No browser.');
+    }
+  });
+
+  /// Waits for a browser this app didn't open: the link of the sign-in e-mail brings it
+  /// (email_link.dart), within [timeout]. Null when the person gave up ([cancel]).
+  Future<Uri?> wait({Duration timeout = const Duration(minutes: 15)}) => _waitForBrowser(timeout);
+
+  Future<Uri?> _waitForBrowser(Duration timeout, {Future<void> Function()? open}) async {
     final server = _server;
     if (server == null) throw StateError('prepare() first');
     final back = _back = Completer<Uri?>();
@@ -187,9 +197,7 @@ class LoopbackAuthorizer implements BrowserAuthorizer {
     });
 
     try {
-      if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
-        throw PlatformException(code: 'BROWSER', message: 'No browser.');
-      }
+      await open?.call();
       final result = await back.future.timeout(timeout, onTimeout: () => null);
       if (result != null) {
         // The browser is in front: Vixeo comes back.
@@ -203,6 +211,13 @@ class LoopbackAuthorizer implements BrowserAuthorizer {
       await server.close(force: true);
       if (identical(_server, server)) _server = null;
     }
+  }
+
+  /// Closes the little server when nothing waits on it (the e-mail could not be sent).
+  Future<void> close() async {
+    cancel();
+    await _server?.close(force: true);
+    _server = null;
   }
 
   @override

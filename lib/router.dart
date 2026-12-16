@@ -14,6 +14,7 @@ import 'features/assistants/assistants.dart';
 import 'features/assistants/assistants_screen.dart';
 import 'features/assistants/authorize_screen.dart';
 import 'features/auth/device_login.dart';
+import 'features/auth/email_link.dart';
 import 'features/auth/login_screen.dart';
 import 'features/catalog/artwork.dart';
 import 'features/catalog/artwork_screen.dart';
@@ -95,16 +96,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         return mine ? '/profile' : '/member/${Uri.encodeComponent(member)}';
       }
       final location = state.matchedLocation;
-      const authPages = {'/sign-in', EmailLoginScreen.location, '/sign-up', '/sign-up/profile'};
+      const authPages = {'/sign-in', EmailLinkScreen.location, '/sign-up', '/sign-up/profile'};
       if (session.status == SessionStatus.restoring || session.status == SessionStatus.unreachable) {
         if (location != '/home') {
-          if (!authPages.contains(location)) pending = state.uri.toString();
+          // The e-mail's sign-in link is kept too: it is opened once the session is known.
+          if (!authPages.contains(location) || location == EmailLinkScreen.location) pending = state.uri.toString();
           return '/home';
         }
         return null;
       }
       if (session.status == SessionStatus.signedOut) {
         if (authPages.contains(location)) return null;
+        final link = pending;
+        if (link != null && Uri.parse(link).path == EmailLinkScreen.location) {
+          pending = null;
+          return link;
+        }
         if (location != '/home' && pending == null) pending = state.uri.toString();
         final target = pending;
         return target == null
@@ -145,18 +152,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      // The welcome page (« Continuer avec Google / Apple / l’e-mail »), then the e-mail form.
+      // The welcome page (« Continuer avec Google / Apple / l’e-mail », the e-mail form under its
+      // button), then the page the e-mail's sign-in link opens (vixeo.app/auth/email?token=…).
       GoRoute(path: '/sign-in', builder: (_, state) => guarded(state.uri.path, const LoginScreen())),
       GoRoute(
-        path: EmailLoginScreen.location,
-        builder: (_, state) => guarded(state.uri.path, const EmailLoginScreen()),
+        path: EmailLinkScreen.location,
+        builder: (_, state) =>
+            guarded(state.uri.path, EmailLinkScreen(token: state.uri.queryParameters['token'])),
       ),
-      GoRoute(path: '/sign-up', redirect: (_, _) => EmailLoginScreen.location),
+      GoRoute(path: '/sign-up', redirect: (_, _) => '/sign-in'),
       GoRoute(
         path: ProfileEditorScreen.registrationLocation,
         // The ticket comes with the route (never in the address); without it (page reloaded on the
-        // web), back to the e-mail page.
-        redirect: (_, state) => state.extra is String && (state.extra as String).isNotEmpty ? null : EmailLoginScreen.location,
+        // web), back to the sign-in page.
+        redirect: (_, state) => state.extra is String && (state.extra as String).isNotEmpty ? null : '/sign-in',
         builder: (_, state) => ProfileEditorScreen(
           profileId: 0,
           onboarding: true,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,9 +11,9 @@ import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/focusable.dart';
-import '../../core/widgets/page_header.dart';
 import '../../core/widgets/form_field.dart';
 import 'device_login.dart';
+import 'email_link.dart';
 import 'intro_screen.dart';
 import 'poster_wall.dart';
 import 'session.dart';
@@ -21,7 +23,9 @@ import '../profiles/profile_editor_screen.dart';
 /// Entry page of the app (`/sign-in`), like the other film apps' (developer's request,
 /// 25/11/2026), after the presentation of the app the first time on a device ([IntroView]): the logo, a tagline, then « Continuer avec Google », « Continuer avec Apple » and
 /// « Continuer avec l’e-mail ». Google and Apple sign in in a browser (social_sign_in.dart); not on
-/// a TV, which signs in with a code ([TvCodeCard], also on a large screen).
+/// a TV, which signs in with a code ([TvCodeCard], also on a large screen). The e-mail asks for the
+/// address right under its button, on this page ([_EmailForm], developer's request, 16/12/2026: no
+/// page of its own), then sends a link that signs in (email_link.dart).
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -32,6 +36,9 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   /// The provider whose sign-in is under way.
   SocialProvider? _pending;
+
+  /// The e-mail form is shown under its button.
+  bool _emailOpen = false;
 
   @override
   void initState() {
@@ -96,7 +103,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       social: social,
       pending: _pending,
       onSocial: _signIn,
-      onEmail: () => context.go(EmailLoginScreen.location),
+      emailOpen: _emailOpen,
+      onEmail: () => setState(() => _emailOpen = !_emailOpen),
       onCancel: _cancel,
     );
     return Scaffold(
@@ -229,6 +237,7 @@ class _WelcomeButtons extends StatelessWidget {
     required this.social,
     required this.pending,
     required this.onSocial,
+    required this.emailOpen,
     required this.onEmail,
     required this.onCancel,
   });
@@ -236,6 +245,9 @@ class _WelcomeButtons extends StatelessWidget {
   final bool social;
   final SocialProvider? pending;
   final void Function(SocialProvider provider) onSocial;
+
+  /// The e-mail form is shown under « Continuer avec l’e-mail ».
+  final bool emailOpen;
   final VoidCallback onEmail;
   final VoidCallback onCancel;
 
@@ -270,7 +282,17 @@ class _WelcomeButtons extends StatelessWidget {
           _WelcomeButton(
             label: 'Continuer avec l’e-mail',
             autofocus: !social,
+            expanded: emailOpen,
             onPressed: busy ? null : onEmail,
+          ),
+          // Right under its button, sliding open (no page of its own).
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: emailOpen
+                ? Padding(padding: EdgeInsets.only(top: gap), child: const _EmailForm())
+                : const SizedBox(width: double.infinity),
           ),
           if (busy) ...[
             SizedBox(height: gap),
@@ -291,6 +313,7 @@ class _WelcomeButton extends StatelessWidget {
     this.light = false,
     this.loading = false,
     this.autofocus = false,
+    this.expanded,
   });
 
   final String label;
@@ -300,6 +323,9 @@ class _WelcomeButton extends StatelessWidget {
   final bool loading;
   final bool autofocus;
 
+  /// Opens something under it (the e-mail form): whether it is open, read by screen readers.
+  final bool? expanded;
+
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
@@ -307,7 +333,7 @@ class _WelcomeButton extends StatelessWidget {
     final height = layout.isLarge ? layout.tv(68) : 48.0;
     final fontSize = layout.isLarge ? layout.tv(22) : 15.0;
     final foreground = light ? const Color(0xFF1F1F1F) : VxColors.text;
-    return VxFocusable(
+    final button = VxFocusable(
       onPressed: onPressed,
       autofocus: autofocus,
       borderRadius: height / 2,
@@ -346,6 +372,7 @@ class _WelcomeButton extends StatelessWidget {
         ),
       ),
     );
+    return expanded == null ? button : Semantics(expanded: expanded, child: button);
   }
 }
 
@@ -374,50 +401,84 @@ class _TextLink extends StatelessWidget {
   }
 }
 
-/// Connexion par code à usage unique envoyé par e-mail.
-class EmailLoginScreen extends ConsumerStatefulWidget {
-  const EmailLoginScreen({super.key});
-  static const location = '/sign-in/email';
+/// « Continuer avec l’e-mail », right under its button (developer's request, 16/12/2026: no page):
+/// the address and « Recevoir le lien », then « Lien envoyé à … ». The link signs in on this
+/// device (email_link.dart). Android TV, where no link can be opened, gets a six-digit code instead,
+/// typed here too.
+class _EmailForm extends ConsumerStatefulWidget {
+  const _EmailForm();
+
   @override
-  ConsumerState<EmailLoginScreen> createState() => _EmailLoginScreenState();
+  ConsumerState<_EmailForm> createState() => _EmailFormState();
 }
-class _EmailLoginScreenState extends ConsumerState<EmailLoginScreen> {
-  final _formKey = GlobalKey<FormState>();
+
+class _EmailFormState extends ConsumerState<_EmailForm> {
   final _email = TextEditingController();
   final _code = TextEditingController();
-  bool _codeSent = false;
+  final _emailFocus = FocusNode(debugLabel: 'email');
+  final _codeFocus = FocusNode(debugLabel: 'code');
+
+  /// A code rather than a link: a TV can't open the e-mail's link.
+  final bool _withCode = DeviceInfo.isTv;
+
+  /// Windows: the little server the link comes back to (closed when leaving).
+  LoopbackAuthorizer? _waiter;
+
+  /// The address the link (or the code) was sent to.
+  String? _sentTo;
   bool _loading = false;
   ApiException? _error;
 
   @override
-  void dispose() { _email.dispose(); _code.dispose(); super.dispose(); }
+  void initState() {
+    super.initState();
+    _waiter = ref.read(emailLinkWaiterProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _emailFocus.requestFocus();
+    });
+  }
 
-  Future<void> _submit() async {
-    if (_loading || !_formKey.currentState!.validate()) return;
-    setState(() { _loading = true; _error = null; });
+  @override
+  void dispose() {
+    _waiter?.close();
+    _email.dispose();
+    _code.dispose();
+    _emailFocus.dispose();
+    _codeFocus.dispose();
+    super.dispose();
+  }
+
+  String get _address => _email.text.trim();
+
+  Future<void> _send() async {
+    if (_loading) return;
+    final email = _address;
+    if (!email.contains('@') || email.length < 3) {
+      setState(() => _error = const ApiException('Adresse e-mail invalide.', fieldErrors: {'email': ['Adresse e-mail invalide.']}));
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      final repository = ref.read(authRepositoryProvider);
-      if (!_codeSent) {
-        await repository.requestEmailCode(email: _email.text.trim());
-        if (mounted) setState(() => _codeSent = true);
+      if (_withCode) {
+        await ref.read(authRepositoryProvider).requestEmailCode(email: email);
+        if (mounted) setState(() => _sentTo = email);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _codeFocus.requestFocus();
+        });
       } else {
-        final result = await repository.verifyEmailCode(email: _email.text.trim(), code: _code.text.trim());
-        if (result.registrationTicket != null) {
-          if (mounted) {
-            context.go(ProfileEditorScreen.registrationLocation, extra: result.registrationTicket);
-          }
-        } else if (result.token != null && result.user != null) {
-          await ref.read(sessionProvider.notifier).signInWithToken(result.token!, result.user!);
-        } else {
-          throw ApiException('Réponse de connexion invalide.');
-        }
+        final browser = await sendEmailLink(ref, email);
+        if (mounted) setState(() => _sentTo = email);
+        if (browser != null) unawaited(_signInWhenBack(browser, email));
       }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e);
     } catch (_) {
       if (mounted) {
         setState(() => _error = ApiException(
-          _codeSent ? 'Impossible de vérifier le code.' : 'Impossible d’envoyer le code de connexion.',
+          _withCode ? 'Impossible d’envoyer le code de connexion.' : 'Impossible d’envoyer le lien de connexion.',
         ));
       }
     } finally {
@@ -425,12 +486,14 @@ class _EmailLoginScreenState extends ConsumerState<EmailLoginScreen> {
     }
   }
 
-  Future<void> _resendCode() async {
-    if (_loading) return;
-    setState(() { _loading = true; _error = null; });
+  /// Windows: the e-mail's link came back to the app's little server with its token.
+  Future<void> _signInWhenBack(Future<String?> browser, String email) async {
+    final token = await browser;
+    if (token == null || !mounted || _sentTo != email) return;
+    setState(() => _loading = true);
     try {
-      await ref.read(authRepositoryProvider).requestEmailCode(email: _email.text.trim());
-      if (mounted) _code.clear();
+      final ticket = await signInWithEmailLink(ref, token);
+      if (ticket != null && mounted) context.go(ProfileEditorScreen.registrationLocation, extra: ticket);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e);
     } finally {
@@ -438,115 +501,173 @@ class _EmailLoginScreenState extends ConsumerState<EmailLoginScreen> {
     }
   }
 
-  void _changeEmail() {
-    setState(() { _codeSent = false; _code.clear(); _error = null; });
+  /// TV: the six digits of the e-mail.
+  Future<void> _verifyCode() async {
+    if (_loading) return;
+    final code = _code.text.trim();
+    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+      setState(() => _error = const ApiException(
+        'Saisissez les 6 chiffres reçus par e-mail.',
+        fieldErrors: {'code': ['Saisissez les 6 chiffres reçus par e-mail.']},
+      ));
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final result = await ref.read(authRepositoryProvider).verifyEmailCode(email: _sentTo!, code: code);
+      if (result.registrationTicket != null) {
+        if (mounted) context.go(ProfileEditorScreen.registrationLocation, extra: result.registrationTicket);
+      } else if (result.token != null && result.user != null) {
+        await ref.read(sessionProvider.notifier).signInWithToken(result.token!, result.user!);
+      } else {
+        throw const ApiException('Réponse de connexion invalide.');
+      }
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _changeAddress() {
+    _waiter?.close();
+    setState(() {
+      _sentTo = null;
+      _error = null;
+      _code.clear();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _emailFocus.requestFocus();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    return Scaffold(
-      body: Stack(
+    final gap = layout.isLarge ? layout.tv(16) : 12.0;
+    final sentTo = _sentTo;
+    final error = _error;
+    // Under the field it is about; anything else (a dead link…) under the form.
+    final inField =
+        (sentTo == null && error?.field('email') != null) || (sentTo != null && error?.field('code') != null);
+    final generalError = error != null && !inField ? error.field('email') ?? error.message : null;
+    return FocusTraversalGroup(
+      policy: vxTraversalPolicy,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // The wall of posters of the welcome page, darker under the form.
-          const Positioned.fill(child: PosterWallBackground(dim: true)),
-          SafeArea(
-            bottom: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          if (sentTo == null) ...[
+            VxField(
+              label: 'Adresse e-mail',
+              child: TextField(
+                controller: _email,
+                focusNode: _emailFocus,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                autocorrect: false,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _send(),
+                style: vxFieldStyle(context),
+                decoration: vxFieldDecoration(context, hint: 'nom@exemple.fr', error: error?.field('email')),
+              ),
+            ),
+            SizedBox(height: gap),
+            VxButton(
+              label: _withCode ? 'Recevoir un code' : 'Recevoir le lien',
+              onPressed: _send,
+              loading: _loading,
+              expand: true,
+            ),
+          ] else if (_withCode) ...[
+            _SentNote(
+              text: 'Un code à 6 chiffres a été envoyé à $sentTo. Il est valable 10 minutes.',
+            ),
+            SizedBox(height: gap),
+            VxField(
+              label: 'Code reçu par e-mail',
+              child: TextField(
+                controller: _code,
+                focusNode: _codeFocus,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                autofillHints: const [AutofillHints.oneTimeCode],
+                maxLength: 6,
+                textAlign: TextAlign.center,
+                style: VxText.title(layout.isLarge ? layout.tv(36) : 28).copyWith(letterSpacing: 10),
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _verifyCode(),
+                decoration: vxFieldDecoration(context, error: error?.field('code')),
+              ),
+            ),
+            SizedBox(height: gap),
+            VxButton(label: 'Valider', onPressed: _verifyCode, loading: _loading, expand: true),
+          ] else
+            _SentNote(
+              text: 'Lien envoyé à $sentTo. Ouvrez-le sur cet appareil pour vous connecter'
+                  '${_waiter != null ? ', en gardant Vixeo ouvert' : ''}. Il est valable 15 minutes.',
+              loading: _loading,
+            ),
+          if (generalError != null) ...[
+            SizedBox(height: gap),
+            Text(generalError, style: VxText.body(layout.isLarge ? layout.tv(20) : 14, color: VxColors.error)),
+          ],
+          if (sentTo != null) ...[
+            SizedBox(height: gap / 2),
+            Wrap(
+              spacing: 4,
               children: [
-                VxPageHeader(
-                  title: _codeSent ? 'Saisissez votre code' : 'Connexion par e-mail',
-                  back: true,
-                  onBack: () => context.go('/sign-in'),
-                ),
-                Expanded(child: _form(context, layout)),
+                _TextLink(label: _withCode ? 'Renvoyer un code' : 'Renvoyer le lien', onPressed: _send),
+                _TextLink(label: 'Modifier l’adresse', onPressed: _changeAddress),
               ],
             ),
-          ),
+          ],
         ],
       ),
     );
   }
+}
 
-  Widget _form(BuildContext context, Layout layout) => Center(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(layout.gutter, 0, layout.gutter, 32),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: layout.isLarge ? layout.tv(640).clamp(440, 640).toDouble() : 440),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    _codeSent
-                        ? 'Un code à 6 chiffres a été envoyé à ${_email.text.trim()}. Il est valable 10 minutes.'
-                        : 'Saisissez votre adresse e-mail. Nous vous enverrons un code à 6 chiffres valable 10 minutes.',
-                    style: VxText.body(15, color: VxColors.textSecondary),
-                  ),
-                  const SizedBox(height: 24),
-                  VxField(
-                    label: 'Adresse e-mail',
-                    child: TextFormField(
-                      controller: _email,
-                      readOnly: _codeSent,
-                      autofocus: !_codeSent,
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
-                      autocorrect: false,
-                      textInputAction: _codeSent ? TextInputAction.next : TextInputAction.done,
-                      onFieldSubmitted: (_) => _submit(),
-                      style: vxFieldStyle(context),
-                      decoration: vxFieldDecoration(context, hint: 'nom@exemple.fr', error: _error?.field('email')),
-                      validator: (v) => (v ?? '').trim().contains('@') ? null : 'Adresse e-mail invalide.',
-                    ),
-                  ),
-                  if (_codeSent) ...[
-                    const SizedBox(height: 16),
-                    VxField(
-                      label: 'Code de vérification',
-                      child: TextFormField(
-                        controller: _code,
-                        autofocus: true,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                        autofillHints: const [AutofillHints.oneTimeCode],
-                        maxLength: 6,
-                        textAlign: TextAlign.center,
-                        style: VxText.title(28).copyWith(letterSpacing: 10),
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) => _submit(),
-                        decoration: vxFieldDecoration(context, error: _error?.field('code')),
-                        validator: (v) => RegExp(r'^\d{6}$').hasMatch((v ?? '').trim())
-                            ? null : 'Saisissez les 6 chiffres reçus par e-mail.',
-                      ),
-                    ),
-                  ],
-                  if (_error != null && _error!.fieldErrors.isEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(_error!.message, style: VxText.body(14, color: VxColors.error)),
-                  ],
-                  const SizedBox(height: 24),
-                  VxButton(
-                    label: _codeSent ? 'Valider et me connecter' : 'Recevoir mon code',
-                    onPressed: _submit, loading: _loading, expand: true,
-                  ),
-                  if (_codeSent) ...[
-                    const SizedBox(height: 12),
-                    TextButton(onPressed: _loading ? null : _resendCode, child: const Text('Renvoyer un code')),
-                    TextButton(onPressed: _loading ? null : _changeEmail, child: const Text('Modifier mon adresse e-mail')),
-                  ],
-                  const SizedBox(height: 12),
-                  Text(
-                    'Première connexion ? Après validation du code, vous créerez votre compte en complétant votre profil. Aucun compte n’est créé avant cette étape.',
-                    textAlign: TextAlign.center,
-                    style: VxText.body(13, color: VxColors.textMuted, height: 1.4),
-                  ),
-                ],
-              ),
-            ),
-          ),
+/// « Lien envoyé à … »: what to do next, in a soft box with the mail icon.
+class _SentNote extends StatelessWidget {
+  const _SentNote({required this.text, this.loading = false});
+
+  final String text;
+
+  /// Windows: the link came back, the sign-in is under way.
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final size = layout.isLarge ? layout.tv(20) : 14.0;
+    final radius = layout.isLarge ? layout.tv(20) : 14.0;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: EdgeInsets.all(layout.isLarge ? layout.tv(20) : 14),
+        decoration: BoxDecoration(
+          color: VxColors.field.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(radius),
         ),
-      );
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            loading
+                ? SizedBox.square(
+                    dimension: size * 1.5,
+                    child: const CircularProgressIndicator(strokeWidth: 2.4, color: VxColors.accent),
+                  )
+                : Icon(Icons.mark_email_read_outlined, size: size * 1.5, color: VxColors.accent),
+            SizedBox(width: size * 0.8),
+            Expanded(
+              child: Text(text, style: VxText.body(size, color: VxColors.textSoft, height: 1.45)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
