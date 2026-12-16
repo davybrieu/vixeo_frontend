@@ -376,11 +376,12 @@ void main() {
     // « Filtrer »: the period (this week, this month, this year, a past year) and the content.
     await tester.tap(_pressable('Filtrer'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Période'));
+    await tester.tap(find.text('Période : Depuis toujours'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cette semaine').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Contenu'));
+    expect(find.text('Période : Cette semaine'), findsOneWidget);
+    await tester.tap(find.text('Contenu : Films et séries'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Films').last);
     await tester.pumpAndSettle();
