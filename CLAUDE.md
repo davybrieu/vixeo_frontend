@@ -551,8 +551,10 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
   seulement quand un compte suivi a vu quelque chose ; « Voir tout » : `TitleListScreen` avec la liste
   `friends` (`friendsWatchedList`) ; rangées à trier et masquer comme les autres. **Sous chaque affiche,
   les avatars des amis qui l'ont vu** (demande du développeur, 15/12/2026 ; `meta.watched_by` de l'API,
-  `friendsWatched` du dépôt, `PosterExtras.watchers`, `CardWatchers` : 3 au plus, qui se chevauchent, à
-  la place de la date ; tablette et TV : en bas de l'affiche).
+  `friendsWatched` du dépôt, `PosterExtras.watchers`, `CardWatchers` : 3 au plus, qui se chevauchent ;
+  téléphone : **sur une ligne à part sous la date et la note, en 24** (demande du développeur,
+  16/12/2026 : la date reste ; `PosterCard.watchersHeightOf`, ajouté à la hauteur de la rangée) ;
+  tablette et TV : en bas de l'affiche).
 - **Stories et « Listes en tendance » sur l'accueil** (demande du développeur, 11/12/2026 ;
   `network/home_social.dart` ; API : `vixeo_backend/docs/social.md`) : avec le réseau social
   (`socialAvailable`), **pas sur TV**. **Stories** (`HomeStoriesRow`, sous le carrousel du téléphone,
@@ -1233,8 +1235,9 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
   `vixeo_backend/docs/notes.md`) ; « À voir », qui filtre et trie elle-même, les applique de la
   même façon (`SearchFilters.yearWithin`, `ratingWithin` : un titre sans note est écarté par une
   borne). **« Personnes » toujours proposé**, avec ou sans texte
-  (demande du développeur) : dans « Tout », après Films et Séries, une section « Personnes »
-  toujours affichée (une ligne « Aucune … » si vide ; masquée avec un
+  (demande du développeur) : dans « Tout », **Films, Séries, Personnes et Comptes toujours affichés**
+  (demande du développeur, 16/12/2026 : même vides, une ligne « Aucune série ne correspond à « … ». » ;
+  Personnes et Comptes masqués avec un
   filtre genre / années, qui ne s'applique qu'aux titres). **Sans texte** : champ vide → les
   recherches récentes ; **avec un filtre (genre, années, note) ou un tri choisi, les films et
   séries qui y répondent** (demande du développeur, 21/11/2026 : « les films d'horreur depuis

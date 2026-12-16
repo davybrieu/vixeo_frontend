@@ -57,6 +57,8 @@ class FakeCatalog {
     searches.add(key);
     // Nothing is called "introuvable".
     if (key.$1 == 'introuvable') return const SearchResults(movies: [], shows: [], people: []);
+    // Only a film is called "rocky".
+    if (key.$1 == 'rocky') return SearchResults(movies: [title(1, 'Rocky', MediaType.movie)], shows: const [], people: const []);
     return SearchResults(
       movies: [title(1, 'Orbite ${key.$1}', MediaType.movie), title(2, 'Le Phare', MediaType.movie)],
       shows: [title(3, 'Les Veilleurs', MediaType.tv)],
@@ -434,6 +436,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Alma Meyer'), findsNothing);
     expect(find.text('Aucun résultat'), findsNothing);
+  });
+
+  testWidgets('Films, Séries, Personnes and Comptes are always shown, even empty', (tester) async {
+    await pumpSearch(tester);
+    await typeQuery(tester, 'rocky');
+
+    expect(find.text('Rocky'), findsWidgets);
+    for (final section in ['Films', 'Séries', 'Personnes', 'Comptes']) {
+      await tester.scrollUntilVisible(find.text(section), 200, scrollable: pageScroll);
+      expect(find.text(section), findsWidgets, reason: section);
+    }
+    expect(find.text('Aucune série ne correspond à « rocky ».'), findsOneWidget);
   });
 
   testWidgets('« Voir tout » of a section of "Tout": every result of that type', (tester) async {

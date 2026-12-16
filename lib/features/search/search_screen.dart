@@ -440,6 +440,9 @@ class _SearchRows extends ConsumerWidget {
     // The numbers next to « Voir tout »: TMDb's, right for a search by text only (a filtered one
     // reads a few pages of it).
     int? total(int? value) => filters.hasTitleFilters ? null : value;
+    // « Aucune série ne correspond à « rocky ». », or to the filters without a text.
+    String nothing(String none) =>
+        query.isEmpty ? '$none ne correspond à ces filtres.' : '$none ne correspond à « $query ».';
 
     return switch (results) {
       AsyncData(:final value) when value.isEmpty && noAccounts && !accounts.isLoading => SliverFillRemaining(
@@ -448,6 +451,8 @@ class _SearchRows extends ConsumerWidget {
       ),
       AsyncData(:final value) => SliverList.list(
         children: [
+          // Films and Séries always shown, even empty (developer's request, 16/12/2026), like
+          // Personnes and Comptes: a line says there is nothing.
           if (value.movies.isNotEmpty)
             PosterRow(
               title: 'Films',
@@ -456,9 +461,11 @@ class _SearchRows extends ConsumerWidget {
               onHovered: onHovered,
               onSeeAll: () => onSeeAll(SearchKind.movie),
               count: total(value.moviesTotal),
-            ),
-          if (value.shows.isNotEmpty) ...[
-            if (value.movies.isNotEmpty) gap,
+            )
+          else
+            _SectionNote(title: 'Films', message: nothing('Aucun film')),
+          gap,
+          if (value.shows.isNotEmpty)
             PosterRow(
               title: 'Séries',
               items: value.shows,
@@ -466,10 +473,11 @@ class _SearchRows extends ConsumerWidget {
               onHovered: onHovered,
               onSeeAll: () => onSeeAll(SearchKind.tv),
               count: total(value.showsTotal),
-            ),
-          ],
+            )
+          else
+            _SectionNote(title: 'Séries', message: nothing('Aucune série')),
           if (others) ...[
-            if (value.movies.isNotEmpty || value.shows.isNotEmpty) gap,
+            gap,
             _PeopleSection(
               people: AsyncData(value.people),
               query: query,
