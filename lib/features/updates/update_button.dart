@@ -40,17 +40,29 @@ String? updateDownloadMessage(UpdateDownload download) => switch (download.resul
     'Installation de la nouvelle version : Vixeo se ferme, puis redémarre.',
   ApkInstallResult.started => 'Confirmez l’installation dans la fenêtre d’Android : Vixeo redémarre ensuite.',
   ApkInstallResult.permissionNeeded =>
-    'Autorisez Vixeo à installer des applis (« Installer des applis inconnues »), revenez ici, puis réessayez.',
+    'Autorisez Vixeo à installer des applis (« Installer des applis inconnues ») : l’installation s’ouvre dès votre retour.',
   ApkInstallResult.corrupted => 'Le fichier téléchargé est incorrect : il a été supprimé. Réessayez.',
   ApkInstallResult.failed => 'Téléchargement impossible. Vérifiez votre connexion et réessayez.',
+  ApkInstallResult.downloaded || ApkInstallResult.notOpened =>
+    'Mise à jour téléchargée : appuyez sur « Installer ».',
+  _ when download.ready => 'Mise à jour téléchargée : appuyez sur « Installer ».',
   _ => null,
 };
+
+/// The button: « Installer » once the file is downloaded (developer's request, 16/12/2026),
+/// « Réessayer » after a failure, otherwise [idle] (« Télécharger », « Mettre à jour »).
+(String, IconData) updateButtonLabel(UpdateDownload download, {required String idle, required IconData icon}) =>
+    download.ready
+    ? ('Installer', Icons.install_mobile_rounded)
+    : download.failed
+    ? ('Réessayer', Icons.refresh_rounded)
+    : (idle, icon);
 
 /// Download progress, while it runs.
 String updateProgressLabel(double? progress) =>
     progress == null ? 'Préparation du téléchargement…' : 'Téléchargement… ${(progress * 100).round()} %';
 
-/// "Mettre à jour" of the blocking screen, with the progress and messages underneath.
+/// "Mettre à jour" (then « Installer ») of the blocking screen, with the progress and messages underneath.
 class UpdateButton extends ConsumerWidget {
   const UpdateButton({super.key, required this.info, this.autofocus = false, this.expand = false});
 
@@ -63,6 +75,7 @@ class UpdateButton extends ConsumerWidget {
     final s = uiScale(context);
     final download = ref.watch(updateDownloadProvider);
     final message = updateDownloadMessage(download);
+    final (label, icon) = updateButtonLabel(download, idle: 'Mettre à jour', icon: Icons.system_update_rounded);
 
     return Column(
       crossAxisAlignment: expand ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
@@ -86,8 +99,8 @@ class UpdateButton extends ConsumerWidget {
             SizedBox(height: 12 * s),
           ],
           VxButton(
-            label: download.failed ? 'Réessayer' : 'Mettre à jour',
-            icon: download.failed ? Icons.refresh_rounded : Icons.system_update_rounded,
+            label: label,
+            icon: icon,
             autofocus: autofocus,
             expand: expand,
             onPressed: () => startUpdate(context, ref, info),

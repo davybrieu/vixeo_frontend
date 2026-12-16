@@ -9,7 +9,7 @@ import 'update_button.dart';
 import 'updates.dart';
 
 /// Top of every page while a newer version is available (placed by `UpdateGate`): "Une nouvelle
-/// mise à jour est disponible" and "Télécharger" on the right. The download progress and its
+/// mise à jour est disponible" and "Télécharger" on the right, « Installer » once downloaded. The download progress and its
 /// outcome replace the text. TV remote: Up from the top of a page reaches the button, Down goes
 /// back to the element of the page that had the focus.
 class UpdateBanner extends ConsumerWidget {
@@ -29,6 +29,7 @@ class UpdateBanner extends ConsumerWidget {
     final text = download.busy
         ? updateProgressLabel(download.progress)
         : updateDownloadMessage(download) ?? 'Une nouvelle mise à jour est disponible';
+    final (label, icon) = updateButtonLabel(download, idle: 'Télécharger', icon: Icons.download_rounded);
 
     return Actions(
       actions: {
@@ -74,8 +75,8 @@ class UpdateBanner extends ConsumerWidget {
                       ),
                       SizedBox(width: 12 * s),
                       VxButton(
-                        label: download.failed ? 'Réessayer' : 'Télécharger',
-                        icon: download.failed ? Icons.refresh_rounded : Icons.download_rounded,
+                        label: label,
+                        icon: icon,
                         dense: true,
                         loading: download.busy,
                         focusNode: focusNode,
