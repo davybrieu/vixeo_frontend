@@ -49,7 +49,8 @@ Future<Future<String?>?> sendEmailLink(WidgetRef ref, String email) async {
     await waiter?.close();
     rethrow;
   }
-  return waiter?.wait().then((back) => back?.queryParameters['token']);
+  if (waiter == null) return null;
+  return waiter.wait().then<String?>((back) => back?.queryParameters['token']);
 }
 
 /// Signs in with the link's [token]: null once signed in (the router moves on), or the ticket of a

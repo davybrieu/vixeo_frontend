@@ -1,6 +1,7 @@
 // Screenshots of the main pages on a phone, a tablet, a laptop and a TV (support/harness.dart).
 // Run: flutter test screenshots   → build/screenshots/*.png
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show EditableText;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/harness.dart';
