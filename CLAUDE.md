@@ -936,10 +936,10 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
     … » (message avec la carte de l'action, `share`) et le cœur (J'aime de la liste, de l'avis ou du
     titre). Page suivante de l'activité demandée en approchant de la fin.
   - **Page de profil** (`ProfileView`) : **plus d'onglets** (demande du développeur, 16/12/2026) :
-    sous l'en-tête, **une carte « Statistiques »** (`ProfileStatsCard`, `profile_statistics.dart` :
-    depuis toujours, le temps de visionnage en grand, films, séries et épisodes, puis le premier style
-    « 🎬 Cinéphile · Top 3 % » ; « Tout voir » ; rien pour un membre qui n'a rien vu ; TV : le focus
-    d'arrivée de ma page), qui ouvre **la page des statistiques** (`StatisticsScreen`,
+    sous l'en-tête, **une carte « Statistiques » compacte** (`ProfileStatsCard`, `profile_statistics.dart` ;
+    une rangée depuis le 16/12/2026, « trop grande » : l'emoji du premier style dans un rond jade, puis
+    « 3 mois 21 j 9 h de visionnage », « 96 films · 52 séries · 1 214 épisodes », « Cinéphile · Top 3 % »,
+    une flèche ; depuis toujours ; rien pour un membre qui n'a rien vu ; TV : le focus d'arrivée de ma page), qui ouvre **la page des statistiques** (`StatisticsScreen`,
     `/profile/statistics`, `/member/:username/statistics` ; « Mes statistiques » / « Statistiques ») :
     en haut à droite **« Filtrer »** (le système commun : « Période » : depuis toujours par défaut,
     cette semaine, ce mois-ci, cette année, une des 4 années passées ; « Contenu » : films et séries
