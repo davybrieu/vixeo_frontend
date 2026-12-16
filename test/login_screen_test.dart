@@ -123,7 +123,8 @@ void main() {
     final email = tester.getTopLeft(find.text('Continuer avec l’e-mail').hitTestable());
     expect(tagline.dx, lessThan(email.dx));
     // Smaller buttons (48 high on a phone).
-    expect(tester.getSize(find.bySemanticsLabel('Continuer avec Google')).height, lessThanOrEqualTo(52));
+    final google = find.ancestor(of: find.text('Continuer avec Google'), matching: find.byType(Container)).first;
+    expect(tester.getSize(google).height, 48);
   });
 
   testWidgets('email sign-in sends and verifies a six-digit code without opening a browser', (tester) async {
