@@ -858,8 +858,11 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
     avis et listes de tout le réseau, titres vus et aimés des comptes suivis, classés par l'API) et
     **« Abonnements »** (`feedProvider(FeedTab.following)`, `GET /social/feed?before=` : avis
     (`ReviewPost`), listes (`ListPost`), titres vus et aimés regroupés (`TitlePost`, `FeedTitle` =
-    `FeedWatched` / `FeedLiked` : « Léa et Max ont vu… », « Léa et Max aiment… ») des comptes
-    suivis) ; la page suivante en arrivant à la fin ; « Comptes à suivre » (`SuggestionCard`,
+    `FeedWatched` / `FeedLiked`) des comptes suivis ; **toutes au format d'une liste** (demande du
+    développeur, 16/12/2026) : le membre et la date en haut (`MemberLine`), la grande image du titre
+    (image de fond, sinon affiche, `SlantedImages`, format `ListCardFrame.aspectRatio`), son nom, une
+    ligne « Aimé · Film · 10 déc. 2026 » / « Vu par Léa et Max · Série · … », puis le cœur (mon J'aime)
+    et « Commentaires et avis » ; un avis : même image, puis étoiles et texte) ; la page suivante en arrivant à la fin ; « Comptes à suivre » (`SuggestionCard`,
     `GET /social/suggestions`, « 82 % de goûts en commun ») après le 3ᵉ élément, ou seuls quand
     l'onglet est vide. Pas de bouton « Messages » (il a son onglet).
   - **Avis** : un avis a sa page (`ReviewThreadScreen`, `/reviews/:id`) avec ses **commentaires**,
