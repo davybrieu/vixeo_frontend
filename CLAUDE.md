@@ -138,6 +138,21 @@ lib/
                  (`onboarding_screen.dart`), note en fin de lecture (`rate_prompt.dart`)
 ```
 
+## Captures d'écran (`screenshots/`)
+
+Demande du développeur, 16/12/2026 : pour **vérifier visuellement chaque modification d'interface**.
+`flutter test screenshots` lance l'appli entière (routeur, navigation, pages) sur une fausse API
+(`screenshots/support/harness.dart`, réponses dans `fixtures.dart`), avec les vraies polices, et écrit
+chaque page en PNG dans `build/screenshots/<page>-<appareil>.png` : téléphone (412 × 915), tablette
+(800 × 1280), ordinateur / Chromebook (1366 × 768) et TV (960 × 540 dp, 1920 × 1080 pixels, focus
+visible). `missing.txt` liste les appels de l'API sans réponse prévue (réponse vide). Le job
+« Screenshots » de la CI les publie en artefact et sur la branche **`shots/<branche>`** (remplacée à
+chaque passage) : `git clone -b shots/<branche> …` pour les regarder. Pas montrés : les images du
+réseau (affiches et fonds gardent leur couleur d'attente), les animations, la vitesse d'un vrai
+appareil. Une nouvelle page s'ajoute à `_pages` de `screenshots/screens_test.dart` (et ses réponses
+à `defaultRoutes`). Ce n'est pas un test : rien n'est comparé, `flutter test` (dossier `test/`) ne
+les lance pas.
+
 ## Conventions
 
 - **Material** : `import 'package:material_ui/material_ui.dart'` (paquet `material_ui`), **jamais
@@ -1242,6 +1257,13 @@ lib/
   `catalogEpochProvider` monte et tous les providers du catalogue relisent (ils surveillent
   `_catalogKeyProvider` : profil actif + époque). Test : `test/artwork_test.dart`.
 - **Pas de section « Sources »** sur la fiche (demande du développeur).
+- **« Lecture » désactivé** (demande du développeur, 16/12/2026) : le serveur ne fournit aucune source,
+  donc le bouton reste à sa place mais estompé (`playbackAvailable = false` de `details_screen.dart`,
+  à passer à `true` quand l'API annoncera des sources) ; grand écran : le focus d'arrivée va à
+  « Ajouter à une liste ». **Fiche grand écran** (lot 1 de la revue de design, même jour) : titre,
+  note et infos, **puis les actions**, puis le résumé et les raccourcis, comme sur téléphone ; un
+  fondu sous « Retour » (ce qui défile dessous s'efface). Grande image : un nom sans logo sur deux
+  lignes au plus, réduit plutôt que coupé (`TitleLogo(shrinkToFit: true)`).
 - **Raccourcis de la fiche** (`TitleShortcuts`, `catalog/title_shortcuts.dart`, demande du
   développeur, 28/11/2026 : des lignes à la place des sections) : sous le résumé, « Où regarder »
   (logos des plateformes du pays choisi), « Voir la bande-annonce » (icône, pas de flèche),
@@ -1503,7 +1525,7 @@ lib/
 - **Espacements** (charte, § 5) : les écarts d'une page ont un nom dans `core/design.dart`
   (`layout.sectionGap`, `titleGap`, `introGap`, `listGap`, `cardGap`) et le bas d'une page qui
   défile passe par `pageBottomPadding(context)` (place de la barre d'onglets comprise). Pages
-  secondaires : `InfoPage` / `InfoBody` (colonne de 720, TV 1200), `InfoIntro`, `InfoSection`,
+  secondaires : `InfoPage` / `InfoBody` (colonne de 720, TV 1200, **à gauche sous le titre de l'en-tête**, 16/12/2026), `InfoIntro`, `InfoSection`,
   `VxCard`, tout aligné sur la colonne (pas de retrait) ; **une rangée de liste n'ajoute aucune
   marge à gauche ni à droite** (demande du développeur, 01/12/2026 : comptes, notifications,
   conversations, avis, titres à choisir : `EdgeInsets.symmetric(vertical: …)`, l'anneau de focus

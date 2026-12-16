@@ -74,7 +74,7 @@ suivent la même règle ; une hauteur de ligne calculée à la main passe par `V
 
 | Rôle | Téléphone | TV (1920 × 1080) | Graisse | Dans le code |
 | --- | --- | --- | --- | --- |
-| Titre de la grande image | 32–36 | 88–100 | 800 | `VxText.title(…, weight: w800)` |
+| Titre de la grande image | 32–36 | 88–100 | 800 | `VxText.title(…, weight: w800)` ; sans logo, sur **deux lignes** au plus et réduit (jusqu'à la moitié) plutôt que coupé (`TitleLogo(shrinkToFit:)`) |
 | Titre de page (Recherche, Ma liste, Mes avis), titre de l'en-tête | 22 | 44 | 700 | `layout.pageTitleSize` (plus petit depuis le 01/12/2026, demande du développeur ; avant : 28, TV 56) |
 | Titre de rangée ou de section | 18 | 30 | 700 | `layout.sectionTitleSize`, `SectionHeader` |
 | Corps (résumé, commentaire) | 15–16 | 22–24 | 400 | `layout.bodySize` |
@@ -214,7 +214,8 @@ leurs boutons sur un rond sombre (`VxFloatingBar`, `scrim`), comme le lecteur.
 Les pages secondaires (Lecture, compte, appareils, Mon avis…) utilisent `InfoPage`, ou `InfoBody`
 sous leur `VxPageHeader` :
 - l'en-tête de page, avec la flèche de retour ;
-- une colonne de lecture centrée (720 au plus, TV 1200), aux marges de page ;
+- une colonne de lecture (720 au plus, TV 1200), **à gauche, sous le titre de l'en-tête**, aux marges
+  de page (jamais centrée : elle commencerait plus à droite que le titre) ;
 - **tout est aligné sur les bords de la colonne** : texte d'introduction (`InfoIntro`), titres
   de section (`InfoSection`), cartes. Pas de retrait de 12 pour les textes ;
 - des cartes `VxCard` (marge intérieure 20, TV 30), espacées comme des sections (24, TV 36) ou
@@ -348,6 +349,7 @@ charte qu'elle concerne) : c'est la liste à relire avant de toucher à un écra
 
 | Date | Règle |
 | --- | --- |
+| 16/12/2026 | **« Lecture » désactivé** tant que le serveur ne donne rien à lire (aucune source) : le bouton reste à sa place, estompé, et ne mène plus au lecteur « Aucune source disponible. » ; sur grand écran, le focus d'arrivée va au premier bouton d'action (« Ajouter à une liste »). Lot 1 de la revue de design (même jour) : **sur grand écran, les actions de la fiche suivent les infos du titre** (titre, note et infos, actions, puis résumé et raccourcis), comme sur téléphone ; ce qui défile sous « Retour » **s'efface en fondu** au lieu d'être écrit par-dessus ; **un nom de titre sans logo n'est jamais coupé** dans la grande image (deux lignes, taille réduite) ; **la colonne des pages secondaires et de « Paramètres » est à gauche**, sous le titre de l'en-tête. |
 | 16/12/2026 | **Mise à jour** : une fois le téléchargement fini, le bouton de la barre (et de l'écran bloquant) devient **« Installer »** et l'installation s'ouvre tout de suite (ou au retour dans l'appli) ; jamais « Télécharger » une seconde fois pour un fichier déjà téléchargé. |
 | 15/12/2026 | **Listes (suite)** : « Mes listes » : le « + » **à gauche** de « Trier ». Page d'une liste : en-tête **« Liste »** (`VxPageHeader`) avec à droite **Modifier, Partager, Supprimer** (une liste d'un autre : Partager et « ⋮ ») ; dessous la bannière, **le nom puis la description**, le résumé, puis « Filtrer » et « Trier » au-dessus des titres. « Créer une liste » : **plus de type de titre ni d'« ajouts de tous »** ; la bannière : « Automatique », « Depuis un film ou une série » (puis une de ses images de fond) ou « Importer une photo » (cadrée en 1,8:1). |
 | 15/12/2026 | **Listes comme Bingers** : une carte de liste = sa **bannière** (image d'un titre choisi, sinon les images de fond de ses 3 premiers titres côte à côte, coupées en biais, coins arrondis), son nom dessous, puis « 5 séries • 1 film » en gris ; sur la page de profil, une rangée qui défile (« À voir » d'abord, un « + » en pointillés à la fin) ; « Mes listes » : les grandes cartes l'une sous l'autre. Page d'une liste : boutons ronds retour et « ⋮ » en haut, bannière, **nom en grand**, une liste vide dit « Pas encore de titre dans cette liste. » au milieu, et **« + Ajouter des titres » : grand bouton blanc fixé en bas**. « Créer une liste » : BANNIÈRE (« Automatique », crayon), NOM, DESCRIPTION « (facultatif) », TYPE DE TITRE (Les deux / Séries TV / Films, coche verte), « Autoriser les ajouts de tous » ; la coche en haut à droite enregistre. |

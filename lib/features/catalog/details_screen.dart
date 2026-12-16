@@ -61,6 +61,11 @@ class DetailsScreen extends ConsumerWidget {
   }
 }
 
+/// Whether the server gives something to play. Not yet: it serves no source for movies and shows, so
+/// « Lecture » stays in its place but disabled (developer's request, 16/12/2026) instead of opening a
+/// player that says « Aucune source disponible. ».
+const playbackAvailable = false;
+
 void _play(BuildContext context, TitleDetails title, {int? season, int? episode}) {
   final type = title.type == MediaType.movie ? 'movie' : 'tv';
   final path = '/play/$type/${title.id}';
@@ -104,9 +109,12 @@ class _BackButton extends StatelessWidget {
 /// « Bande-annonce » (« Voir la bande-annonce » under the summary), no images (« Personnaliser »)
 /// nor sending to a friend (« Partager »), both at the top right (developer's request, 30/11/2026).
 class _Actions extends ConsumerWidget {
-  const _Actions({required this.title});
+  const _Actions({required this.title, this.autofocus = false});
 
   final TitleDetails title;
+
+  /// The first button takes the focus on arrival (large screens, while « Lecture » is disabled).
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -116,7 +124,7 @@ class _Actions extends ConsumerWidget {
       spacing: layout.isLarge ? layout.tv(20) : 14,
       runSpacing: 12,
       children: [
-        FavoriteButton(item: item),
+        FavoriteButton(item: item, autofocus: autofocus),
         LikedButton(item: item),
         if (title.type == MediaType.movie) WatchedButton(item: item),
         if (ref.watch(canRateProvider)) RateTitleButton(item: item),
@@ -926,6 +934,9 @@ class _PhoneDetailsState extends State<_PhoneDetails> {
                     name: t.title,
                     logoUrl: t.logoUrl,
                     size: logo,
+                    // Never cut after one line (lot 1 of the design review, 16/12/2026).
+                    maxLines: 2,
+                    shrinkToFit: true,
                     style: VxText.title(32, weight: FontWeight.w800),
                   ),
                   const SizedBox(height: 10),
@@ -954,7 +965,7 @@ class _PhoneDetailsState extends State<_PhoneDetails> {
                     label: 'Lecture',
                     icon: Icons.play_arrow_rounded,
                     expand: true,
-                    onPressed: () => _play(context, t),
+                    onPressed: playbackAvailable ? () => _play(context, t) : null,
                   ),
                   const SizedBox(height: 16),
                   _Actions(title: t),
@@ -1081,6 +1092,7 @@ class _LargeDetails extends StatelessWidget {
                         maxHeight: layout.tv(220),
                       ),
                       maxLines: 2,
+                      shrinkToFit: true,
                       style: VxText.title(layout.tv(100), weight: FontWeight.w800),
                     ),
                     SizedBox(height: layout.tv(22)),
@@ -1107,8 +1119,23 @@ class _LargeDetails extends StatelessWidget {
                           VxBadge(_ageLabel(t.ageRating!), outlined: true, fontSize: layout.tv(18)),
                       ],
                     ),
+                    // The actions right under the facts, as on a phone: the title, what it is, what to
+                    // do, then the rest (lot 1 of the design review, 16/12/2026).
+                    SizedBox(height: layout.tv(32)),
+                    Row(
+                      children: [
+                        VxButton(
+                          label: 'Lecture',
+                          icon: Icons.play_arrow_rounded,
+                          autofocus: playbackAvailable,
+                          onPressed: playbackAvailable ? () => _play(context, t) : null,
+                        ),
+                        SizedBox(width: layout.tv(24)),
+                        _Actions(title: t, autofocus: !playbackAvailable),
+                      ],
+                    ),
                     if (t.overview != null) ...[
-                      SizedBox(height: layout.tv(22)),
+                      SizedBox(height: layout.tv(32)),
                       SizedBox(
                         width: layout.tv(820),
                         child: DescriptionLink(title: t.title, description: t.overview!),
@@ -1116,25 +1143,32 @@ class _LargeDetails extends StatelessWidget {
                     ],
                     SizedBox(height: layout.tv(18)),
                     TitleShortcuts(title: t),
-                    SizedBox(height: layout.sectionGap),
-                    Row(
-                      children: [
-                        VxButton(
-                          label: 'Lecture',
-                          icon: Icons.play_arrow_rounded,
-                          autofocus: true,
-                          onPressed: () => _play(context, t),
-                        ),
-                        SizedBox(width: layout.tv(24)),
-                        _Actions(title: t),
-                      ],
-                    ),
                   ],
                 ),
               ),
             ),
             ..._lowerSections(context, layout, t),
           ],
+        ),
+        // What scrolls under « Retour » fades out instead of being written over (TV: the focus
+        // scrolls the page). Pointers go through.
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: layout.tv(64) + _LargeBack.heightOf(layout) + layout.tv(40),
+          child: const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [VxColors.background, Color(0xD90C1B16), Color(0x000C1B16)],
+                  stops: [0, 0.6, 1],
+                ),
+              ),
+            ),
+          ),
         ),
         Positioned(
           top: 0,

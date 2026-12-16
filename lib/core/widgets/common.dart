@@ -229,12 +229,16 @@ class VxIconAction extends StatelessWidget {
     required this.onPressed,
     this.active = false,
     this.dense = false,
+    this.autofocus = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
   final bool active;
+
+  /// Takes the focus on arrival (the first action of a page whose main button is disabled).
+  final bool autofocus;
 
   /// Smaller, in a list row (episodes, "Mes notes").
   final bool dense;
@@ -249,6 +253,7 @@ class VxIconAction extends StatelessWidget {
     final size = sizeOf(layout, dense: dense);
     return VxFocusable(
       onPressed: onPressed,
+      autofocus: autofocus,
       borderRadius: size,
       semanticLabel: label,
       child: AnimatedContainer(

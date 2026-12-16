@@ -59,7 +59,7 @@ class InfoPage extends StatelessWidget {
 }
 
 /// Body of a secondary page (charte graphique, § 6): one column of reading width (720, TV 1200),
-/// centered, at the page margins, under the page's header, and the end clear of what covers the
+/// on the left under the title of the page's header, at the page margins, and the end clear of what covers the
 /// page. Its blocks line up on the column's edges (no extra inset).
 class InfoBody extends StatelessWidget {
   const InfoBody({super.key, required this.children});
@@ -72,7 +72,10 @@ class InfoBody extends StatelessWidget {
     return ListView(
       padding: pageContentPadding(context),
       children: [
-        Center(
+        // On the left, under the title of the page's header (lot 1 of the design review,
+        // 16/12/2026: centered, the column started further right than the title above it).
+        Align(
+          alignment: Alignment.topLeft,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: layout.size(720, tv: 1200)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
