@@ -152,6 +152,25 @@ réseau (affiches et fonds gardent leur couleur d'attente), les animations, la v
 appareil. Une nouvelle page s'ajoute à `_pages` de `screenshots/screens_test.dart` (et ses réponses
 à `defaultRoutes`). Ce n'est pas un test : rien n'est comparé, `flutter test` (dossier `test/`) ne
 les lance pas.
+## Skills de design (`.claude/skills/`)
+
+Installés le 16/12/2026 (demande du développeur), copiés tels quels depuis leurs dépôts, à mettre à
+jour de la même façon (ne pas les modifier à la main) :
+
+- **UI UX Pro Max** (`nextlevelbuilder/ui-ux-pro-max-skill`, MIT, `npx ui-ux-pro-max-cli init --ai claude`,
+  v2.15) : `ui-ux-pro-max` (recherche locale `python3 scripts/search.py "…" --stack flutter`, Python 3
+  sans dépendance) et ses six compagnons `design-system`, `ui-styling`, `brand`, `design`,
+  `banner-design`, `slides`.
+- **Frontend Design** (`anthropics/skills`, `skills/frontend-design`, licence dans le dossier).
+- **Emil Design Engineering** (`emilkowalski/skills`, MIT) : `emil-design-eng` et `choreograph`, auquel
+  il renvoie.
+
+**La charte (`docs/charte-graphique.md`, § 13 compris) et ce fichier passent avant ces skills** : ils
+donnent des conseils génériques, souvent pour le web (CSS, React, Tailwind). Pour Vixeo, traduire en
+Flutter (`AnimatedFoo`, `Curves`, `VxFocusable`…) et ne jamais changer la palette Jade, les polices
+Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill. Sans objet ici :
+`ui-styling` (shadcn / Tailwind), `slides`, `banner-design`, et la création de logos ou d'icônes de
+`design` (clé Gemini).
 
 ## Conventions
 
