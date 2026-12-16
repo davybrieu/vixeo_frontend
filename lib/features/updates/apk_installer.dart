@@ -222,7 +222,11 @@ class UpdateDownloadController extends Notifier<UpdateDownload> {
     final listener = AppLifecycleListener(onResume: _onResume);
     ref.onDispose(listener.dispose);
     // A file downloaded before (the app was closed meanwhile): « Installer » at once.
-    ref.listen(updateProvider, (_, next) => _restore(next.value?.latest), fireImmediately: true);
+    ref.listen(updateProvider, (_, next) => _restore(next.value?.latest));
+    // After the first state (read here, it would not exist yet).
+    Future.microtask(() {
+      if (ref.mounted) _restore(ref.read(updateProvider).value?.latest);
+    });
     return const UpdateDownload();
   }
 
