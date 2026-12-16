@@ -62,6 +62,13 @@ class PosterCard extends ConsumerWidget {
   static double captionHeightOf(BuildContext context) =>
       Layout.of(context).isPhone ? _captionGap + _nameHeight(context) + _factsHeight(context) : 0;
 
+  /// The friends' avatars under the date and the rating (developer's request, 16/12/2026: a line of
+  /// their own, larger, the date kept): phones only.
+  static const watchersSize = 24.0;
+
+  /// The room their line takes under a phone card; rows with friends add it to [captionHeightOf].
+  static double watchersHeightOf(BuildContext context) => Layout.of(context).isPhone ? 6 + watchersSize : 0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final itemState = ref.watch(libraryProvider.select((state) => state.value?.forItem(item)));
@@ -196,9 +203,13 @@ class PosterCard extends ConsumerWidget {
                       text: caption ?? item.released ?? '',
                       highlighted: caption != null,
                       rating: shown,
-                      watchers: extras?.watchers ?? const [],
                     ),
                   ),
+                  // The friends who watched it, at the bottom, on a line of their own.
+                  if (extras?.watchers.isNotEmpty ?? false) ...[
+                    const SizedBox(height: 6),
+                    CardWatchers(watchers: extras!.watchers, size: watchersSize),
+                  ],
                 ],
               ),
             ),
@@ -210,14 +221,11 @@ class PosterCard extends ConsumerWidget {
 /// left, the rating on the right, both at 11; when they don't fit side by side, the whole line is
 /// made smaller (same size for both), never cut.
 class _CardFacts extends StatelessWidget {
-  const _CardFacts({required this.text, required this.highlighted, required this.rating, this.watchers = const []});
+  const _CardFacts({required this.text, required this.highlighted, required this.rating});
 
   final String text;
   final bool highlighted;
   final (RatingSite, SiteRating)? rating;
-
-  /// The friends who watched it: their avatars instead of the date.
-  final List<CardWatcher> watchers;
 
   static const _size = 11.0;
   static const _gap = 6.0;
@@ -251,11 +259,7 @@ class _CardFacts extends StatelessWidget {
                 _size * (shown.$1 == RatingSite.tmdb ? 0.7 : shown.$1.logoHeight) * shown.$1.logoAspect,
                 PosterCard._cardLogoMaxWidth,
               );
-    final avatar = MediaQuery.textScalerOf(context).scale(VxText.size(_size)) * 1.5;
-    final natural =
-        (watchers.isEmpty ? _width(context, text, style) : CardWatchers.widthOf(watchers.length, avatar)) +
-        ratingWidth +
-        1;
+    final natural = _width(context, text, style) + ratingWidth + 1;
     return LayoutBuilder(
       builder: (context, constraints) => FittedBox(
         fit: BoxFit.scaleDown,
@@ -265,12 +269,7 @@ class _CardFacts extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: watchers.isEmpty
-                    ? Text(text, maxLines: 1, softWrap: false, style: style)
-                    : Align(
-                        alignment: Alignment.centerLeft,
-                        child: CardWatchers(watchers: watchers, size: avatar),
-                      ),
+                child: Text(text, maxLines: 1, softWrap: false, style: style),
               ),
               if (shown != null)
                 RatingLabel(
@@ -337,7 +336,11 @@ class PosterRow extends ConsumerWidget {
         FocusTraversalGroup(
           policy: vxTraversalPolicy,
           child: SizedBox(
-            height: PosterCard.heightFor(width) + PosterCard.captionHeightOf(context) + vPad * 2,
+            height:
+                PosterCard.heightFor(width) +
+                PosterCard.captionHeightOf(context) +
+                (extras.values.any((e) => e.watchers.isNotEmpty) ? PosterCard.watchersHeightOf(context) : 0) +
+                vPad * 2,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,

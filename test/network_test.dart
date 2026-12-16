@@ -440,9 +440,11 @@ void main() {
     expect(find.text('TOP 10'), findsNothing);
     expect(find.text('Mon top 10 de 2026'), findsOneWidget);
     expect(find.text('7 titres'), findsOneWidget);
-    // Watched and liked, grouped.
-    expect(find.textContaining('Léa et Max ont vu'), findsOneWidget);
-    expect(find.textContaining('Max aime'), findsOneWidget);
+    // Watched and liked, grouped, in the format of a list (16/12/2026): the member at the top, the
+    // title's image, its name, then « Vu par Léa et Max · Film · … » or « Aimé · … ».
+    expect(find.textContaining('Vu par Léa et Max · Film'), findsOneWidget);
+    expect(find.textContaining('Aimé · '), findsOneWidget);
+    expect(find.textContaining('ont vu'), findsNothing);
     // Accounts to follow.
     expect(find.text('Comptes à suivre'), findsOneWidget);
     expect(find.text('82 % de goûts en commun'), findsOneWidget);
@@ -465,12 +467,12 @@ void main() {
     expect(find.text('Liste 3'), findsOneWidget);
 
     await following();
-    await tester.tap(find.textContaining('Léa et Max ont vu'));
+    await tester.tap(find.textContaining('Vu par Léa et Max'));
     await tester.pumpAndSettle();
     expect(find.text('Fiche 550'), findsOneWidget);
 
     await following();
-    await tester.tap(find.textContaining('Max aime'));
+    await tester.tap(find.textContaining('Aimé · '));
     await tester.pumpAndSettle();
     expect(find.text('Fiche 603'), findsOneWidget);
   });

@@ -14,6 +14,8 @@ import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
 import '../catalog/models.dart';
 import '../catalog/widgets.dart' show titlePath;
+import '../library/actions.dart' show toggleLiked;
+import '../library/library.dart';
 import '../notifications/inbox.dart' show timeAgo;
 import '../profiles/avatars.dart';
 import '../social/profile_view.dart' show AccountTile, ProfileHeader;
@@ -336,7 +338,6 @@ class ReviewPost extends ConsumerWidget {
     final layout = Layout.of(context);
     final item = review.item;
     final comment = item.comment?.trim() ?? '';
-    final poster = layout.size(56, tv: 90);
     return VxCard(
       flat: flat,
       padding: EdgeInsets.all(layout.space(VxSpace.m)),
@@ -354,44 +355,40 @@ class ReviewPost extends ConsumerWidget {
             semanticLabel:
                 '${review.author.name} : ${item.label}, ${formatReviewScore(item.value)} sur 5${comment.isEmpty ? '' : '. Ouvrir l’avis'}',
             onPressed: () => context.push(reviewLocation(review.id)),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            // In the format of a list's publication (developer's request, 16/12/2026): the title's
+            // large image, its name, then the stars and the comment.
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (showTitle) ...[
-                  PosterThumb(url: item.posterUrl, width: poster, seed: item.id),
-                  SizedBox(width: layout.space(VxSpace.s)),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (showTitle) ...[
-                        Text(
-                          item.label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: VxText.body(layout.bodySize, weight: FontWeight.w700),
-                        ),
-                        Text(item.subtitle, style: VxText.body(layout.captionSize, color: VxColors.textSecondary)),
-                        SizedBox(height: layout.space(VxSpace.xxs)),
-                      ],
-                      Row(
-                        children: [
-                          StarRow(value: item.value, size: layout.size(16, tv: 26)),
-                          SizedBox(width: layout.space(VxSpace.xs)),
-                          Text(
-                            '${formatReviewScore(item.value)}/5',
-                            style: VxText.body(layout.captionSize, weight: FontWeight.w700, color: VxColors.accent),
-                          ),
-                        ],
-                      ),
-                      if (comment.isNotEmpty) ...[
-                        SizedBox(height: layout.space(VxSpace.xs)),
-                        SpoilerText(text: comment, spoilers: review.spoilers, maxLines: 6),
-                      ],
-                    ],
+                  AspectRatio(
+                    aspectRatio: ListCardFrame.aspectRatio,
+                    child: SlantedImages(urls: [?(item.backdropUrl ?? item.posterUrl)], seed: item.id),
                   ),
+                  SizedBox(height: layout.space(VxSpace.s)),
+                  Text(
+                    item.label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: VxText.body(layout.size(17, tv: 26), weight: FontWeight.w600),
+                  ),
+                  Text(item.subtitle, style: VxText.body(layout.captionSize, color: VxColors.textSecondary)),
+                  SizedBox(height: layout.space(VxSpace.xxs)),
+                ],
+                Row(
+                  children: [
+                    StarRow(value: item.value, size: layout.size(16, tv: 26)),
+                    SizedBox(width: layout.space(VxSpace.xs)),
+                    Text(
+                      '${formatReviewScore(item.value)}/5',
+                      style: VxText.body(layout.captionSize, weight: FontWeight.w700, color: VxColors.accent),
+                    ),
+                  ],
                 ),
+                if (comment.isNotEmpty) ...[
+                  SizedBox(height: layout.space(VxSpace.xs)),
+                  SpoilerText(text: comment, spoilers: review.spoilers, maxLines: 6),
+                ],
               ],
             ),
           ),
@@ -693,74 +690,125 @@ class ListPost extends ConsumerWidget {
   }
 }
 
-/// A title watched or liked by followed members (« Léa et Max ont vu… », « Léa aime… »). A press
-/// opens the title.
+/// A title watched or liked by followed members, in the format of a list's publication
+/// (developer's request, 16/12/2026: « le même format que le premier »): the member and the date
+/// at the top, the title's large image, its name, « Aimé · Film · 10 déc. 2026 » (« Vu par Léa et
+/// Max… » when several), then my heart and the comments of the title. A press opens the title.
 class TitlePost extends StatelessWidget {
   const TitlePost({super.key, required this.item, this.flat = false});
 
   final FeedTitle item;
   final bool flat;
 
+  /// « Aimé », « Vu », « Revu », « 3 épisodes vus », then « par Léa et Max » when several.
+  String get action {
+    final verb = switch (item) {
+      FeedLiked() => 'Aimé',
+      FeedWatched(:final episodesCount) when episodesCount > 1 && item.profilesCount == 1 => '$episodesCount épisodes vus',
+      FeedWatched(:final rewatch) => rewatch ? 'Revu' : 'Vu',
+    };
+    return item.profilesCount > 1 || item.profiles.length > 1 ? '$verb par ${item.who}' : verb;
+  }
+
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    final avatar = layout.size(28, tv: 44);
     final title = item.title;
-    final when = item.createdAt == null ? null : timeAgo(item.createdAt!, DateTime.now());
+    final liked = item is FeedLiked;
+    final details = [
+      action,
+      title.type == MediaType.movie ? 'Film' : 'Série',
+      ?title.released,
+    ].join(' · ');
+    final image = title.backdrop('w780') ?? title.poster('w780');
+    final author = item.profiles.firstOrNull;
     return VxCard(
       flat: flat,
       padding: EdgeInsets.all(layout.space(VxSpace.m)),
-      child: VxFocusable(
-        borderRadius: layout.size(VxRadius.card, tv: VxRadius.cardTv),
-        semanticLabel: '${item.sentence} ${title.title}${when == null ? '' : ', $when'}',
-        onPressed: () => context.push(titlePath(title.type, title.id)),
-        child: Row(
-          children: [
-            PosterThumb(url: title.posterUrl, width: layout.size(48, tv: 76), seed: title.id),
-            SizedBox(width: layout.space(VxSpace.s)),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      for (final (i, p) in item.profiles.indexed)
-                        Transform.translate(
-                          offset: Offset(-avatar * 0.3 * i, 0),
-                          child: AvatarTile(
-                            avatarId: p.avatar,
-                            photoUrl: p.photoUrl,
-                            initial: ProfileHeader.initialOf(p.name),
-                            size: avatar,
-                            radius: avatar / 2,
-                          ),
-                        ),
-                    ],
-                  ),
-                  SizedBox(height: layout.space(VxSpace.xxs)),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: '${item.sentence} ', style: VxText.body(layout.bodySize, color: VxColors.textSoft)),
-                        TextSpan(text: title.title, style: VxText.body(layout.bodySize, weight: FontWeight.w700)),
-                      ],
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (when != null)
-                    Text(when, style: VxText.body(layout.captionSize, color: VxColors.textSecondary)),
-                ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (author != null) ...[
+            MemberLine(
+              profile: author,
+              at: item.createdAt,
+              trailing: Padding(
+                padding: EdgeInsets.symmetric(horizontal: layout.space(VxSpace.xs)),
+                child: Icon(
+                  liked ? Icons.favorite_rounded : Icons.visibility_outlined,
+                  size: layout.size(22, tv: 34),
+                  color: liked ? VxColors.accent : VxColors.textMuted,
+                ),
               ),
             ),
-            Icon(
-              item is FeedLiked ? Icons.favorite_rounded : Icons.visibility_outlined,
-              size: layout.size(20, tv: 32),
-              color: item is FeedLiked ? VxColors.accent : VxColors.textMuted,
-            ),
+            SizedBox(height: layout.space(VxSpace.s)),
           ],
-        ),
+          VxFocusable(
+            borderRadius: layout.size(VxRadius.card, tv: VxRadius.cardTv),
+            semanticLabel: '${item.sentence} ${title.title}, $details',
+            onPressed: () => context.push(titlePath(title.type, title.id)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AspectRatio(
+                  aspectRatio: ListCardFrame.aspectRatio,
+                  child: SlantedImages(urls: [?image], seed: title.id),
+                ),
+                SizedBox(height: layout.space(VxSpace.s)),
+                Text(
+                  title.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: VxText.body(layout.size(17, tv: 26), weight: FontWeight.w600),
+                ),
+                Text(
+                  details,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: VxText.body(layout.captionSize, color: VxColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: layout.space(VxSpace.xs)),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _TitleLikeAction(item: title),
+              CountAction(
+                icon: Icons.mode_comment_outlined,
+                count: 0,
+                label: 'Commentaires et avis',
+                onPressed: () => context.push(
+                  Uri(
+                    path: '/title/${title.type.name}/${title.id}/comments',
+                    queryParameters: {'title': title.title},
+                  ).toString(),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
+    );
+  }
+}
+
+/// My heart on a title of the feed (my « J'aime », like the heart of its page).
+class _TitleLikeAction extends ConsumerWidget {
+  const _TitleLikeAction({required this.item});
+
+  final MediaItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final liked = ref.watch(libraryProvider).value?.forItem(item)?.isLiked ?? false;
+    return CountAction(
+      icon: liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+      count: 0,
+      color: liked ? VxColors.accent : null,
+      label: liked ? 'Je n’aime plus ${item.title}' : 'J’aime ${item.title}',
+      onPressed: () => toggleLiked(context, item),
     );
   }
 }
