@@ -32,6 +32,33 @@ class AuthRepository {
     );
   }
 
+  /// Sends a one-time sign-in link (`POST /auth/email/link`), usable only with the secret whose
+  /// S256 [challenge] goes with it; [redirectUri] only on Windows (the app's little server).
+  Future<void> requestEmailLink({required String email, required String challenge, String? redirectUri}) =>
+      _api.post('/auth/email/link', body: {
+        'email': email,
+        'code_challenge': challenge,
+        'redirect_uri': ?redirectUri,
+      });
+
+  /// Signs in with the link's [token] and the device's PKCE [verifier]: like [verifyEmailCode].
+  Future<({String? token, User? user, bool created, String? registrationTicket})> verifyEmailLink({
+    required String token,
+    required String verifier,
+  }) async {
+    final json = await _api.post('/auth/email/link/verify', body: {
+      'token': token,
+      'code_verifier': verifier,
+      'device_name': DeviceInfo.deviceName,
+    });
+    return (
+      token: json['token'] as String?,
+      user: json['user'] is Map<String, dynamic> ? User.fromJson(json['user'] as Map<String, dynamic>) : null,
+      created: json['created'] as bool? ?? false,
+      registrationTicket: json['registration_ticket'] as String?,
+    );
+  }
+
   /// Create the account and its only profile after the verified identity completes registration.
   Future<({String token, User user})> completeRegistration({
     required String registrationTicket,

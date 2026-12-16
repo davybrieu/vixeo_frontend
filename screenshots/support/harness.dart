@@ -122,6 +122,8 @@ Map<String, Object? Function(Uri uri)> defaultRoutes() => {
       {'provider': 'apple', 'available': true},
     ],
   },
+  '/auth/email/link': (_) => {'message': 'Lien envoyé.', 'expires_in_seconds': 900},
+  '/auth/email/code': (_) => {'message': 'Code envoyé.', 'expires_in_seconds': 600},
   '/auth/device': (_) => {'device_code': 'device-secret', 'user_code': 'K7QM2XPB', 'interval': 5, 'expires_in': 600},
 };
 

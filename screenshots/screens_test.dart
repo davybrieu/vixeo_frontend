@@ -1,5 +1,6 @@
 // Screenshots of the main pages on a phone, a tablet, a laptop and a TV (support/harness.dart).
 // Run: flutter test screenshots   → build/screenshots/*.png
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/harness.dart';
@@ -13,7 +14,6 @@ const _pages = <(String, String?, bool)>[
   ('profile', '/profile', true),
   ('settings', '/settings', true),
   ('change-email', '/profile/account/email', true),
-  ('sign-in-email', '/sign-in/email', false),
 ];
 
 void main() {
@@ -28,5 +28,20 @@ void main() {
         await close(tester);
       });
     }
+
+    // « Continuer avec l’e-mail »: the form under its button, then « Lien envoyé » (a code on TV).
+    testWidgets('sign-in e-mail on ${device.label}', (tester) async {
+      await pumpVixeo(tester, device, signedIn: false);
+      await tester.ensureVisible(find.text('Continuer avec l’e-mail'));
+      await tester.tap(find.text('Continuer avec l’e-mail'));
+      await settle(tester);
+      await tester.enterText(find.byType(EditableText), 'camille@exemple.fr');
+      await settle(tester);
+      await capture(tester, 'sign-in-email', device);
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await settle(tester);
+      await capture(tester, 'sign-in-email-sent', device);
+      await close(tester);
+    });
   }
 }

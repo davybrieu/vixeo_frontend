@@ -89,7 +89,7 @@ lib/
     widgets/                         VxFocusable (focus TV), boutons, images, états vides / erreur
   features/
     auth/        page d'accueil de l'appli (« Continuer avec Google / Apple / l'e-mail »), connexion par
-                 code e-mail (`EmailLoginScreen`), Google et Apple (social_sign_in.dart), changement
+                 lien envoyé par e-mail (email_link.dart), Google et Apple (social_sign_in.dart), changement
                  d'adresse (email_sign_in.dart), session,
                  connexion TV par code (device_login.dart : carte TV + page /tv)
     account/     Mon compte (adresse, suppression), appareils connectés, numéro vérifié par SMS
@@ -201,8 +201,9 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
   (avatar…) ne doit pas reconstruire les pages. Exception : `/tv` (« Connecter une TV ») ne
   demande pas de profil ; ouvert sans être connecté, il est mémorisé et rouvert juste après la
   connexion.
-  `/sign-in/email` est la page de connexion par e-mail (`/sign-up` y mène) ; `/sign-up/profile`
-  celle du profil d'un nouveau compte. **Plus d'accès invité** (supprimé le 25/11/2026, demande du
+  `/auth/email?token=` est la page qu'ouvre le lien de connexion de l'e-mail (`EmailLinkScreen` ;
+  plus de page `/sign-in/email` ; `/sign-up` mène à `/sign-in`) ; `/sign-up/profile` celle du profil
+  d'un nouveau compte. **Plus d'accès invité** (supprimé le 25/11/2026, demande du
   développeur) : toute page demande un compte.
 - **Page d'accueil (connexion)** (`/sign-in`, `LoginScreen`, demande du développeur, 25/11/2026,
   d'après une autre appli de films) : **fond animé d'affiches, comme bingers.com** (demande du
@@ -219,9 +220,20 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
   l'accroche sur une ligne (« Regardez vos films et vos séries » ; plus de « Partagez vos avis avec la
   communauté » ni de titre « Connexion », 16/12/2026) et une introduction, plus petite et sans gras
   (`_Intro`), puis trois boutons arrondis (**48 de haut**, TV 68 ; 16/12/2026) : **« Continuer avec Google »** (blanc, « G » officiel),
-  **« Continuer avec Apple »** et **« Continuer avec l’e-mail »** (`EmailLoginScreen`,
-  `/sign-in/email` : l'adresse, puis le **code à 6 chiffres** reçu par e-mail, valable 10 minutes,
-  « Renvoyer un code » ; Retour : l'accueil) ; **plus de phrase « Vixeo ne reçoit de Google ou
+  **« Continuer avec Apple »** et **« Continuer avec l’e-mail »**, qui **ouvre juste dessous** le
+  champ « Adresse e-mail » et « Recevoir le lien » (`_EmailForm`, demande du développeur,
+  16/12/2026 : **pas de page à part**, plus de `/sign-in/email`), puis « Lien envoyé à … » avec
+  « Renvoyer le lien » et « Modifier l’adresse ». **Connexion par lien seulement, plus de code à
+  taper** (même jour ; `email_link.dart`, API : `vixeo_backend/docs/compte.md`) : l'appli garde un
+  secret PKCE (`vixeo.email-link.verifier`) et n'envoie que son empreinte ; le lien de l'e-mail ne
+  marche que sur l'appareil qui l'a demandé. Android : `https://vixeo.app/auth/email?token=…` est un
+  **Android App Link** (filtre `path="/auth/email"` du manifeste) qui ouvre l'appli sur
+  `EmailLinkScreen` (`/auth/email`, le chargement de l'appli, puis l'accueil, le premier lancement ou
+  le profil d'un nouveau compte ; ouvert ailleurs : « Ouvrez ce lien sur l’appareil où vous avez
+  demandé la connexion. ») ; le web : la même page ; Windows : le lien passe par l'API, qui renvoie
+  le navigateur au petit serveur de l'appli (`LoopbackAuthorizer.wait`, Vixeo doit rester ouvert).
+  **Android TV** (on n'y ouvre pas de lien) : « Recevoir un code », puis le **code à 6 chiffres**
+  tapé au même endroit ; **plus de phrase « Vixeo ne reçoit de Google ou
   d’Apple… »** en bas (16/12/2026). Fond d'affiches **plus sombre** (voile de 74 à 92 %, plus un
   assombrissement rond autour du logo, 16/12/2026). **Présentation de l'appli avant** (demande du développeur,
   11/12/2026 ; `IntroView`, `auth/intro_screen.dart`) : la première fois sur l'appareil
@@ -496,8 +508,7 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
   - seul ce qui se presse prend le focus (`VxFocusable` sans `onPressed` ni `onLongPress` : non
     focalisable ; `InfoSection` est du texte simple) ;
   - touche Retour (`BackNavigationGuard`) : d'une sous-page vers l'accueil (ou vers la page
-    d'accueil de la connexion depuis `/sign-in/email`, et vers `/sign-in/email` depuis
-    l'inscription) ; depuis l'accueil, la connexion ou
+    d'accueil de la connexion depuis `/auth/email` et l'inscription) ; depuis l'accueil, la connexion ou
     confirmation avant de quitter l'appli depuis l'accueil ou la connexion ; sur TV, Retour pendant la saisie
     d'un champ de texte ne fait que quitter le champ (ce qui ferme le clavier), sans changer de
     page (`BackNavigationGuard.leaveTextField`) ;
