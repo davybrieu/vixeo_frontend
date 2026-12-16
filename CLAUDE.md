@@ -732,8 +732,8 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
 - **Compte privé, réseaux sociaux, J'aime** (`features/social`, demande du développeur,
   21/11/2026, comme Twitter ; API : `vixeo_backend/docs/social.md`) : **« Biographie »** (160
   caractères au plus), **« Réseaux sociaux »** (un champ par réseau, `SocialNetwork` : Instagram, Facebook, X,
-  TikTok, YouTube, Threads, Bluesky, site web ; **plus de Letterboxd** (supprimé le 11/12/2026, demande
-  du développeur ; ne pas le réintroduire ; les notes Letterboxd de « Notes » restent) ; le pseudo ou l'adresse, l'API garde le
+  TikTok, YouTube, site web ; **plus de Letterboxd** (supprimé le 11/12/2026, demande
+  du développeur), **ni de Threads ni de Bluesky** (16/12/2026) ; ne pas les réintroduire ; les notes Letterboxd de « Notes » restent) ; le pseudo ou l'adresse, l'API garde le
   pseudo ; champ vidé = retiré) sont dans **« Modifier le profil »** (**« Compte privé »** dans
   « Paramètres » → « Confidentialité » depuis le 01/12/2026)
   (`ProfileEditorScreen`, « ⋮ » → « Modifier mon profil » de la page « Profil » ; demande du
