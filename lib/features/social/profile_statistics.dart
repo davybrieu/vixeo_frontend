@@ -11,9 +11,11 @@ import '../../core/widgets/card.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/focusable.dart';
-import '../../core/widgets/chips.dart';
 import '../../core/widgets/choice.dart';
+import '../../core/widgets/filter_menu.dart';
+import '../../core/widgets/page_header.dart';
 import '../auth/session.dart';
+import '../catalog/models.dart' show formatCount;
 import '../network/profile_sections.dart' show frenchMonths;
 import '../tmdb/tmdb.dart' show formatReviewScore;
 import 'profile_view.dart';
@@ -48,14 +50,18 @@ class ViewerStyle {
   String get rankLabel => 'Top $topPercent % des utilisateurs de Vixeo';
 }
 
-/// What a profile watched, over a year or ever (vixeo_backend/docs/social.md, « Statistiques »).
+/// What a profile watched over a period (vixeo_backend/docs/social.md, « Statistiques »).
 class ProfileStatistics {
   const ProfileStatistics({
     this.year,
+    this.period,
+    this.type,
     this.figures = const {},
     this.averageRating,
     this.genres = const [],
     this.months = const [],
+    this.timeline = const [],
+    this.timelineByDay = false,
     this.weekdays = const [],
     this.hours = const [],
     this.decades = const [],
@@ -70,8 +76,14 @@ class ProfileStatistics {
       for (final item in value is List ? value : const []) ?(item is Map<String, dynamic> ? item : null),
     ];
     List<int> ints(Object? value) => [for (final item in value is List ? value : const []) (item as num?)?.toInt() ?? 0];
+    final months = [
+      for (final month in maps(json['months']))
+        (month: month['month'] as String? ?? '', count: (month['count'] as num?)?.toInt() ?? 0),
+    ];
     return ProfileStatistics(
       year: (json['year'] as num?)?.toInt(),
+      period: json['period'] as String?,
+      type: json['type'] as String?,
       figures: {
         for (final entry in figures.entries)
           if (entry.value is int) '${entry.key}': entry.value as int,
@@ -81,10 +93,15 @@ class ProfileStatistics {
         for (final genre in maps(json['genres']))
           (name: genre['name'] as String? ?? '', count: (genre['count'] as num?)?.toInt() ?? 0),
       ],
-      months: [
-        for (final month in maps(json['months']))
-          (month: month['month'] as String? ?? '', count: (month['count'] as num?)?.toInt() ?? 0),
-      ],
+      months: months,
+      // An API from before 16/12/2026 has no timeline: its months.
+      timeline: json['timeline'] is List
+          ? [
+              for (final point in maps(json['timeline']))
+                (date: point['date'] as String? ?? '', count: (point['count'] as num?)?.toInt() ?? 0),
+            ]
+          : [for (final m in months) (date: m.month, count: m.count)],
+      timelineByDay: json['timeline_unit'] == 'day',
       weekdays: ints(json['weekdays']),
       hours: ints(json['hours']),
       decades: [
@@ -105,8 +122,14 @@ class ProfileStatistics {
     );
   }
 
-  /// Null: since ever.
+  /// A past year, else null.
   final int? year;
+
+  /// `week`, `month`, `year`, `all` (null: a past [year]).
+  final String? period;
+
+  /// `movie`, `tv`; null: both.
+  final String? type;
 
   /// `titles`, `movies`, `shows`, `episodes`, `minutes`, `rewatches`, `reviews`, `comments`,
   /// `liked`, `to_watch`, `active_days`, `longest_streak`.
@@ -118,6 +141,10 @@ class ProfileStatistics {
 
   /// `2026-03`, oldest first.
   final List<({String month, int count})> months;
+
+  /// The period day by day (`2026-12-14`: this week, this month) or month by month (`2026-03`).
+  final List<({String date, int count})> timeline;
+  final bool timelineByDay;
 
   /// Monday first.
   final List<int> weekdays;
@@ -143,123 +170,351 @@ typedef StatTitle = ({String path, String title, String? posterUrl, String detai
 
 String _plural(int n, String one, String many) => '$n ${n > 1 ? many : one}';
 
-/// The statistics of [username] for a year (null: since ever).
-final profileStatisticsProvider = FutureProvider.autoDispose.family<ProfileStatistics, (String, int?)>((
-  ref,
-  key,
-) async {
+/// Which statistics: whose ([username]), over which [period] (`week`, `month`, `year`, `all`, or a
+/// past year written `2025`), of which [type] (`movie`, `tv`; null: both).
+typedef StatsQuery = ({String username, String period, String? type});
+
+/// The periods offered (developer's request, 16/12/2026: « par semaine, mois… »), then the past years.
+List<(String, String)> statsPeriods() {
+  final now = DateTime.now().year;
+  return [
+    ('all', 'Depuis toujours'),
+    ('week', 'Cette semaine'),
+    ('month', 'Ce mois-ci'),
+    ('year', 'Cette année'),
+    for (var y = now - 1; y > now - 5; y--) ('$y', 'En $y'),
+  ];
+}
+
+String statsPeriodLabel(String period) =>
+    statsPeriods().firstWhere((p) => p.$1 == period, orElse: () => ('all', 'Depuis toujours')).$2;
+
+/// « Films et séries » (null), « Films », « Séries ».
+const statsTypes = <(String?, String)>[(null, 'Films et séries'), ('movie', 'Films'), ('tv', 'Séries')];
+
+String statsTypeLabel(String? type) => statsTypes.firstWhere((t) => t.$1 == type).$2;
+
+/// The statistics of a [StatsQuery].
+final profileStatisticsProvider = FutureProvider.autoDispose.family<ProfileStatistics, StatsQuery>((ref, key) async {
+  final year = int.tryParse(key.period);
   final json = await ref
       .read(apiClientProvider)
       .get(
-        '/social/profiles/${Uri.encodeComponent(key.$1)}/statistics',
-        query: {if (key.$2 != null) 'year': key.$2},
+        '/social/profiles/${Uri.encodeComponent(key.username)}/statistics',
+        query: {
+          if (year != null) 'year': year else if (key.period != 'all') 'period': key.period,
+          'type': ?key.type,
+        },
       );
   return ProfileStatistics.fromJson(json['data'] is Map<String, dynamic> ? json['data'] as Map<String, dynamic> : json);
 });
 
-/// The « Statistiques » tab of a profile page (developer's request, 07/12/2026: « un système complet
-/// de statistiques et de personnalité »): since ever or one year, chosen with a filter button
-/// (« Depuis toujours », this year, the 4 before; no tabs, developer's request, 07/12/2026); the
-/// viewer's styles with where they stand among the viewers of Vixeo, the figures, then month by
-/// month, the genres, the days and hours, the decades, the ratings given and the shows most watched.
-class ProfileStatisticsSection extends ConsumerStatefulWidget {
-  const ProfileStatisticsSection({super.key, required this.username, this.mine = false});
+/// Where a profile's statistics page is: `/profile/statistics` (mine) or
+/// `/member/max/statistics`.
+String statisticsLocation({String? member}) =>
+    member == null ? StatisticsScreen.location : '/member/${Uri.encodeComponent(member)}/statistics';
+
+/// The statistics on a profile page (developer's request, 16/12/2026: « mettre en avant son temps
+/// de visionnage et le nombre de films séries vus ainsi que son trait de personnalité », no
+/// « Statistiques » tab any more): one card, under the header, since ever: the time watched in
+/// large, the films, shows and episodes, then the viewer's first style (« 🎬 Cinéphile · Top 3 % »).
+/// A press opens the whole statistics ([StatisticsScreen]). A member who watched nothing: no card.
+class ProfileStatsCard extends ConsumerWidget {
+  const ProfileStatsCard({super.key, required this.username, this.mine = false, this.autofocus = false});
 
   final String username;
   final bool mine;
 
+  /// Takes the focus on arrival (TV, my page: its header has no button).
+  final bool autofocus;
+
   @override
-  ConsumerState<ProfileStatisticsSection> createState() => _ProfileStatisticsSectionState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final layout = Layout.of(context);
+    final value = ref.watch(profileStatisticsProvider((username: username, period: 'all', type: null)));
+    final stats = value.value;
+    if (stats == null && value.hasError) return const SizedBox.shrink();
+    if (stats != null && stats.isEmpty && !mine) return const SizedBox.shrink();
+    final location = statisticsLocation(member: mine ? null : username);
+    final radius = layout.size(VxRadius.card, tv: VxRadius.cardTv);
+    final pad = layout.space(VxSpace.s);
+    final time = watchTimeLabel(stats?.figure('minutes') ?? 0);
+    final style = stats?.styles.firstOrNull;
+    final counts = <({String value, String label, String spoken})>[
+      for (final (key, one, many) in [('movies', 'film', 'films'), ('shows', 'série', 'séries'), ('episodes', 'épisode', 'épisodes')])
+        (
+          value: formatCount(stats?.figure(key) ?? 0),
+          label: (stats?.figure(key) ?? 0) > 1 ? many : one,
+          spoken: _plural(stats?.figure(key) ?? 0, one, many),
+        ),
+    ];
+    final spoken = stats == null
+        ? 'Statistiques'
+        : [
+            'Statistiques : ${time.spoken} de visionnage',
+            counts.map((c) => c.spoken).join(', '),
+            if (style != null) '${style.name}, top ${style.topPercent} %',
+            'Voir toutes les statistiques',
+          ].join('. ');
+    return ProfileColumn(
+      child: VxFocusable(
+        onPressed: () => context.push(location),
+        autofocus: autofocus,
+        borderRadius: radius,
+        focusScale: 1.02,
+        semanticLabel: spoken,
+        child: Container(
+          padding: EdgeInsets.all(pad),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [VxColors.accent.withValues(alpha: 0.16), VxColors.surface],
+            ),
+            border: Border.all(color: VxColors.accent.withValues(alpha: 0.22)),
+          ),
+          child: AnimatedOpacity(
+            // Its place is kept while it loads: nothing under it moves.
+            opacity: stats == null ? 0.4 : 1,
+            duration: const Duration(milliseconds: 200),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'STATISTIQUES',
+                        style: VxText.body(
+                          layout.size(12, tv: 20),
+                          weight: FontWeight.w600,
+                          color: VxColors.textSecondary,
+                        ).copyWith(letterSpacing: 0.8),
+                      ),
+                    ),
+                    Text(
+                      'Tout voir',
+                      style: VxText.body(layout.size(13, tv: 21), weight: FontWeight.w600, color: VxColors.accent),
+                    ),
+                    Icon(Icons.chevron_right_rounded, size: layout.size(20, tv: 32), color: VxColors.accent),
+                  ],
+                ),
+                SizedBox(height: layout.space(VxSpace.xs)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(time.shown, maxLines: 1, style: VxText.title(layout.size(32, tv: 54)).copyWith(height: 1.1)),
+                ),
+                Text(
+                  'de visionnage',
+                  style: VxText.body(layout.size(13, tv: 21), color: VxColors.textSecondary),
+                ),
+                SizedBox(height: pad),
+                Row(
+                  children: [
+                    for (final (i, count) in counts.indexed) ...[
+                      if (i > 0) SizedBox(width: pad),
+                      Expanded(child: _InlineFigure(value: count.value, label: count.label)),
+                    ],
+                  ],
+                ),
+                if (style != null) ...[
+                  SizedBox(height: pad),
+                  Container(height: 1, color: VxColors.line),
+                  SizedBox(height: layout.space(VxSpace.xs)),
+                  Row(
+                    children: [
+                      Text(style.emoji, style: TextStyle(fontSize: layout.size(20, tv: 34))),
+                      SizedBox(width: layout.space(VxSpace.xs)),
+                      Flexible(
+                        child: Text(
+                          style.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: VxText.body(layout.size(15, tv: 24), weight: FontWeight.w700),
+                        ),
+                      ),
+                      SizedBox(width: layout.space(VxSpace.xs)),
+                      Text(
+                        'Top ${style.topPercent} %',
+                        style: VxText.body(layout.size(13, tv: 21), weight: FontWeight.w700, color: VxColors.accent),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-class _ProfileStatisticsSectionState extends ConsumerState<ProfileStatisticsSection> {
-  /// Null: since ever.
-  int? _year;
+/// « 20 » over « films », in the card of the profile.
+class _InlineFigure extends StatelessWidget {
+  const _InlineFigure({required this.value, required this.label});
 
-  static String periodLabel(int? year) => year == null ? 'Depuis toujours' : 'En $year';
-
-  Future<void> _filter() async {
-    final now = DateTime.now().year;
-    final choice = await showVxChoice<int>(
-      context,
-      title: 'Période',
-      options: [(null, 'Depuis toujours'), for (var y = now; y > now - 5; y--) (y, '$y')],
-      selected: _year,
-    );
-    if (choice == null || !mounted) return;
-    setState(() => _year = choice.$1);
-  }
+  final String value;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    final year = _year;
-    final value = ref.watch(profileStatisticsProvider((widget.username, year)));
-    final gap = SizedBox(height: layout.sectionGap);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // A filter button (like the filters of « Sorties au cinéma »), not tabs.
-        ProfileColumn(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: FilterChipButton(
-              label: periodLabel(year),
-              semanticLabel: 'Période : ${periodLabel(year)}. Filtrer',
-              icon: Icons.tune_rounded,
-              dropdown: true,
-              selected: year != null,
-              onPressed: _filter,
-            ),
-          ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(value, maxLines: 1, style: VxText.title(layout.size(20, tv: 34))),
         ),
-        gap,
-        switch (value) {
-          AsyncValue(:final value?) when value.isEmpty => EmptyState(
-            icon: Icons.insights_rounded,
-            title: 'Pas encore de statistiques',
-            message: widget.mine
-                ? 'Marquez des films et des épisodes comme vus, ou importez votre historique depuis « Paramètres » : '
-                      'vos statistiques et vos styles de spectateur apparaîtront ici.'
-                : 'Ses statistiques apparaîtront quand il aura vu des films et des séries.',
-            fill: false,
-          ),
-          AsyncValue(:final value?) => _Statistics(statistics: value, mine: widget.mine),
-          AsyncValue(hasError: true) => ProfileSectionMessage(
-            title: 'Statistiques',
-            message: 'Impossible de charger les statistiques.',
-            action: VxButton(
-              label: 'Réessayer',
-              kind: VxButtonKind.secondary,
-              dense: true,
-              onPressed: () => ref.invalidate(profileStatisticsProvider((widget.username, year))),
-            ),
-          ),
-          _ => SizedBox(height: layout.size(240, tv: 400), child: const Center(child: CircularProgressIndicator())),
-        },
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: VxText.body(layout.size(12, tv: 20), color: VxColors.textSecondary),
+        ),
       ],
     );
   }
 }
 
+/// A profile's whole statistics (developer's request, 16/12/2026, like Bingers: their own page,
+/// opened by [ProfileStatsCard]; `/profile/statistics`, `/member/max/statistics`): « Filtrer » at the
+/// top right (« Période » : depuis toujours by default, cette semaine, ce mois-ci, cette année, a past
+/// year; « Contenu » : films et séries by default, films, séries); then the time watched and the
+/// films, shows and episodes of the period, the viewer's styles, the other figures, the period day by
+/// day or month by month, the genres, the days and hours, the decades, the ratings and the shows
+/// most watched.
+class StatisticsScreen extends ConsumerStatefulWidget {
+  const StatisticsScreen({super.key, this.username});
+
+  /// `/profile/statistics`: mine.
+  static const location = '/profile/statistics';
+
+  /// A member's; null: mine.
+  final String? username;
+
+  @override
+  ConsumerState<StatisticsScreen> createState() => _StatisticsScreenState();
+}
+
+class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
+  String _period = 'all';
+  String? _type;
+
+  bool get _filtered => _period != 'all' || _type != null;
+
+  Future<void> _filter() => showFilterMenu(
+    context,
+    items: () => [
+      FilterMenuItem('Période', statsPeriodLabel(_period), () async {
+        final choice = await showVxChoice<String>(
+          context,
+          title: 'Période',
+          options: statsPeriods(),
+          selected: _period,
+        );
+        if (choice != null && mounted) setState(() => _period = choice.$1 ?? 'all');
+      }),
+      FilterMenuItem('Contenu', statsTypeLabel(_type), () async {
+        final choice = await showVxChoice<String?>(context, title: 'Contenu', options: statsTypes, selected: _type);
+        if (choice != null && mounted) setState(() => _type = choice.$1);
+      }),
+    ],
+    onReset: () => _filtered
+        ? () => setState(() {
+            _period = 'all';
+            _type = null;
+          })
+        : null,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final session = ref.watch(sessionProvider);
+    final mine = widget.username == null || widget.username == session.profile?.username;
+    final username = widget.username ?? session.profile?.username ?? '';
+    final query = (username: username, period: _period, type: _type);
+    final value = ref.watch(profileStatisticsProvider(query));
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            VxPageHeader(
+              title: mine ? 'Mes statistiques' : 'Statistiques',
+              back: true,
+              actions: [FilterAction(active: _filtered, onPressed: _filter)],
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () => ref.refresh(profileStatisticsProvider(query).future),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.only(top: layout.space(VxSpace.xs), bottom: pageBottomPadding(context)),
+                  children: [
+                    switch (value) {
+                      AsyncValue(:final value?) when value.isEmpty => EmptyState(
+                        icon: Icons.insights_rounded,
+                        title: 'Pas encore de statistiques',
+                        message: _filtered
+                            ? 'Rien de vu sur cette période. Changez de période ou de contenu avec « Filtrer ».'
+                            : mine
+                            ? 'Marquez des films et des épisodes comme vus, ou importez votre historique depuis '
+                                  '« Paramètres » : vos statistiques et vos styles de spectateur apparaîtront ici.'
+                            : 'Ses statistiques apparaîtront quand il aura vu des films et des séries.',
+                      ),
+                      AsyncValue(:final value?) => _Statistics(
+                        statistics: value,
+                        mine: mine,
+                        periodLabel: statsPeriodLabel(_period),
+                        type: _type,
+                      ),
+                      AsyncValue(hasError: true) => EmptyState(
+                        icon: Icons.cloud_off_rounded,
+                        title: 'Impossible de charger les statistiques',
+                        action: VxButton(
+                          label: 'Réessayer',
+                          kind: VxButtonKind.secondary,
+                          onPressed: () => ref.invalidate(profileStatisticsProvider(query)),
+                        ),
+                      ),
+                      _ => SizedBox(
+                        height: layout.size(320, tv: 500),
+                        child: const Center(child: CircularProgressIndicator()),
+                      ),
+                    },
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Statistics extends StatelessWidget {
-  const _Statistics({required this.statistics, required this.mine});
+  const _Statistics({required this.statistics, required this.mine, required this.periodLabel, required this.type});
 
   final ProfileStatistics statistics;
   final bool mine;
+  final String periodLabel;
+  final String? type;
 
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     final stats = statistics;
     final gap = SizedBox(height: layout.sectionGap);
-    final time = watchTimeLabel(stats.figure('minutes'));
     final average = stats.averageRating;
     final figures = <_Figure>[
-      (label: 'Temps de visionnage', value: time.shown, spoken: time.spoken, icon: Icons.schedule_rounded),
-      _count('Films', stats.figure('movies'), Icons.movie_outlined),
-      _count('Séries', stats.figure('shows'), Icons.tv_rounded),
-      _count('Épisodes', stats.figure('episodes'), Icons.video_library_outlined),
       _count('Avis', stats.figure('reviews'), Icons.rate_review_outlined),
       (
         label: 'Note moyenne',
@@ -272,12 +527,17 @@ class _Statistics extends StatelessWidget {
     ];
     final days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
     final longDays = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+    final timeline = stats.timeline;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        ProfileColumn(
+          child: _Overview(statistics: stats, caption: [periodLabel, if (type != null) statsTypeLabel(type)].join(' · ')),
+        ),
         // Like Bingers: the styles, each with where it stands among the viewers of Vixeo.
         if (stats.styles.isNotEmpty) ...[
+          gap,
           SectionHeader(mine ? 'Mes styles' : 'Ses styles'),
           ProfileColumn(
             child: Column(
@@ -289,18 +549,23 @@ class _Statistics extends StatelessWidget {
               ],
             ),
           ),
-          gap,
         ],
+        gap,
         const SectionHeader('En chiffres'),
         ProfileColumn(child: _Figures(figures: figures)),
-        if (stats.months.any((m) => m.count > 0)) ...[
+        if (timeline.any((t) => t.count > 0)) ...[
           gap,
-          const SectionHeader('Mois par mois'),
+          SectionHeader(stats.timelineByDay ? 'Jour par jour' : 'Mois par mois'),
           ProfileColumn(
             child: _Columns(
-              values: [for (final m in stats.months) m.count],
-              labels: [for (final m in stats.months) _monthShort(m.month)],
-              spoken: [for (final m in stats.months) _monthLong(m.month)],
+              values: [for (final t in timeline) t.count],
+              labels: [
+                for (final (i, t) in timeline.indexed)
+                  stats.timelineByDay
+                      ? (timeline.length <= 7 ? days[i % 7] : _dayLabel(t.date, i, timeline.length))
+                      : _monthShort(t.date),
+              ],
+              spoken: [for (final t in timeline) stats.timelineByDay ? _dayLong(t.date) : _monthLong(t.date)],
               unit: ('visionnage', 'visionnages'),
             ),
           ),
@@ -340,7 +605,7 @@ class _Statistics extends StatelessWidget {
         ],
         if (stats.ratings.length == 10 && stats.ratings.any((r) => r > 0)) ...[
           gap,
-          const SectionHeader('Mes notes'),
+          SectionHeader(mine ? 'Mes notes' : 'Ses notes'),
           ProfileColumn(
             child: _Columns(
               values: stats.ratings,
@@ -350,7 +615,7 @@ class _Statistics extends StatelessWidget {
             ),
           ),
         ],
-        if (stats.topShows.isNotEmpty) ...[
+        if (stats.topShows.isNotEmpty && type != 'movie') ...[
           gap,
           const SectionHeader('Séries les plus regardées'),
           _TitleRow(titles: stats.topShows),
@@ -360,7 +625,7 @@ class _Statistics extends StatelessWidget {
   }
 
   static _Figure _count(String label, int value, IconData icon) =>
-      (label: label, value: '$value', spoken: '$value', icon: icon);
+      (label: label, value: formatCount(value), spoken: '$value', icon: icon);
 
   static String _monthShort(String month) {
     final index = int.tryParse(month.split('-').last) ?? 0;
@@ -374,6 +639,91 @@ class _Statistics extends StatelessWidget {
     final index = int.tryParse(parts.last) ?? 0;
     if (index < 1 || index > 12) return month;
     return '${frenchMonths[index - 1]} ${parts.first}';
+  }
+
+  /// The days of a month: 1, 5, 10, 15… written, the others left blank.
+  static String _dayLabel(String date, int index, int length) {
+    final day = index + 1;
+    return day == 1 || day % 5 == 0 ? '$day' : '';
+  }
+
+  static String _dayLong(String date) {
+    final parsed = DateTime.tryParse(date);
+    if (parsed == null) return date;
+    return '${parsed.day} ${frenchMonths[parsed.month - 1]}';
+  }
+}
+
+/// The top of the statistics page: the time watched over the period in large (its [caption]: « Cette
+/// semaine · Films »), then the films, shows and episodes (only those of the content chosen).
+class _Overview extends StatelessWidget {
+  const _Overview({required this.statistics, required this.caption});
+
+  final ProfileStatistics statistics;
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final stats = statistics;
+    final time = watchTimeLabel(stats.figure('minutes'));
+    final radius = layout.size(VxRadius.card, tv: VxRadius.cardTv);
+    final pad = layout.space(VxSpace.s);
+    final counts = [
+      if (stats.type != 'tv') ('movies', 'film', 'films'),
+      if (stats.type != 'movie') ...[('shows', 'série', 'séries'), ('episodes', 'épisode', 'épisodes')],
+    ];
+    return Semantics(
+      container: true,
+      label: [
+        '$caption : ${time.spoken} de visionnage',
+        for (final (key, one, many) in counts) _plural(stats.figure(key), one, many),
+      ].join(', '),
+      excludeSemantics: true,
+      child: Container(
+        padding: EdgeInsets.all(pad),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [VxColors.accent.withValues(alpha: 0.18), VxColors.surface],
+          ),
+          border: Border.all(color: VxColors.accent.withValues(alpha: 0.22)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              caption.toUpperCase(),
+              style: VxText.body(
+                layout.size(12, tv: 20),
+                weight: FontWeight.w600,
+                color: VxColors.textSecondary,
+              ).copyWith(letterSpacing: 0.8),
+            ),
+            SizedBox(height: layout.space(VxSpace.xs)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(time.shown, maxLines: 1, style: VxText.title(layout.size(40, tv: 64)).copyWith(height: 1.1)),
+            ),
+            Text('de visionnage', style: VxText.body(layout.size(14, tv: 22), color: VxColors.textSecondary)),
+            SizedBox(height: pad),
+            Row(
+              children: [
+                for (final (i, (key, one, many)) in counts.indexed) ...[
+                  if (i > 0) SizedBox(width: pad),
+                  Expanded(
+                    child: _InlineFigure(value: formatCount(stats.figure(key)), label: stats.figure(key) > 1 ? many : one),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

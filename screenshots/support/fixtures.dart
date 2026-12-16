@@ -188,3 +188,64 @@ Map<String, dynamic> emptyList() => {
   'meta': {'page': 1, 'total_pages': 1, 'total_results': 0, 'total': 0},
   'unread_count': 0,
 };
+
+/// Camille's statistics (`/social/profiles/camille/statistics`).
+Map<String, Object?> statistics() {
+  final year = DateTime.now().year;
+  return {
+    'data': {
+      'year': null,
+      'period': 'all',
+      'type': null,
+      'figures': {
+        'titles': 148,
+        'movies': 96,
+        'shows': 52,
+        'episodes': 1214,
+        'minutes': (3 * 30 * 24 + 21 * 24 + 9) * 60,
+        'rewatches': 14,
+        'reviews': 63,
+        'comments': 21,
+        'average_rating': 7.4,
+        'liked': 88,
+        'to_watch': 41,
+        'active_days': 210,
+        'longest_streak': 18,
+      },
+      'genres': [
+        {'name': 'Science-Fiction', 'count': 41, 'share': 0.28},
+        {'name': 'Drame', 'count': 36, 'share': 0.24},
+        {'name': 'Thriller', 'count': 22, 'share': 0.15},
+        {'name': 'Comédie', 'count': 18, 'share': 0.12},
+        {'name': 'Animation', 'count': 9, 'share': 0.06},
+      ],
+      'months': [
+        for (var m = 1; m <= 12; m++) {'month': '$year-${m.toString().padLeft(2, '0')}', 'count': [8, 12, 9, 15, 11, 7, 14, 18, 10, 13, 16, 9][m - 1]},
+      ],
+      'timeline': [
+        for (var m = 1; m <= 12; m++) {'date': '$year-${m.toString().padLeft(2, '0')}', 'count': [8, 12, 9, 15, 11, 7, 14, 18, 10, 13, 16, 9][m - 1]},
+      ],
+      'timeline_unit': 'month',
+      'weekdays': [9, 7, 11, 8, 14, 22, 19],
+      'hours': [3, 1, 0, 0, 0, 0, 0, 1, 2, 1, 1, 2, 3, 2, 2, 3, 4, 5, 7, 9, 14, 16, 12, 6],
+      'decades': [
+        {'decade': 1990, 'count': 12},
+        {'decade': 2000, 'count': 21},
+        {'decade': 2010, 'count': 48},
+        {'decade': 2020, 'count': 67},
+      ],
+      'ratings': [0, 1, 2, 3, 6, 9, 14, 16, 8, 4],
+      'top_shows': [
+        {'id': 201, 'title': 'Station Hélios', 'poster_url': null, 'episodes': 42},
+        {'id': 202, 'title': 'Les Veilleurs', 'poster_url': null, 'episodes': 30},
+      ],
+      'best_rated': [],
+      'personality': null,
+      'styles': [
+        {'key': 'cinephile', 'name': 'Cinéphile', 'emoji': '🎬', 'description': 'Vous regardez plus de films que de séries.', 'top_percent': 3},
+        {'key': 'night_owl', 'name': 'Oiseau de nuit', 'emoji': '🦉', 'description': 'Vos visionnages commencent quand tout le monde dort.', 'top_percent': 12},
+        {'key': 'weekend_watcher', 'name': 'Spectateur du week-end', 'emoji': '🛋️', 'description': 'Le week-end, c’est canapé et écran.', 'top_percent': 27},
+      ],
+    },
+  };
+}

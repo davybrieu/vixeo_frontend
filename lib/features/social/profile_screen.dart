@@ -42,10 +42,10 @@ import 'social_repository.dart';
 /// « Profil » (tab): the signed-in account's single profile (`ProfileView`). At the top right
 /// « Partager le profil » (the drop-down of a title page), « Notifications » and « ⋮ » (« Modifier
 /// mon profil », « Paramètres », « Comptes bloqués », « Comptes masqués », « Se déconnecter »); then
-/// its avatar, name, @username, bio, following, followers and networks; then three tabs (developer's
-/// request, 07/12/2026): « Profil » (my lists, my latest reviews, my J'aime and my titles watched,
-/// one section under the other), « Activité » and « Statistiques » (figures and styles). The
-/// arrow of a section opens it whole.
+/// its avatar, name, @username, bio, following, followers and networks; then, with no tabs
+/// (developer's request, 16/12/2026), my statistics in a card ([ProfileStatsCard], which opens their
+/// page) and my lists, my latest reviews, my J'aime and my titles watched, one section under the
+/// other. The arrow of a section opens it whole.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -140,11 +140,13 @@ class ProfileScreen extends ConsumerWidget {
               )),
       ),
       tabs: [
-        // « Profil »: sections one under the other (developer's request, 07/12/2026: sections rather
-        // than tabs), then « Statistiques » (« Activité »: the stories of the avatar, 10/12/2026).
+        // One page, no tabs (developer's request, 16/12/2026): the statistics in a card at the top,
+        // which opens their own page, then the sections one under the other (« Activité »: the
+        // stories of the avatar, 10/12/2026).
         (
           label: 'Profil',
           sections: [
+            if (username.isNotEmpty) ProfileStatsCard(username: username, mine: true, autofocus: true),
             if (username.isEmpty)
               const ProfileColumn(child: WatchlistCard())
             else
@@ -181,23 +183,10 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ],
         ),
-        (
-          label: 'Statistiques',
-          sections: [
-            if (username.isEmpty) _chooseUsername else ProfileStatisticsSection(username: username, mine: true),
-          ],
-        ),
       ],
     );
   }
 }
-
-/// My « Statistiques » without a username yet.
-const _chooseUsername = EmptyState(
-  icon: Icons.alternate_email_rounded,
-  title: 'Choisissez un pseudo',
-  message: 'Dans « ⋮ » → « Modifier mon profil » : vos statistiques et votre page apparaîtront ici.',
-);
 
 /// « Partager le profil » (developer's request, 07/12/2026: the same as « Partager » of a title
 /// page): a drop-down with « Partager via… » (Android's share sheet), « Envoyer à un ami » (a
@@ -289,8 +278,8 @@ Future<void> _showMyMenu(BuildContext anchor, WidgetRef ref, int profileId) {
   );
 }
 
-/// A member's page (`/member/:username`): the same page as mine (`ProfileView`), with the same tabs
-/// (« Profil », « Activité », « Statistiques »), « Envoyer un message » just left of « Suivre » and, at
+/// A member's page (`/member/:username`): the same page as mine (`ProfileView`), with the same
+/// sections (their statistics card first), « Envoyer un message » just left of « Suivre » and, at
 /// the top right, « Partager le profil » and « ⋮ ». My own page opened from a list has no button in
 /// its header.
 class PublicProfileScreen extends ConsumerWidget {
@@ -438,8 +427,8 @@ class PublicProfileScreen extends ConsumerWidget {
     );
   }
 
-  /// « Profil » (their lists, reviews, likes and titles watched, one section under the other),
-  /// « Activité » and « Statistiques ».
+  /// Their statistics (a card that opens their page), then their lists, reviews, likes and titles
+  /// watched, one section under the other.
   List<ProfileTab> _tabs(BuildContext context, WidgetRef ref) {
     // The first page of each (20 items): the rest is behind « Voir tout ».
     final likedPage = ref.watch(socialLikedProvider((username, 1)));
@@ -455,6 +444,7 @@ class PublicProfileScreen extends ConsumerWidget {
       (
         label: 'Profil',
         sections: [
+          ProfileStatsCard(username: username),
           ProfileListsSection(username: username),
           ProfileTitleReviewsSection(
             title: 'Ses avis',
@@ -480,7 +470,6 @@ class PublicProfileScreen extends ConsumerWidget {
           ),
         ],
       ),
-      (label: 'Statistiques', sections: [ProfileStatisticsSection(username: username)]),
     ];
   }
 }
