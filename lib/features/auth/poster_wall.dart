@@ -58,7 +58,8 @@ class PosterWallBackground extends ConsumerWidget {
                     duration: const Duration(milliseconds: 900),
                     child: posters.isEmpty ? const SizedBox() : _Wall(posters: posters),
                   ),
-                  // Darkened, then melting into the background at the bottom.
+                  // Darkened enough for the logo and the text to stand out (developer's request,
+                  // 16/12/2026), then melting into the background at the bottom.
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -66,11 +67,21 @@ class PosterWallBackground extends ConsumerWidget {
                         end: Alignment.bottomCenter,
                         stops: const [0, 0.45, 0.8, 1],
                         colors: [
-                          VxColors.background.withValues(alpha: dim ? 0.7 : 0.5),
-                          VxColors.background.withValues(alpha: dim ? 0.75 : 0.55),
-                          VxColors.background.withValues(alpha: dim ? 0.92 : 0.85),
+                          VxColors.background.withValues(alpha: dim ? 0.84 : 0.74),
+                          VxColors.background.withValues(alpha: dim ? 0.86 : 0.76),
+                          VxColors.background.withValues(alpha: dim ? 0.95 : 0.92),
                           VxColors.background,
                         ],
+                      ),
+                    ),
+                  ),
+                  // Darker still around the logo, at the top center.
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: const Alignment(0, -0.72),
+                        radius: 0.7,
+                        colors: [VxColors.background.withValues(alpha: 0.75), VxColors.background.withValues(alpha: 0)],
                       ),
                     ),
                   ),

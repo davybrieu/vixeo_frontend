@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -7,6 +9,7 @@ import 'package:vixeo/core/design.dart';
 import 'package:vixeo/core/device/layout.dart';
 import 'package:vixeo/core/theme.dart';
 import 'package:vixeo/core/widgets/common.dart';
+import 'package:vixeo/core/widgets/form_field.dart';
 import 'package:vixeo/core/widgets/logo_shapes.dart';
 import 'package:vixeo/core/widgets/page_header.dart';
 import 'package:vixeo/features/account/devices_screen.dart';
@@ -119,6 +122,39 @@ List<double> headerLayout(WidgetTester tester, String title) {
 }
 
 void main() {
+  // Developer's request, 16/12/2026: every field like those of « Modifier le profil ».
+  testWidgets('a field: its name in small capitals above it, filled, no border until it has the focus', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildVixeoTheme(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => VxField(
+              label: 'Nouvelle adresse e-mail',
+              child: TextField(decoration: vxFieldDecoration(context, hint: 'nom@exemple.fr')),
+            ),
+          ),
+        ),
+      ),
+    );
+    final label = find.text('NOUVELLE ADRESSE E-MAIL');
+    expect(label, findsOneWidget);
+    expect(tester.getBottomLeft(label).dy, lessThanOrEqualTo(tester.getTopLeft(find.byType(TextField)).dy));
+    final decoration = tester.widget<TextField>(find.byType(TextField)).decoration!;
+    expect(decoration.labelText, isNull);
+    expect(decoration.filled, isTrue);
+    expect(decoration.enabledBorder!.borderSide, BorderSide.none);
+    expect(decoration.focusedBorder!.borderSide.color, VxColors.accent);
+  });
+
+  test('no field of the app has its name inside its border (labelText)', () {
+    final offenders = [
+      for (final file in Directory('lib').listSync(recursive: true).whereType<File>())
+        if (file.path.endsWith('.dart') && RegExp(r'labelText\s*:').hasMatch(file.readAsStringSync())) file.path,
+    ];
+    expect(offenders, isEmpty);
+  });
+
   testWidgets('Recherche and À voir share the same header and spacing', (tester) async {
     await pumpPage(tester, const SearchScreen());
     expect(find.byType(VxPageHeader), findsOneWidget);

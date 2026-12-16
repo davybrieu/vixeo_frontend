@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
+import '../../core/widgets/form_field.dart';
 import 'tmdb.dart';
 
 /// The score, the stars (they have the focus) and the optional comment, « Contient des
@@ -81,17 +82,16 @@ class _RatingFormState extends State<RatingForm> {
           onSubmitted: _save,
         ),
         SizedBox(height: 18 * s),
-        TextField(
-          controller: _comment,
-          minLines: 2,
-          maxLines: 5,
-          maxLength: maxComment,
-          textCapitalization: TextCapitalization.sentences,
-          style: VxText.body(15 * s),
-          decoration: InputDecoration(
-            labelText: 'Commentaire (facultatif)',
-            hintText: 'Ce que vous en avez pensé…',
-            alignLabelWithHint: true,
+        VxField(
+          label: 'Commentaire (facultatif)',
+          child: TextField(
+            controller: _comment,
+            minLines: 2,
+            maxLines: 5,
+            maxLength: maxComment,
+            textCapitalization: TextCapitalization.sentences,
+            style: VxText.body(15 * s),
+            decoration: vxFieldDecoration(context, hint: 'Ce que vous en avez pensé…', counter: true),
           ),
         ),
         // The comment reveals the story: the other members see « Contient des spoilers · Afficher ».

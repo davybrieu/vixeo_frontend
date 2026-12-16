@@ -7,6 +7,7 @@ import '../../core/design.dart';
 import '../../core/device/layout.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/form_field.dart';
 import '../auth/session.dart';
 import '../auth/email_sign_in.dart';
 import '../profiles/settings_rows.dart';
@@ -125,15 +126,19 @@ class _ChangeEmailScreenState extends ConsumerState<ChangeEmailScreen> {
           'Saisissez votre nouvelle adresse. Vixeo y envoie un lien de confirmation : une fois ouvert, elle '
           'remplace ${current ?? 'l’adresse actuelle'} pour vous connecter.',
         ),
-        TextField(
-          controller: _email,
-          autofocus: true,
-          keyboardType: TextInputType.emailAddress,
-          autofillHints: const [AutofillHints.email],
-          autocorrect: false,
-          textInputAction: TextInputAction.done,
-          decoration: InputDecoration(labelText: 'Nouvelle adresse e-mail', errorText: _error),
-          onSubmitted: (_) => _confirm(),
+        VxField(
+          label: 'Nouvelle adresse e-mail',
+          child: TextField(
+            controller: _email,
+            autofocus: true,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            autocorrect: false,
+            textInputAction: TextInputAction.done,
+            style: vxFieldStyle(context),
+            decoration: vxFieldDecoration(context, hint: 'nom@exemple.fr', error: _error),
+            onSubmitted: (_) => _confirm(),
+          ),
         ),
         SizedBox(height: layout.space(VxSpace.l)),
         VxButton(label: 'Envoyer le lien de confirmation', expand: true, loading: _loading, onPressed: _confirm),

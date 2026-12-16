@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vixeo/core/widgets/common.dart' show VxLogo;
 import 'package:vixeo/core/api/api_client.dart';
 import 'package:vixeo/core/api/session_storage.dart';
 import 'package:vixeo/core/theme.dart';
@@ -110,11 +111,20 @@ void main() {
     expect(find.text('Continuer avec Google'), findsOneWidget);
     expect(find.text('Continuer avec Apple'), findsOneWidget);
     expect(find.text('Continuer avec l’e-mail'), findsOneWidget);
-    // Like bingers.com: a title and an introduction, aligned left with the buttons.
-    expect(find.text('Connexion'), findsOneWidget);
-    final title = tester.getTopLeft(find.text('Connexion'));
+    // Developer's request, 16/12/2026: the tagline's first line only, no « Connexion » title, no
+    // sentence about Google and Apple at the bottom; the logo centered, the tagline on the left.
+    expect(find.text('Regardez vos films et vos séries'), findsOneWidget);
+    expect(find.textContaining('Partagez vos avis'), findsNothing);
+    expect(find.text('Connexion'), findsNothing);
+    expect(find.textContaining('ne reçoit de Google'), findsNothing);
+    final logo = tester.getCenter(find.byType(VxLogo));
+    expect(logo.dx, closeTo(390 / 2, 1));
+    final tagline = tester.getTopLeft(find.text('Regardez vos films et vos séries'));
     final email = tester.getTopLeft(find.text('Continuer avec l’e-mail').hitTestable());
-    expect(title.dx, lessThan(email.dx));
+    expect(tagline.dx, lessThan(email.dx));
+    // Smaller buttons (48 high on a phone).
+    final google = find.ancestor(of: find.text('Continuer avec Google'), matching: find.byType(Container)).first;
+    expect(tester.getSize(google).height, 48);
   });
 
   testWidgets('email sign-in sends and verifies a six-digit code without opening a browser', (tester) async {
@@ -130,7 +140,8 @@ void main() {
 
     expect(auth.requestedEmail, 'davy@exemple.fr');
     expect(browser.opened, isNull);
-    expect(find.text('Code de vérification'), findsOneWidget);
+    // The field's name above it, in small capitals, like every field (16/12/2026).
+    expect(find.text('CODE DE VÉRIFICATION'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField).last, '123456');
     await tester.tap(find.text('Valider et me connecter'));

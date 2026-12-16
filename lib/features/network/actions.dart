@@ -10,6 +10,7 @@ import '../../core/widgets/choice.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/menu.dart';
+import '../../core/widgets/form_field.dart';
 import '../auth/session.dart';
 import '../catalog/models.dart';
 import '../catalog/paging.dart';
@@ -579,11 +580,15 @@ class _RecommendSheetState extends ConsumerState<_RecommendSheet> {
               ),
               Padding(
                 padding: EdgeInsets.fromLTRB(layout.space(VxSpace.l), layout.space(VxSpace.s), layout.space(VxSpace.l), 0),
-                child: TextField(
-                  controller: _message,
-                  maxLength: 500,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Message (facultatif)'),
+                child: VxField(
+                  label: 'Message (facultatif)',
+                  child: TextField(
+                    controller: _message,
+                    maxLength: 500,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: vxFieldStyle(context),
+                    decoration: vxFieldDecoration(context, hint: 'Un mot pour accompagner l’envoi', counter: true),
+                  ),
                 ),
               ),
               Padding(

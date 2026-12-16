@@ -196,14 +196,15 @@ les lance pas.
   affiches sont les films et séries tendance de la semaine sur TMDb, `welcomePostersProvider`,
   `GET /welcome/posters` sans compte, en cache côté API ; aucune : le fond uni ; aussi sous la
   présentation et, plus sombre (`dim`), sous la connexion par e-mail), **texte aligné à gauche,
-  comme Bingers** (demande du développeur, 15/12/2026) : logo en haut à gauche, puis en bas l'accroche
-  (« Regardez vos films et vos séries » en blanc, « Partagez vos avis avec la communauté » en gris),
-  un titre « Connexion » et une introduction, plus petits et sans gras (`_Intro`), puis
-  trois grands boutons arrondis : **« Continuer avec Google »** (blanc, « G » officiel),
+  comme Bingers** (demande du développeur, 15/12/2026) : **logo centré en haut** (16/12/2026), puis en bas
+  l'accroche sur une ligne (« Regardez vos films et vos séries » ; plus de « Partagez vos avis avec la
+  communauté » ni de titre « Connexion », 16/12/2026) et une introduction, plus petite et sans gras
+  (`_Intro`), puis trois boutons arrondis (**48 de haut**, TV 68 ; 16/12/2026) : **« Continuer avec Google »** (blanc, « G » officiel),
   **« Continuer avec Apple »** et **« Continuer avec l’e-mail »** (`EmailLoginScreen`,
   `/sign-in/email` : l'adresse, puis le **code à 6 chiffres** reçu par e-mail, valable 10 minutes,
-  « Renvoyer un code » ; Retour : l'accueil), puis « Vixeo ne reçoit de Google ou d’Apple que
-  votre nom et votre adresse e-mail. ». **Présentation de l'appli avant** (demande du développeur,
+  « Renvoyer un code » ; Retour : l'accueil) ; **plus de phrase « Vixeo ne reçoit de Google ou
+  d’Apple… »** en bas (16/12/2026). Fond d'affiches **plus sombre** (voile de 74 à 92 %, plus un
+  assombrissement rond autour du logo, 16/12/2026). **Présentation de l'appli avant** (demande du développeur,
   11/12/2026 ; `IntroView`, `auth/intro_screen.dart`) : la première fois sur l'appareil
   (`introSeenProvider`, `vixeo.intro.seen`, lu dès le lancement par `VixeoApp`), quatre pages à faire
   glisser (Gauche / Droite sur TV) : « Bienvenue sur Vixeo », « Notez et partagez vos avis »,
@@ -575,6 +576,13 @@ les lance pas.
   sortie que sous une autre `MaterialPageRoute` (avec une `CustomTransitionPage`, la page
   quittée restait visible dessous). Ne pas ajouter d'autre transition. Test :
   `test/page_transition_test.dart`.
+- **Champs de saisie : un seul style, celui de « Modifier le profil »** (demande du développeur,
+  16/12/2026) : `VxField(label:, child: TextField(decoration: vxFieldDecoration(context, hint:, error:,
+  counter:)))` (`core/widgets/form_field.dart`) : le nom en petites capitales au-dessus, un fond plein
+  sans bordure, contour jade au focus ; **jamais `labelText`** (étiquette dans la bordure ; un test de
+  `test/design_test.dart` le vérifie). Le thème (`inputDecorationTheme`) donne le même fond sans
+  bordure aux champs sans décoration propre. Profil, listes, connexion par e-mail, changement
+  d'adresse, numéro et code SMS, message envoyé avec un titre, commentaire d'une note.
 - **Onglets et boutons d'en-tête : les mêmes partout** (demande du développeur, 02/12/2026) :
   tout onglet est **`VxTabs`** (`core/widgets/tabs.dart`), fait des puces des jours de « Sorties »
   (`FilterChipButton`, `core/widgets/chips.dart`, avec `FilterBar` ; `search/filter_bar.dart` les

@@ -11,6 +11,7 @@ import '../../core/theme.dart';
 import '../../core/widgets/choice.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
+import '../../core/widgets/form_field.dart';
 import '../auth/session.dart';
 import '../catalog/where_to_watch.dart' show CountryFlag;
 import 'info_page.dart';
@@ -270,19 +271,23 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen> {
             ),
             SizedBox(width: layout.size(10, tv: 16)),
             Expanded(
-              child: TextField(
-                controller: _phone,
-                autofocus: !DeviceInfo.isTv,
-                keyboardType: TextInputType.phone,
-                autofillHints: const [AutofillHints.telephoneNumberNational],
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ .\-()]'))],
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _send(),
-                decoration: InputDecoration(
-                  labelText: 'Numéro de mobile',
-                  hintText: country.code == 'FR' ? '06 12 34 56 78' : null,
-                  errorText: error?.field('phone'),
-                  errorMaxLines: 3,
+              child: VxField(
+                label: 'Numéro de mobile',
+                child: TextField(
+                  controller: _phone,
+                  autofocus: !DeviceInfo.isTv,
+                  keyboardType: TextInputType.phone,
+                  autofillHints: const [AutofillHints.telephoneNumberNational],
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ .\-()]'))],
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _send(),
+                  style: vxFieldStyle(context),
+                  decoration: vxFieldDecoration(
+                    context,
+                    hint: country.code == 'FR' ? '06 12 34 56 78' : null,
+                    error: error?.field('phone'),
+                    errorMaxLines: 3,
+                  ),
                 ),
               ),
             ),
@@ -304,22 +309,24 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         InfoIntro('Un code à 6 chiffres a été envoyé au $_sentTo. Il est valable 10 minutes.'),
-        TextField(
-          controller: _code,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          autofillHints: const [AutofillHints.oneTimeCode],
-          maxLength: 6,
-          textAlign: TextAlign.center,
-          style: VxText.title(layout.size(26, tv: 38)).copyWith(letterSpacing: 10),
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _verify(),
-          decoration: InputDecoration(
-            labelText: 'Code reçu par SMS',
-            counterText: '',
-            errorText: error?.field('code') ?? error?.field('phone'),
-            errorMaxLines: 3,
+        VxField(
+          label: 'Code reçu par SMS',
+          child: TextField(
+            controller: _code,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            autofillHints: const [AutofillHints.oneTimeCode],
+            maxLength: 6,
+            textAlign: TextAlign.center,
+            style: VxText.title(layout.size(26, tv: 38)).copyWith(letterSpacing: 10),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _verify(),
+            decoration: vxFieldDecoration(
+              context,
+              error: error?.field('code') ?? error?.field('phone'),
+              errorMaxLines: 3,
+            ),
           ),
         ),
         if (error != null && error.fieldErrors.isEmpty) ...[
