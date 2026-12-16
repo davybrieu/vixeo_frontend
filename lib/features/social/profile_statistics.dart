@@ -215,10 +215,11 @@ String statisticsLocation({String? member}) =>
     member == null ? StatisticsScreen.location : '/member/${Uri.encodeComponent(member)}/statistics';
 
 /// The statistics on a profile page (developer's request, 16/12/2026: « mettre en avant son temps
-/// de visionnage et le nombre de films séries vus ainsi que son trait de personnalité », no
-/// « Statistiques » tab any more): one card, under the header, since ever: the time watched in
-/// large, the films, shows and episodes, then the viewer's first style (« 🎬 Cinéphile · Top 3 % »).
-/// A press opens the whole statistics ([StatisticsScreen]). A member who watched nothing: no card.
+/// de visionnage et le nombre de films séries vus ainsi que son trait de personnalité »; compact
+/// since the same day: « trop grande »): one row under the header, since ever: the viewer's first
+/// style as an emoji in a round tile, then « 3 mois 21 j 9 h de visionnage », « 96 films · 52 séries
+/// · 1 214 épisodes » and « Cinéphile · Top 3 % », a chevron at the right. A press opens the whole
+/// statistics ([StatisticsScreen]). A member who watched nothing: no card.
 class ProfileStatsCard extends ConsumerWidget {
   const ProfileStatsCard({super.key, required this.username, this.mine = false, this.autofocus = false});
 
@@ -237,25 +238,25 @@ class ProfileStatsCard extends ConsumerWidget {
     if (stats != null && stats.isEmpty && !mine) return const SizedBox.shrink();
     final location = statisticsLocation(member: mine ? null : username);
     final radius = layout.size(VxRadius.card, tv: VxRadius.cardTv);
-    final pad = layout.space(VxSpace.s);
     final time = watchTimeLabel(stats?.figure('minutes') ?? 0);
     final style = stats?.styles.firstOrNull;
-    final counts = <({String value, String label, String spoken})>[
+    final counts = [
       for (final (key, one, many) in [('movies', 'film', 'films'), ('shows', 'série', 'séries'), ('episodes', 'épisode', 'épisodes')])
-        (
-          value: formatCount(stats?.figure(key) ?? 0),
-          label: (stats?.figure(key) ?? 0) > 1 ? many : one,
-          spoken: _plural(stats?.figure(key) ?? 0, one, many),
-        ),
+        '${formatCount(stats?.figure(key) ?? 0)} ${(stats?.figure(key) ?? 0) > 1 ? many : one}',
     ];
     final spoken = stats == null
         ? 'Statistiques'
         : [
             'Statistiques : ${time.spoken} de visionnage',
-            counts.map((c) => c.spoken).join(', '),
+            [
+              for (final (key, one, many) in [('movies', 'film', 'films'), ('shows', 'série', 'séries'), ('episodes', 'épisode', 'épisodes')])
+                _plural(stats.figure(key), one, many),
+            ].join(', '),
             if (style != null) '${style.name}, top ${style.topPercent} %',
             'Voir toutes les statistiques',
           ].join('. ');
+    final tile = layout.size(44, tv: 72);
+    final small = layout.size(12, tv: 20);
     return ProfileColumn(
       child: VxFocusable(
         onPressed: () => context.push(location),
@@ -264,85 +265,74 @@ class ProfileStatsCard extends ConsumerWidget {
         focusScale: 1.02,
         semanticLabel: spoken,
         child: Container(
-          padding: EdgeInsets.all(pad),
+          padding: EdgeInsets.symmetric(horizontal: layout.space(VxSpace.s), vertical: layout.space(VxSpace.xs) * 1.5),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(radius),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [VxColors.accent.withValues(alpha: 0.16), VxColors.surface],
-            ),
-            border: Border.all(color: VxColors.accent.withValues(alpha: 0.22)),
+            color: VxColors.surface,
+            border: Border.all(color: VxColors.accent.withValues(alpha: 0.18)),
           ),
           child: AnimatedOpacity(
             // Its place is kept while it loads: nothing under it moves.
             opacity: stats == null ? 0.4 : 1,
             duration: const Duration(milliseconds: 200),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'STATISTIQUES',
-                        style: VxText.body(
-                          layout.size(12, tv: 20),
-                          weight: FontWeight.w600,
-                          color: VxColors.textSecondary,
-                        ).copyWith(letterSpacing: 0.8),
-                      ),
-                    ),
-                    Text(
-                      'Tout voir',
-                      style: VxText.body(layout.size(13, tv: 21), weight: FontWeight.w600, color: VxColors.accent),
-                    ),
-                    Icon(Icons.chevron_right_rounded, size: layout.size(20, tv: 32), color: VxColors.accent),
-                  ],
+                // The viewer's first style, else a chart: who this viewer is, at a glance.
+                Container(
+                  width: tile,
+                  height: tile,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: VxColors.accent.withValues(alpha: 0.14), shape: BoxShape.circle),
+                  child: style != null
+                      ? Text(style.emoji, style: TextStyle(fontSize: tile * 0.5))
+                      : Icon(Icons.insights_rounded, size: tile * 0.5, color: VxColors.accent),
                 ),
-                SizedBox(height: layout.space(VxSpace.xs)),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(time.shown, maxLines: 1, style: VxText.title(layout.size(32, tv: 54)).copyWith(height: 1.1)),
-                ),
-                Text(
-                  'de visionnage',
-                  style: VxText.body(layout.size(13, tv: 21), color: VxColors.textSecondary),
-                ),
-                SizedBox(height: pad),
-                Row(
-                  children: [
-                    for (final (i, count) in counts.indexed) ...[
-                      if (i > 0) SizedBox(width: pad),
-                      Expanded(child: _InlineFigure(value: count.value, label: count.label)),
-                    ],
-                  ],
-                ),
-                if (style != null) ...[
-                  SizedBox(height: pad),
-                  Container(height: 1, color: VxColors.line),
-                  SizedBox(height: layout.space(VxSpace.xs)),
-                  Row(
+                SizedBox(width: layout.space(VxSpace.s)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(style.emoji, style: TextStyle(fontSize: layout.size(20, tv: 34))),
-                      SizedBox(width: layout.space(VxSpace.xs)),
-                      Flexible(
-                        child: Text(
-                          style.name,
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(text: time.shown, style: VxText.title(layout.size(17, tv: 28))),
+                            TextSpan(
+                              text: ' de visionnage',
+                              style: VxText.body(small, color: VxColors.textSecondary),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      SizedBox(height: layout.size(2, tv: 4)),
+                      Text(
+                        counts.join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: VxText.body(small, color: VxColors.textSoft),
+                      ),
+                      if (style != null) ...[
+                        SizedBox(height: layout.size(2, tv: 4)),
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(text: style.name, style: VxText.body(small, weight: FontWeight.w600)),
+                              TextSpan(
+                                text: ' · Top ${style.topPercent} %',
+                                style: VxText.body(small, weight: FontWeight.w700, color: VxColors.accent),
+                              ),
+                            ],
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: VxText.body(layout.size(15, tv: 24), weight: FontWeight.w700),
                         ),
-                      ),
-                      SizedBox(width: layout.space(VxSpace.xs)),
-                      Text(
-                        'Top ${style.topPercent} %',
-                        style: VxText.body(layout.size(13, tv: 21), weight: FontWeight.w700, color: VxColors.accent),
-                      ),
+                      ],
                     ],
                   ),
-                ],
+                ),
+                SizedBox(width: layout.space(VxSpace.xs)),
+                Icon(Icons.chevron_right_rounded, size: layout.size(22, tv: 36), color: VxColors.textSecondary),
               ],
             ),
           ),

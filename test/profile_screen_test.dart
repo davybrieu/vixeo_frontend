@@ -310,7 +310,7 @@ void main() {
       'Voir toutes les statistiques',
     );
     expect(card, findsOneWidget);
-    expect(find.text('5 j 9 h'), findsOneWidget);
+    expect(find.textContaining('5 j 9 h', findRichText: true), findsWidgets);
     expect(tester.getTopLeft(card).dy, lessThan(tester.getTopLeft(find.text('Mes listes')).dy));
     expect(find.textContaining('Journal'), findsNothing);
     // « Profil »: « À voir » and my lists, my latest reviews (3), my J'aime and my titles watched.
