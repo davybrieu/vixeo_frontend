@@ -44,6 +44,7 @@ class SocialReview {
     this.spoilers = false,
     this.commentsCount = 0,
     this.isMine = false,
+    this.titleCommentId,
   });
 
   factory SocialReview.fromJson(Map<String, dynamic> json) => SocialReview(
@@ -52,6 +53,7 @@ class SocialReview {
     spoilers: json['contains_spoilers'] as bool? ?? false,
     commentsCount: json['comments_count'] as int? ?? 0,
     isMine: json['is_mine'] as bool? ?? false,
+    titleCommentId: json['title_comment_id'] as int?,
   );
 
   final RatedItem item;
@@ -61,6 +63,10 @@ class SocialReview {
   final bool spoilers;
   final int commentsCount;
   final bool isMine;
+
+  /// The comment on the title that holds this review (written since 09/12/2026 as a comment with a
+  /// rating): its text, J'aime and replies. Null: an older review, or an episode's.
+  final int? titleCommentId;
 
   int get id => item.reviewId ?? 0;
 
@@ -100,6 +106,7 @@ class SocialReview {
     spoilers: spoilers,
     commentsCount: commentsCount ?? this.commentsCount,
     isMine: isMine,
+    titleCommentId: titleCommentId,
   );
 }
 

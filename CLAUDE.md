@@ -863,8 +863,8 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
     `FeedWatched` / `FeedLiked`) des comptes suivis ; **toutes au format d'une liste** (demande du
     développeur, 16/12/2026) : le membre et la date en haut (`MemberLine`), la grande image du titre
     (image de fond, sinon affiche, `SlantedImages`, format `ListCardFrame.aspectRatio`), son nom, une
-    ligne « Aimé · Film · 10 déc. 2026 » / « Vu par Léa et Max · Série · … », puis le cœur (mon J'aime)
-    et « Commentaires et avis » ; un avis : même image, puis étoiles et texte) ; la page suivante en arrivant à la fin ; « Comptes à suivre » (`SuggestionCard`,
+    ligne « Aimé · Film · 10 déc. 2026 » / « Vu par Léa et Max · Série · … », **sans cœur ni commentaires**
+    (16/12/2026) ; un avis y montre le texte de son commentaire noté et ouvre ce commentaire (`titleCommentId`) ; un avis : même image, puis étoiles et texte) ; la page suivante en arrivant à la fin ; « Comptes à suivre » (`SuggestionCard`,
     `GET /social/suggestions`, « 82 % de goûts en commun ») après le 3ᵉ élément, ou seuls quand
     l'onglet est vide. Pas de bouton « Messages » (il a son onglet).
   - **Avis** : un avis a sa page (`ReviewThreadScreen`, `/reviews/:id`) avec ses **commentaires**,
@@ -997,7 +997,7 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
     choisie (`openCommentComposer(rating:)`, « Avis publié » ; sans pseudo ou sur TV : la page
     « Noter » d'avant) ; « Mes avis » / « Ses avis » de la page de profil et leurs pages (`/reviews`,
     `/member/:username/reviews`) montrent **les commentaires notés** (`member_reviews.dart` :
-    `ProfileTitleReviewsSection`, `MemberReviewsScreen`, `ReviewCommentRow` : affiche, titre, étoiles,
+    `ProfileTitleReviewsSection`, `MemberReviewsScreen`, `ReviewCommentRow` : affiche **de la hauteur du texte à côté** (16/12/2026), titre, étoiles,
     le texte **sur une ligne** puis « … » (10/12/2026), **ses commentaires, J'aime et vues** (`_ReviewCounts`), un appui ouvre le commentaire ; **en haut à droite de la page, « Filtrer »** (type, genre parmi `meta.genres`, note, années ; `ReviewFilters`) **et « Trier »** (`ReviewSort` : récents, anciens, notes, date de sortie, commentaires, J'aime, vues ; demande du développeur, 09/12/2026) ; `memberReviewsProvider`, API
     `/social/profiles/{pseudo}/title-reviews`). **L'ancien système d'avis n'existe plus pour les
     films et séries** (demande du développeur, 09/12/2026) : l'API a recopié les anciens avis en

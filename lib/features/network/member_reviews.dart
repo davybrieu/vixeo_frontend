@@ -64,12 +64,21 @@ class ReviewCommentRow extends StatelessWidget {
       onPressed: () => context.push('/comments/${review.id}'),
       child: Padding(
         padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.xs)),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        // The poster as high as the text beside it (developer's request, 16/12/2026), in 2:3: every
+        // line there is one line, so its height never depends on the width.
+        child: IntrinsicHeight(
+          child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             GestureDetector(
               onTap: () => context.push(titlePath(review.title.type, review.title.id)),
-              child: PosterThumb(url: title?.posterUrl, width: layout.size(52, tv: 80), seed: review.title.id),
+              child: AspectRatio(
+                aspectRatio: 2 / 3,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(layout.size(6, tv: 10)),
+                  child: NetImage(url: title?.posterUrl, seed: review.title.id),
+                ),
+              ),
             ),
             SizedBox(width: layout.space(VxSpace.s)),
             Expanded(
@@ -122,6 +131,7 @@ class ReviewCommentRow extends StatelessWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );
