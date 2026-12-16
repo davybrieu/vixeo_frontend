@@ -934,6 +934,9 @@ class _PhoneDetailsState extends State<_PhoneDetails> {
                     name: t.title,
                     logoUrl: t.logoUrl,
                     size: logo,
+                    // Never cut after one line (lot 1 of the design review, 16/12/2026).
+                    maxLines: 2,
+                    shrinkToFit: true,
                     style: VxText.title(32, weight: FontWeight.w800),
                   ),
                   const SizedBox(height: 10),
@@ -1089,6 +1092,7 @@ class _LargeDetails extends StatelessWidget {
                         maxHeight: layout.tv(220),
                       ),
                       maxLines: 2,
+                      shrinkToFit: true,
                       style: VxText.title(layout.tv(100), weight: FontWeight.w800),
                     ),
                     SizedBox(height: layout.tv(22)),
