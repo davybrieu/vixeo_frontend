@@ -511,7 +511,9 @@ class TitleLogo extends StatelessWidget {
     final size = this.size;
     if (logoUrl == null || size == null) return text;
 
+    // A node of its own: the title is never merged with what is next to it (a disabled button).
     return Semantics(
+      container: true,
       header: true,
       label: name,
       child: ExcludeSemantics(
