@@ -277,7 +277,12 @@ lib/
   (`latest.download_url`, https uniquement, sans le jeton Vixeo), vérifient son SHA-256, puis
   ouvrent l'installateur d'Android (`ApkInstaller`, canal `app.vixeo/updates` dans `MainActivity.kt`,
   `FileProvider` sur `cache/updates`, permission `REQUEST_INSTALL_PACKAGES`), qui demande une
-  confirmation ; la progression est partagée (`updateDownloadProvider`). **Sur Windows**, les
+  confirmation ; la progression est partagée (`updateDownloadProvider`). **Une fois le fichier
+  téléchargé et vérifié, le bouton devient « Installer »** et l'installateur s'ouvre **tout seul** ;
+  si l'appli était en arrière-plan à ce moment (Android n'ouvre pas d'installateur), il s'ouvre dès
+  son retour au premier plan (`AppLifecycleListener`), de même après l'autorisation « Installer des
+  applis inconnues » ; le fichier gardé n'est jamais retéléchargé (`ApkInstaller.downloaded`, relu au
+  lancement ; demande du développeur, 16/12/2026). **Sur Windows**, les
   mêmes boutons téléchargent l'installateur (`vixeo-setup-<build>.exe`), vérifient son SHA-256,
   le lancent en silencieux (`/SILENT /SUPPRESSMSGBOXES /NORESTART`, détaché) et ferment Vixeo,
   que l'installateur relance (« Installation de la nouvelle version : Vixeo se ferme, puis

@@ -142,8 +142,37 @@ void main() {
 
     installer.finish();
     await tester.pumpAndSettle();
+    // Installed as soon as downloaded; « Installer » then, without downloading again.
     expect(find.textContaining('Confirmez l’installation'), findsOneWidget);
-    expect(installer.installed, ['1.2.0']);
+    expect(installer.installed, ['/tmp/vixeo-14.apk']);
+    expect(find.text('Installer'), findsOneWidget);
+    await tester.tap(find.text('Installer'));
+    await tester.pumpAndSettle();
+    expect(installer.installed, hasLength(2));
+    expect(installer.downloads, 1);
+  });
+
+  testWidgets('downloaded while the app is in the background: installed when it comes back', (tester) async {
+    final installer = FakeApkInstaller(ApkInstallResult.started);
+    await pumpApp(tester, () => info(UpdateStatus.updateAvailable), installer: installer);
+
+    await tester.tap(find.text('Télécharger'));
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    installer.finish();
+    await tester.pumpAndSettle();
+    expect(installer.installed, isEmpty);
+    expect(find.text('Installer'), findsOneWidget);
+    expect(find.textContaining('Mise à jour téléchargée'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(installer.installed, ['/tmp/vixeo-14.apk']);
+    expect(installer.downloads, 1);
   });
 
   testWidgets('the bar keeps clear of the status bar, the page does not add it again', (tester) async {
@@ -292,6 +321,19 @@ void main() {
       expect(adapter.requests.single.headers.containsKey('Authorization'), isFalse);
     });
 
+    test('never downloads a checked file twice, and installs it alone', () async {
+      final adapter = BytesAdapter(apk);
+      final android = installer(adapter);
+      expect(await android.downloaded(release()), isNull);
+      final file = await android.download(release());
+      expect(await android.downloaded(release()), isNotNull);
+      await android.download(release());
+      expect(adapter.requests, hasLength(1));
+      native.calls.clear();
+      expect(await android.installFile(file!), ApkInstallResult.started);
+      expect(native.calls, ['canInstall', 'install ${file.path}']);
+    });
+
     test('refuses a file whose SHA-256 does not match', () async {
       final result = await installer(BytesAdapter(apk)).install(release(sha: 'a' * 64));
 
@@ -363,10 +405,11 @@ void main() {
     installer.finish();
     await tester.pumpAndSettle();
     expect(find.textContaining('Confirmez l’installation'), findsOneWidget);
-    expect(installer.installed, ['1.2.0']);
+    expect(installer.installed, ['/tmp/vixeo-14.apk']);
+    expect(find.text('Installer'), findsOneWidget);
   });
 
-  testWidgets('"Mettre à jour" explains the Android permission and offers to try again', (tester) async {
+  testWidgets('"Mettre à jour" explains the Android permission and keeps the file to install', (tester) async {
     final installer = FakeApkInstaller(ApkInstallResult.permissionNeeded)..finish();
     const info = UpdateInfo(
       status: UpdateStatus.updateRequired,
@@ -386,7 +429,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Installer des applis inconnues'), findsOneWidget);
-    expect(find.text('Réessayer'), findsOneWidget);
+    // The file is kept: « Installer », and the installer opens when the person comes back.
+    expect(find.text('Installer'), findsOneWidget);
   });
 }
 
@@ -407,12 +451,15 @@ class FakeInstallerChannel {
   }
 }
 
-/// Installer whose result is decided by the test (the real one is tested above).
+/// Installer whose result is decided by the test (the real one is tested above): the download
+/// waits for [finish], then [result] is what opening the installer gives.
 class FakeApkInstaller extends ApkInstaller {
-  FakeApkInstaller(this.result) : super(onAndroid: true);
+  FakeApkInstaller(this.result, {this.background = false}) : super(onAndroid: true);
 
-  final ApkInstallResult result;
+  ApkInstallResult result;
+  final bool background;
   final installed = <String>[];
+  int downloads = 0;
   final _done = Completer<void>();
 
   void finish() => _done.complete();
@@ -421,10 +468,22 @@ class FakeApkInstaller extends ApkInstaller {
   bool canInstall(AppRelease? release) => release?.downloadUrl != null;
 
   @override
-  Future<ApkInstallResult> install(AppRelease release, {void Function(double progress)? onProgress}) async {
+  bool get installsInBackground => false;
+
+  @override
+  Future<File?> downloaded(AppRelease? release) async => null;
+
+  @override
+  Future<File?> download(AppRelease release, {void Function(double progress)? onProgress}) async {
+    downloads++;
     onProgress?.call(0.4);
     await _done.future;
-    installed.add(release.version);
+    return File('/tmp/vixeo-${release.build}.apk');
+  }
+
+  @override
+  Future<ApkInstallResult> installFile(File file, {bool checkPermission = true}) async {
+    installed.add(file.path);
     return result;
   }
 }
