@@ -48,6 +48,36 @@ jobs:
       - name: Test
         run: flutter test
 
+  # Screenshots of the main pages (screenshots/), published as an artifact of the run: phone,
+  # tablet, laptop and TV, on a fake API. They check nothing: they are there to be looked at.
+  screenshots:
+    name: Screenshots
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Take the screenshots
+        run: flutter test screenshots
+
+      - name: Publish the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: build/screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
   # Web build: deploy the static Flutter site to web-dist, separately from native releases.
   # Pull requests compile it too, but never publish it.
   build-web:
