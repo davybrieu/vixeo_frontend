@@ -15,6 +15,7 @@ import '../../core/widgets/choice.dart';
 import '../../core/widgets/filter_menu.dart';
 import '../../core/widgets/page_header.dart';
 import '../auth/session.dart';
+import '../catalog/models.dart' show formatCount;
 import '../network/profile_sections.dart' show frenchMonths;
 import '../tmdb/tmdb.dart' show formatReviewScore;
 import 'profile_view.dart';
@@ -242,7 +243,7 @@ class ProfileStatsCard extends ConsumerWidget {
     final counts = <({String value, String label, String spoken})>[
       for (final (key, one, many) in [('movies', 'film', 'films'), ('shows', 'série', 'séries'), ('episodes', 'épisode', 'épisodes')])
         (
-          value: '${stats?.figure(key) ?? 0}',
+          value: formatCount(stats?.figure(key) ?? 0),
           label: (stats?.figure(key) ?? 0) > 1 ? many : one,
           spoken: _plural(stats?.figure(key) ?? 0, one, many),
         ),
@@ -624,7 +625,7 @@ class _Statistics extends StatelessWidget {
   }
 
   static _Figure _count(String label, int value, IconData icon) =>
-      (label: label, value: '$value', spoken: '$value', icon: icon);
+      (label: label, value: formatCount(value), spoken: '$value', icon: icon);
 
   static String _monthShort(String month) {
     final index = int.tryParse(month.split('-').last) ?? 0;
@@ -714,7 +715,7 @@ class _Overview extends StatelessWidget {
                 for (final (i, (key, one, many)) in counts.indexed) ...[
                   if (i > 0) SizedBox(width: pad),
                   Expanded(
-                    child: _InlineFigure(value: '${stats.figure(key)}', label: stats.figure(key) > 1 ? many : one),
+                    child: _InlineFigure(value: formatCount(stats.figure(key)), label: stats.figure(key) > 1 ? many : one),
                   ),
                 ],
               ],
