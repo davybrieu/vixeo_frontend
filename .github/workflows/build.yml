@@ -78,6 +78,23 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # Also on a branch of the repository, shots/<branch> (replaced at each run), so they can be
+      # looked at on GitHub or fetched with git. Not for a pull request from a fork (no write access).
+      - name: Publish the screenshots on a branch
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          BRANCH: shots/${{ github.head_ref || github.ref_name }}
+          TOKEN: ${{ github.token }}
+        run: |
+          [ -d build/screenshots ] || exit 0
+          cd build/screenshots
+          git init -q -b shots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Screenshots of $GITHUB_SHA"
+          git push -q -f "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "shots:refs/heads/$BRANCH"
+
   # Web build: deploy the static Flutter site to web-dist, separately from native releases.
   # Pull requests compile it too, but never publish it.
   build-web:
