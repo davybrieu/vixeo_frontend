@@ -110,8 +110,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       padding: EdgeInsets.symmetric(horizontal: layout.gutter),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                        // Like bingers.com: the logo at the top left, then at the bottom, aligned left,
-                        // the tagline, a title and an introduction, and the buttons.
+                        // The logo centered at the top (developer's request, 16/12/2026), then at the
+                        // bottom, aligned left, the tagline, an introduction and the buttons.
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -119,7 +119,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             // Away from the status bar (developer's request, 11/12/2026: it touched the top).
                             const Padding(
                               padding: EdgeInsets.only(top: 40),
-                              child: Align(alignment: Alignment.centerLeft, child: VxLogo(size: 32)),
+                              child: Center(child: VxLogo(size: 32)),
                             ),
                             Padding(
                               padding: const EdgeInsets.only(top: 48, bottom: 24),
@@ -127,7 +127,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   const _Tagline(),
-                                  const SizedBox(height: 32),
+                                  const SizedBox(height: 12),
                                   _Intro(social: social),
                                   const SizedBox(height: 24),
                                   buttons,
@@ -148,10 +148,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            VxLogo(size: layout.isLarge ? layout.tv(60).clamp(34, 64).toDouble() : 44),
+                            // Centered (developer's request, 16/12/2026); the text stays on the left.
+                            Align(
+                              alignment: Alignment.topCenter,
+                              child: VxLogo(size: layout.isLarge ? layout.tv(60).clamp(34, 64).toDouble() : 44),
+                            ),
                             SizedBox(height: layout.isLarge ? layout.tv(56) : 40),
                             const _Tagline(),
-                            SizedBox(height: layout.isLarge ? layout.tv(40) : 32),
+                            SizedBox(height: layout.isLarge ? layout.tv(16) : 12),
                             _Intro(social: social),
                             SizedBox(height: layout.isLarge ? layout.tv(48) : 32),
                             Wrap(
@@ -181,7 +185,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       layout.isLarge ? _cardWidth(layout) + 48 + _buttonsWidth(layout) : _buttonsWidth(layout);
 }
 
-/// The tagline, aligned left: the first line white, the second grey (like bingers.com).
+/// The tagline, aligned left, one line only (developer's request, 16/12/2026: no « Partagez vos avis
+/// avec la communauté »).
 class _Tagline extends StatelessWidget {
   const _Tagline();
 
@@ -189,23 +194,12 @@ class _Tagline extends StatelessWidget {
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
     final size = layout.isLarge ? layout.tv(54) : 24.0;
-    return Text.rich(
-      TextSpan(
-        children: [
-          const TextSpan(text: 'Regardez vos films et vos séries\n'),
-          TextSpan(
-            text: 'Partagez vos avis avec la communauté',
-            style: VxText.title(size, color: VxColors.textMuted),
-          ),
-        ],
-      ),
-      style: VxText.title(size).copyWith(height: 1.3),
-    );
+    return Text('Regardez vos films et vos séries', style: VxText.title(size).copyWith(height: 1.3));
   }
 }
 
-/// A title and an introduction under the tagline, smaller and not bold (developer's request,
-/// 15/12/2026, like « Sign in » on bingers.com).
+/// An introduction under the tagline, smaller and not bold (developer's request, 15/12/2026; no
+/// « Connexion » title over it since 16/12/2026).
 class _Intro extends StatelessWidget {
   const _Intro({required this.social});
 
@@ -217,8 +211,6 @@ class _Intro extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Connexion', style: VxText.title(layout.isLarge ? layout.tv(36) : 20, weight: FontWeight.w400)),
-        SizedBox(height: layout.isLarge ? layout.tv(12) : 8),
         Text(
           social
               ? 'Connectez-vous ou créez votre compte avec Google, Apple ou votre adresse e-mail. '
@@ -250,7 +242,7 @@ class _WelcomeButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    final gap = layout.isLarge ? layout.tv(20) : 14.0;
+    final gap = layout.isLarge ? layout.tv(16) : 12.0;
     final busy = pending != null;
     return FocusTraversalGroup(
       policy: vxTraversalPolicy,
@@ -283,12 +275,6 @@ class _WelcomeButtons extends StatelessWidget {
           if (busy) ...[
             SizedBox(height: gap),
             Center(child: _TextLink(label: 'Annuler', onPressed: onCancel)),
-          ] else if (social) ...[
-            SizedBox(height: layout.isLarge ? layout.tv(28) : 20),
-            Text(
-              'Vixeo ne reçoit de Google ou d’Apple que votre nom et votre adresse e-mail.',
-              style: VxText.body(layout.isLarge ? layout.tv(20) : 13, color: VxColors.textMuted, height: 1.4),
-            ),
           ],
         ],
       ),
@@ -317,8 +303,9 @@ class _WelcomeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final layout = Layout.of(context);
-    final height = layout.isLarge ? layout.tv(84) : 56.0;
-    final fontSize = layout.isLarge ? layout.tv(26) : 17.0;
+    // Smaller than before (developer's request, 16/12/2026: « trop gros »).
+    final height = layout.isLarge ? layout.tv(68) : 48.0;
+    final fontSize = layout.isLarge ? layout.tv(22) : 15.0;
     final foreground = light ? const Color(0xFF1F1F1F) : VxColors.text;
     return VxFocusable(
       onPressed: onPressed,
