@@ -8,7 +8,6 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
@@ -44,14 +43,14 @@ enum Device {
   laptop('laptop', Size(1366, 768), 1),
 
   /// Android TV / Google TV: 1920 × 1080 pixels, 960 × 540 dp.
-  tv('tv', Size(960, 540), 2, tv: true);
+  tv('tv', Size(960, 540), 2, isTv: true);
 
-  const Device(this.label, this.size, this.pixelRatio, {this.tv = false});
+  const Device(this.label, this.size, this.pixelRatio, {this.isTv = false});
 
   final String label;
   final Size size;
   final double pixelRatio;
-  final bool tv;
+  final bool isTv;
 }
 
 /// Loads the fonts of the app (Sora, Inter, Material icons, Font Awesome) instead of the test font.
@@ -164,13 +163,14 @@ Future<ProviderContainer> pumpVixeo(
 }) async {
   tester.view.physicalSize = device.size * device.pixelRatio;
   tester.view.devicePixelRatio = device.pixelRatio;
-  DeviceInfo.isTv = device.tv;
+  DeviceInfo.isTv = device.isTv;
   debugDisableShadows = false;
   addTearDown(() {
     tester.view.reset();
     DeviceInfo.isTv = false;
     debugDisableShadows = true;
   });
+  // ignore: invalid_use_of_visible_for_testing_member
   PackageInfo.setMockInitialValues(
     appName: 'Vixeo',
     packageName: 'app.vixeo',
