@@ -12,6 +12,8 @@ const _pages = <(String, String?, bool)>[
   ('search', '/search', true),
   ('profile', '/profile', true),
   ('settings', '/settings', true),
+  ('change-email', '/profile/account/email', true),
+  ('sign-in-email', '/sign-in/email', false),
 ];
 
 void main() {
