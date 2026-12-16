@@ -575,6 +575,13 @@ les lance pas.
   sortie que sous une autre `MaterialPageRoute` (avec une `CustomTransitionPage`, la page
   quittée restait visible dessous). Ne pas ajouter d'autre transition. Test :
   `test/page_transition_test.dart`.
+- **Champs de saisie : un seul style, celui de « Modifier le profil »** (demande du développeur,
+  16/12/2026) : `VxField(label:, child: TextField(decoration: vxFieldDecoration(context, hint:, error:,
+  counter:)))` (`core/widgets/form_field.dart`) : le nom en petites capitales au-dessus, un fond plein
+  sans bordure, contour jade au focus ; **jamais `labelText`** (étiquette dans la bordure ; un test de
+  `test/design_test.dart` le vérifie). Le thème (`inputDecorationTheme`) donne le même fond sans
+  bordure aux champs sans décoration propre. Profil, listes, connexion par e-mail, changement
+  d'adresse, numéro et code SMS, message envoyé avec un titre, commentaire d'une note.
 - **Onglets et boutons d'en-tête : les mêmes partout** (demande du développeur, 02/12/2026) :
   tout onglet est **`VxTabs`** (`core/widgets/tabs.dart`), fait des puces des jours de « Sorties »
   (`FilterChipButton`, `core/widgets/chips.dart`, avec `FilterBar` ; `search/filter_bar.dart` les

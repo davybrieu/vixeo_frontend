@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -12,6 +11,7 @@ import '../../core/device/layout.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
+import '../../core/widgets/form_field.dart';
 import '../../core/widgets/menu.dart';
 import '../../core/widgets/page_header.dart';
 import '../account/info_page.dart';
@@ -446,7 +446,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
                               padding: EdgeInsets.only(bottom: fieldGap),
                               child: Text(message, style: VxText.body(layout.captionSize, color: VxColors.error)),
                             ),
-                        _Field(
+                        VxField(
                           label: 'Nom affiché',
                           child: TextField(
                             controller: _name,
@@ -456,11 +456,11 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
                             // The avatar's initial follows the name.
                             onChanged: (_) => setState(() {}),
                             style: fieldStyle,
-                            decoration: _fieldDecoration(context, hint: 'Votre nom', error: error?.field('name')),
+                            decoration: vxFieldDecoration(context, hint: 'Votre nom', error: error?.field('name')),
                           ),
                         ),
                         SizedBox(height: fieldGap),
-                        _Field(
+                        VxField(
                           label: 'Identifiant',
                           child: TextField(
                             controller: _username,
@@ -470,7 +470,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
                             textInputAction: TextInputAction.next,
                             onChanged: (_) => setState(() {}),
                             style: fieldStyle,
-                            decoration: _fieldDecoration(
+                            decoration: vxFieldDecoration(
                               context,
                               hint: 'pseudo',
                               prefix: '@',
@@ -479,7 +479,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
                           ),
                         ),
                         SizedBox(height: fieldGap),
-                        _Field(
+                        VxField(
                           label: 'Bio',
                           child: TextField(
                             controller: _bio,
@@ -487,11 +487,11 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
                             minLines: 2,
                             maxLines: 5,
                             style: fieldStyle,
-                            decoration: _fieldDecoration(context, hint: 'Bio', error: error?.field('bio'), counter: true),
+                            decoration: vxFieldDecoration(context, hint: 'Bio', error: error?.field('bio'), counter: true),
                           ),
                         ),
                         SizedBox(height: fieldGap),
-                        _Field(
+                        VxField(
                           label: 'Réseaux sociaux',
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -504,7 +504,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
                                   autocorrect: false,
                                   textInputAction: TextInputAction.next,
                                   style: fieldStyle,
-                                  decoration: _fieldDecoration(
+                                  decoration: vxFieldDecoration(
                                     context,
                                     hint: network.isWebsite ? 'Site web (https://…)' : network.label,
                                     icon: network.icon,
@@ -532,73 +532,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
   }
 }
 
-/// A filled field without a border (like the video of the developer, 30/11/2026), green when it has
-/// the focus, red with an error under it; [prefix]: « @ »; [icon]: the network's.
-InputDecoration _fieldDecoration(
-  BuildContext context, {
-  String? hint,
-  String? prefix,
-  FaIconData? icon,
-  String? error,
-  bool counter = false,
-}) {
-  final layout = Layout.of(context);
-  final radius = BorderRadius.circular(layout.size(VxRadius.button, tv: VxRadius.buttonTv));
-  OutlineInputBorder border([Color? color]) => OutlineInputBorder(
-    borderRadius: radius,
-    borderSide: color == null ? BorderSide.none : BorderSide(color: color, width: layout.size(1.5, tv: 2.5)),
-  );
-  final horizontal = layout.size(16, tv: 24);
-  return InputDecoration(
-    filled: true,
-    fillColor: VxColors.field,
-    hintText: hint,
-    hintStyle: VxText.body(layout.size(16, tv: 26), color: VxColors.textMuted),
-    prefixText: prefix,
-    prefixStyle: VxText.body(layout.size(16, tv: 26)),
-    prefixIcon: icon == null
-        ? null
-        : Padding(
-            padding: EdgeInsets.only(left: horizontal, right: layout.size(12, tv: 18)),
-            child: FaIcon(icon, size: layout.size(18, tv: 28), color: VxColors.textSecondary),
-          ),
-    prefixIconConstraints: const BoxConstraints(),
-    // « 42/160 » under the field ([counter]: the bio).
-    counterText: counter ? null : '',
-    errorText: error,
-    contentPadding: EdgeInsets.symmetric(horizontal: horizontal, vertical: layout.size(14, tv: 22)),
-    border: border(),
-    enabledBorder: border(),
-    disabledBorder: border(),
-    focusedBorder: border(VxColors.accent),
-    errorBorder: border(VxColors.error),
-    focusedErrorBorder: border(VxColors.error),
-  );
-}
 
-/// A field's name in small capitals above it (« NOM AFFICHÉ »), then the field.
-class _Field extends StatelessWidget {
-  const _Field({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final layout = Layout.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          label.toUpperCase(),
-          style: VxText.body(layout.size(13, tv: 20), weight: FontWeight.w500, color: VxColors.textSecondary),
-        ),
-        SizedBox(height: layout.size(8, tv: 12)),
-        child,
-      ],
-    );
-  }
-}
 
 /// « Enregistrer » at the top right (green; grey while the form can't be sent; a circle while it is).
 class _SaveAction extends StatelessWidget {

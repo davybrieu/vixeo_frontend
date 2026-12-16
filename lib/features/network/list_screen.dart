@@ -14,6 +14,7 @@ import '../../core/widgets/choice.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/focusable.dart';
+import '../../core/widgets/form_field.dart';
 import '../../core/widgets/menu.dart';
 import '../../core/widgets/page_header.dart';
 import '../catalog/artwork.dart';
@@ -848,7 +849,7 @@ class _ListEditorScreenState extends ConsumerState<ListEditorScreen> {
         ),
       ],
       children: [
-        _EditorField(
+        VxField(
           label: 'Bannière',
           child: AspectRatio(
             aspectRatio: ListCardFrame.aspectRatio * 1.3,
@@ -893,7 +894,7 @@ class _ListEditorScreenState extends ConsumerState<ListEditorScreen> {
           ),
         ),
         SizedBox(height: fieldGap),
-        _EditorField(
+        VxField(
           label: 'Nom',
           child: TextField(
             controller: _title,
@@ -901,12 +902,12 @@ class _ListEditorScreenState extends ConsumerState<ListEditorScreen> {
             autofocus: !_editing && !layout.isLarge,
             textCapitalization: TextCapitalization.sentences,
             style: fieldStyle,
-            decoration: _editorDecoration(context, hint: 'Ma liste'),
+            decoration: vxFieldDecoration(context, hint: 'Ma liste'),
             onChanged: (_) => setState(() {}),
           ),
         ),
         SizedBox(height: fieldGap),
-        _EditorField(
+        VxField(
           label: 'Description',
           child: TextField(
             controller: _description,
@@ -915,7 +916,7 @@ class _ListEditorScreenState extends ConsumerState<ListEditorScreen> {
             maxLength: 1000,
             textCapitalization: TextCapitalization.sentences,
             style: fieldStyle,
-            decoration: _editorDecoration(context, hint: '(facultatif)', counter: true),
+            decoration: vxFieldDecoration(context, hint: '(facultatif)', counter: true),
           ),
         ),
         SizedBox(height: fieldGap),
@@ -1016,52 +1017,7 @@ class BannerImagePicker extends ConsumerWidget {
   }
 }
 
-/// A field's name in small capitals above it (« NOM »), then the field: like « Modifier le
-/// profil ».
-class _EditorField extends StatelessWidget {
-  const _EditorField({required this.label, required this.child});
 
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final layout = Layout.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          label.toUpperCase(),
-          style: VxText.body(layout.size(13, tv: 20), weight: FontWeight.w500, color: VxColors.textSecondary),
-        ),
-        SizedBox(height: layout.size(8, tv: 12)),
-        child,
-      ],
-    );
-  }
-}
-
-/// A filled field without a border, green when it has the focus (like « Modifier le profil »).
-InputDecoration _editorDecoration(BuildContext context, {String? hint, bool counter = false}) {
-  final layout = Layout.of(context);
-  final radius = BorderRadius.circular(layout.size(VxRadius.button, tv: VxRadius.buttonTv));
-  OutlineInputBorder border([Color? color]) => OutlineInputBorder(
-    borderRadius: radius,
-    borderSide: color == null ? BorderSide.none : BorderSide(color: color, width: layout.size(1.5, tv: 2.5)),
-  );
-  return InputDecoration(
-    filled: true,
-    fillColor: VxColors.field,
-    hintText: hint,
-    hintStyle: VxText.body(layout.size(16, tv: 26), color: VxColors.textMuted),
-    counterText: counter ? null : '',
-    contentPadding: EdgeInsets.symmetric(horizontal: layout.size(16, tv: 24), vertical: layout.size(14, tv: 22)),
-    border: border(),
-    enabledBorder: border(),
-    disabledBorder: border(),
-    focusedBorder: border(VxColors.accent),
-  );
-}
 
 class _EditorRow extends StatelessWidget {
   const _EditorRow({required this.item, required this.onRemove, required this.rank, this.onUp, this.onDown});

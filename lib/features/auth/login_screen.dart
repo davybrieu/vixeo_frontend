@@ -10,6 +10,7 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/focus_navigation.dart';
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/page_header.dart';
+import '../../core/widgets/form_field.dart';
 import 'device_login.dart';
 import 'intro_screen.dart';
 import 'poster_wall.dart';
@@ -498,34 +499,41 @@ class _EmailLoginScreenState extends ConsumerState<EmailLoginScreen> {
                     style: VxText.body(15, color: VxColors.textSecondary),
                   ),
                   const SizedBox(height: 24),
-                  TextFormField(
-                    controller: _email,
-                    readOnly: _codeSent,
-                    autofocus: !_codeSent,
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.email],
-                    autocorrect: false,
-                    textInputAction: _codeSent ? TextInputAction.next : TextInputAction.done,
-                    onFieldSubmitted: (_) => _submit(),
-                    decoration: InputDecoration(labelText: 'Adresse e-mail', errorText: _error?.field('email')),
-                    validator: (v) => (v ?? '').trim().contains('@') ? null : 'Adresse e-mail invalide.',
+                  VxField(
+                    label: 'Adresse e-mail',
+                    child: TextFormField(
+                      controller: _email,
+                      readOnly: _codeSent,
+                      autofocus: !_codeSent,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      autocorrect: false,
+                      textInputAction: _codeSent ? TextInputAction.next : TextInputAction.done,
+                      onFieldSubmitted: (_) => _submit(),
+                      style: vxFieldStyle(context),
+                      decoration: vxFieldDecoration(context, hint: 'nom@exemple.fr', error: _error?.field('email')),
+                      validator: (v) => (v ?? '').trim().contains('@') ? null : 'Adresse e-mail invalide.',
+                    ),
                   ),
                   if (_codeSent) ...[
                     const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _code,
-                      autofocus: true,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      autofillHints: const [AutofillHints.oneTimeCode],
-                      maxLength: 6,
-                      textAlign: TextAlign.center,
-                      style: VxText.title(28).copyWith(letterSpacing: 10),
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _submit(),
-                      decoration: InputDecoration(labelText: 'Code de vérification', counterText: '', errorText: _error?.field('code')),
-                      validator: (v) => RegExp(r'^\d{6}$').hasMatch((v ?? '').trim())
-                          ? null : 'Saisissez les 6 chiffres reçus par e-mail.',
+                    VxField(
+                      label: 'Code de vérification',
+                      child: TextFormField(
+                        controller: _code,
+                        autofocus: true,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        autofillHints: const [AutofillHints.oneTimeCode],
+                        maxLength: 6,
+                        textAlign: TextAlign.center,
+                        style: VxText.title(28).copyWith(letterSpacing: 10),
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) => _submit(),
+                        decoration: vxFieldDecoration(context, error: _error?.field('code')),
+                        validator: (v) => RegExp(r'^\d{6}$').hasMatch((v ?? '').trim())
+                            ? null : 'Saisissez les 6 chiffres reçus par e-mail.',
+                      ),
                     ),
                   ],
                   if (_error != null && _error!.fieldErrors.isEmpty) ...[

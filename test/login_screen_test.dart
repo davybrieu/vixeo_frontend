@@ -130,7 +130,8 @@ void main() {
 
     expect(auth.requestedEmail, 'davy@exemple.fr');
     expect(browser.opened, isNull);
-    expect(find.text('Code de vérification'), findsOneWidget);
+    // The field's name above it, in small capitals, like every field (16/12/2026).
+    expect(find.text('CODE DE VÉRIFICATION'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField).last, '123456');
     await tester.tap(find.text('Valider et me connecter'));

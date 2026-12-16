@@ -308,11 +308,15 @@ ThemeData buildVixeoTheme() {
       errorStyle: VxText.body(13, color: VxColors.error),
       // « 42/160 » under a field with a limit (developer's request, 10/12/2026).
       counterStyle: VxText.body(12, color: VxColors.textSecondary),
-      border: _border(VxColors.line),
-      enabledBorder: _border(VxColors.line),
-      focusedBorder: _border(VxColors.accent, width: 2),
-      errorBorder: _border(VxColors.error),
-      focusedErrorBorder: _border(VxColors.error, width: 2),
+      // Like every field (`VxField`, `vxFieldDecoration`, developer's request, 16/12/2026): filled,
+      // no border, a jade outline while it has the focus. Never a name inside the border
+      // (`labelText`): the name goes above the field (`VxField`).
+      border: _border(null),
+      enabledBorder: _border(null),
+      disabledBorder: _border(null),
+      focusedBorder: _border(VxColors.accent, width: 1.5),
+      errorBorder: _border(VxColors.error, width: 1.5),
+      focusedErrorBorder: _border(VxColors.error, width: 1.5),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -364,7 +368,7 @@ ThemeData buildVixeoTheme() {
   );
 }
 
-OutlineInputBorder _border(Color color, {double width = 1}) => OutlineInputBorder(
+OutlineInputBorder _border(Color? color, {double width = 1}) => OutlineInputBorder(
   borderRadius: BorderRadius.circular(12),
-  borderSide: BorderSide(color: color, width: width),
+  borderSide: color == null ? BorderSide.none : BorderSide(color: color, width: width),
 );
