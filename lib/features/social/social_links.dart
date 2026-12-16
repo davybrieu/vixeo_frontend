@@ -1,15 +1,14 @@
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 /// The social networks a profile can show (developer's request, 21/11/2026), in the order of the
-/// profile pages; the same keys as the API (`social_links`, vixeo_backend/docs/social.md).
+/// profile pages; the same keys as the API (`social_links`, vixeo_backend/docs/social.md). No more
+/// Letterboxd (11/12/2026), Threads nor Bluesky (16/12/2026): developer's requests.
 enum SocialNetwork {
   instagram('instagram', 'Instagram', FontAwesomeIcons.instagram),
   facebook('facebook', 'Facebook', FontAwesomeIcons.facebook),
   x('x', 'X', FontAwesomeIcons.xTwitter),
   tiktok('tiktok', 'TikTok', FontAwesomeIcons.tiktok),
   youtube('youtube', 'YouTube', FontAwesomeIcons.youtube),
-  threads('threads', 'Threads', FontAwesomeIcons.threads),
-  bluesky('bluesky', 'Bluesky', FontAwesomeIcons.bluesky),
   website('website', 'Site web', FontAwesomeIcons.globe);
 
   const SocialNetwork(this.key, this.label, this.icon);
