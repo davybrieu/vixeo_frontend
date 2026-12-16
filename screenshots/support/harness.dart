@@ -116,6 +116,13 @@ Map<String, Object? Function(Uri uri)> defaultRoutes() => {
   '/profiles/7/searches': (_) => fx.recentSearches(),
   '/social/profiles/camille': (_) => fx.socialProfile(),
   '/app/update': (_) => {'status': 'up_to_date'},
+  '/auth/social': (_) => {
+    'data': [
+      {'provider': 'google', 'available': true},
+      {'provider': 'apple', 'available': true},
+    ],
+  },
+  '/auth/device': (_) => {'device_code': 'device-secret', 'user_code': 'K7QM2XPB', 'interval': 5, 'expires_in': 600},
 };
 
 /// No Firebase in the screenshots.
@@ -165,10 +172,13 @@ Future<ProviderContainer> pumpVixeo(
   tester.view.devicePixelRatio = device.pixelRatio;
   DeviceInfo.isTv = device.isTv;
   debugDisableShadows = false;
+  // A TV is driven with a remote: the focus ring shows, as after the first press of a key.
+  if (device.isTv) FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
   addTearDown(() {
     tester.view.reset();
     DeviceInfo.isTv = false;
     debugDisableShadows = true;
+    FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic;
   });
   // ignore: invalid_use_of_visible_for_testing_member
   PackageInfo.setMockInitialValues(
