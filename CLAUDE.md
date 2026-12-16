@@ -930,7 +930,18 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
     (« Ouvrir la liste », « Voir l’avis », « Voir la fiche »). Chez un membre (pas sur TV) : « Écrire à
     … » (message avec la carte de l'action, `share`) et le cœur (J'aime de la liste, de l'avis ou du
     titre). Page suivante de l'activité demandée en approchant de la fin.
-  - **Page de profil** (`ProfileView`) : **deux onglets « Profil · Statistiques »** (l'onglet
+  - **Page de profil** (`ProfileView`) : **plus d'onglets** (demande du développeur, 16/12/2026) :
+    sous l'en-tête, **une carte « Statistiques »** (`ProfileStatsCard`, `profile_statistics.dart` :
+    depuis toujours, le temps de visionnage en grand, films, séries et épisodes, puis le premier style
+    « 🎬 Cinéphile · Top 3 % » ; « Tout voir » ; rien pour un membre qui n'a rien vu ; TV : le focus
+    d'arrivée de ma page), qui ouvre **la page des statistiques** (`StatisticsScreen`,
+    `/profile/statistics`, `/member/:username/statistics` ; « Mes statistiques » / « Statistiques ») :
+    en haut à droite **« Filtrer »** (le système commun : « Période » : depuis toujours par défaut,
+    cette semaine, ce mois-ci, cette année, une des 4 années passées ; « Contenu » : films et séries
+    par défaut, films, séries ; API `period`, `type`, `year`), puis la carte de la période (temps de
+    visionnage, films, séries, épisodes du contenu choisi), les styles, « En chiffres », « Jour par
+    jour » ou « Mois par mois » (`timeline` de l'API), genres, jours, heures, décennies, notes, séries
+    les plus regardées ; ensuite les sections du profil l'une sous l'autre. Avant : deux onglets « Profil · Statistiques » (l'onglet
     « Activité » remplacé par les stories, 10/12/2026 ; avant : trois onglets « Profil · Activité · Statistiques »**
     (demande du développeur, 07/12/2026 : « des sections plutôt que des onglets » ; avant : cinq
     onglets Activité · Listes · Avis · Aimés · Vus). **Profil** : les sections l'une sous l'autre :

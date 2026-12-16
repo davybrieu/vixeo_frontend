@@ -13,6 +13,7 @@ const _pages = <(String, String?, bool)>[
   ('title', '/title/movie/101', true),
   ('search', '/search', true),
   ('profile', '/profile', true),
+  ('statistics', '/profile/statistics', true),
   ('settings', '/settings', true),
   ('change-email', '/profile/account/email', true),
 ];

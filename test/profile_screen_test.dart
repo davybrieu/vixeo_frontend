@@ -207,16 +207,6 @@ class _ThreeUnread extends UnreadNotifications {
   Future<void> refresh({bool force = false}) async {}
 }
 
-/// Opens the tab [label] of a profile page (« Activité », « Listes », « Avis », « Aimés », « Vus »).
-Future<void> _tab(WidgetTester tester, String label) async {
-  final tab = find.byWidgetPredicate((w) => w is VxFocusable && (w.semanticLabel ?? '').startsWith('$label, onglet'));
-  // The tabs are the chips of « Sorties »: they scroll sideways when they don't all fit.
-  await tester.ensureVisible(tab);
-  await tester.pumpAndSettle();
-  await tester.tap(tab);
-  await tester.pumpAndSettle();
-}
-
 /// The button (or link) read [label] by screen readers.
 Finder _pressable(String label) =>
     find.byWidgetPredicate((widget) => widget is VxFocusable && widget.semanticLabel == label);
@@ -240,6 +230,7 @@ Future<void> _pump(WidgetTester tester) async {
       GoRoute(path: '/profile/blocked-accounts', builder: (_, _) => page('Page Comptes bloqués')),
       GoRoute(path: '/profile/muted-accounts', builder: (_, _) => page('Page Comptes masqués')),
       GoRoute(path: '/profile/social/:section', builder: (_, state) => page('Page ${state.pathParameters['section']}')),
+      GoRoute(path: '/profile/statistics', builder: (_, _) => const StatisticsScreen()),
     ],
   );
   await tester.pumpWidget(
@@ -256,7 +247,10 @@ Future<void> _pump(WidgetTester tester) async {
           (ref, key) async => _reviewsOf(key.$1, [for (var i = 1; i <= 5; i++) 'Film noté $i']),
         ),
         unreadNotificationsProvider.overrideWith(_ThreeUnread.new),
-        profileStatisticsProvider.overrideWith((ref, key) async => _statistics),
+        profileStatisticsProvider.overrideWith((ref, key) async {
+          _statsQueries.add(key);
+          return _statistics;
+        }),
       ],
       child: MaterialApp.router(theme: buildVixeoTheme(), routerConfig: router),
     ),
@@ -273,7 +267,7 @@ void main() {
     expect(find.text('Page Notifications'), findsOneWidget);
   });
 
-  testWidgets('shows the profile, its counters and its three tabs', (tester) async {
+  testWidgets('shows the profile, its counters, its statistics card and its sections', (tester) async {
     await _pump(tester);
 
     expect(find.text('Léa'), findsOneWidget);
@@ -307,11 +301,16 @@ void main() {
     // No figure cards at the top any more (developer's request, 07/12/2026).
     expect(find.text('TEMPS DE VISIONNAGE'), findsNothing);
 
-    // Two tabs: « Profil » (sections one under the other) and « Statistiques »; the activity is
-    // in the stories of the avatar.
-    for (final (i, tab) in ['Profil', 'Statistiques'].indexed) {
-      expect(_pressable('$tab, onglet ${i + 1} sur 2'), findsOneWidget);
-    }
+    // No tabs any more (developer's request, 16/12/2026): the statistics in a card at the top (the
+    // time watched, films, shows and episodes, the first style), then the sections.
+    expect(find.byWidgetPredicate((w) => w is VxFocusable && (w.semanticLabel ?? '').contains(', onglet ')), findsNothing);
+    final card = _pressable(
+      'Statistiques : 5 jours et 9 heures de visionnage. 20 films, 14 séries, 42 épisodes. Cinéphile, top 3 %. '
+      'Voir toutes les statistiques',
+    );
+    expect(card, findsOneWidget);
+    expect(find.text('5 j 9 h'), findsOneWidget);
+    expect(tester.getTopLeft(card).dy, lessThan(tester.getTopLeft(find.text('Mes listes')).dy));
     expect(find.textContaining('Journal'), findsNothing);
     // « Profil »: « À voir » and my lists, my latest reviews (3), my J'aime and my titles watched.
     // A row of list cards like another app's (developer's request, 15/12/2026): « À voir » with its
@@ -348,12 +347,18 @@ void main() {
     // Everything seen: no more green ring.
     expect(container.read(hasUnseenStoriesProvider('lea')), isFalse);
 
-    // « Statistiques »: a filter button (no year tabs), the styles with their rank among the viewers
+    // The card opens the whole statistics: since ever, the styles with their rank among the viewers
     // of Vixeo (like Bingers), the figures, the genres; no « Jours actifs », « Jours de suite »,
     // « Mes mieux notés » nor « Bilan ».
-    await _tab(tester, 'Statistiques');
-    expect(find.text('Depuis toujours'), findsOneWidget);
-    expect(find.text('${DateTime.now().year - 1}'), findsNothing);
+    _statsQueries.clear();
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(find.text('Mes statistiques'), findsOneWidget);
+    expect(_statsQueries.last, (username: 'lea', period: 'all', type: null));
+    expect(
+      find.bySemanticsLabel('Depuis toujours : 5 jours et 9 heures de visionnage, 20 films, 14 séries, 42 épisodes'),
+      findsOneWidget,
+    );
     expect(find.text('Mes styles'), findsOneWidget);
     expect(find.text('Cinéphile'), findsOneWidget);
     expect(find.text('Top 3 % des utilisateurs de Vixeo'), findsOneWidget);
@@ -362,18 +367,23 @@ void main() {
       expect(find.text(gone), findsNothing, reason: gone);
     }
     expect(find.textContaining('bilan'), findsNothing);
-    // The filter: since ever, or one year.
-    await tester.tap(find.text('Depuis toujours'));
-    await tester.pumpAndSettle();
-    expect(find.text('Période'), findsOneWidget);
-    await tester.tap(find.text('${DateTime.now().year - 1}').last);
-    await tester.pumpAndSettle();
-    expect(find.text('En ${DateTime.now().year - 1}'), findsOneWidget);
-    expect(find.bySemanticsLabel('Temps de visionnage : 5 jours et 9 heures'), findsOneWidget);
-    expect(find.bySemanticsLabel('Épisodes : 42'), findsOneWidget);
     expect(find.bySemanticsLabel('Note moyenne : 3,8 sur 5'), findsOneWidget);
+    expect(find.text('Mois par mois'), findsOneWidget);
     expect(find.text('Genres préférés'), findsOneWidget);
     expect(find.text('Science-Fiction'), findsOneWidget);
+
+    // « Filtrer »: the period (this week, this month, this year, a past year) and the content.
+    await tester.tap(_pressable('Filtrer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Période'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cette semaine').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Contenu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Films').last);
+    await tester.pumpAndSettle();
+    expect(_statsQueries.last, (username: 'lea', period: 'week', type: 'movie'));
   });
 
   testWidgets('« ⋮ » of my page: a drop-down with the profile\'s actions', (tester) async {
@@ -475,10 +485,7 @@ void main() {
     expect(find.text('@max'), findsOneWidget);
     expect(find.text('Cinéphile.'), findsOneWidget);
     expect(_pressable('3 abonnés'), findsOneWidget);
-    for (final (i, tab) in ['Profil', 'Statistiques'].indexed) {
-      expect(_pressable('$tab, onglet ${i + 1} sur 2'), findsOneWidget);
-    }
-    // « Profil »: their lists, reviews, J'aime and titles watched, one under the other.
+    // No tabs: their statistics card, then their lists, reviews, J'aime and titles watched, one under the other.
     expect(
       find.byWidgetPredicate((w) => w is VxFocusable && (w.semanticLabel ?? '').startsWith('À voir, ')),
       findsOneWidget,
@@ -520,7 +527,13 @@ void main() {
     await tester.tap(_pressable('Fermer'));
     await tester.pumpAndSettle();
 
-    await _tab(tester, 'Statistiques');
+    // Their statistics card opens their whole statistics.
+    _statsQueries.clear();
+    await tester.tap(find.byWidgetPredicate((w) => w is VxFocusable && (w.semanticLabel ?? '').startsWith('Statistiques : ')));
+    await tester.pumpAndSettle();
+    expect(find.text('Statistiques'), findsWidgets);
+    expect(find.text('Mes statistiques'), findsNothing);
+    expect(_statsQueries.last, (username: 'max', period: 'all', type: null));
     expect(find.text('Ses styles'), findsOneWidget);
     expect(find.text('Oiseau de nuit'), findsOneWidget);
   });
@@ -1125,6 +1138,10 @@ Future<_FakeSocial> _pumpMember(
   final router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, _) => const PublicProfileScreen(username: 'max')),
+      GoRoute(
+        path: '/member/:username/statistics',
+        builder: (_, state) => StatisticsScreen(username: state.pathParameters['username']),
+      ),
       GoRoute(path: '/member/:username/:section', builder: (_, state) => page('Page ${state.pathParameters['section']}')),
       GoRoute(path: '/title/:type/:id', builder: (_, state) => page('Fiche ${state.pathParameters['id']}')),
       GoRoute(path: '/comments/:id', builder: (_, state) => page('Commentaire ${state.pathParameters['id']}')),
@@ -1156,7 +1173,10 @@ Future<_FakeSocial> _pumpMember(
         ),
         titlesByIdProvider.overrideWith((ref, key) async => const <TitleRef, MediaItem>{}),
         memberReviewsProvider.overrideWith((ref, key) async => _reviewsOf(key.$1, ['Fight Club'])),
-        profileStatisticsProvider.overrideWith((ref, key) async => _statistics),
+        profileStatisticsProvider.overrideWith((ref, key) async {
+          _statsQueries.add(key);
+          return _statistics;
+        }),
       ],
       child: MaterialApp.router(theme: buildVixeoTheme(), routerConfig: router),
     ),
@@ -1190,6 +1210,9 @@ class _SearchSocial extends SocialRepository {
   @override
   Future<SocialProfile> profile(String username) async => found.firstWhere((p) => p.username == username);
 }
+
+/// The statistics asked for, in order.
+final _statsQueries = <StatsQuery>[];
 
 final _statistics = ProfileStatistics.fromJson({
   'year': DateTime.now().year,

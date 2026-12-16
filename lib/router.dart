@@ -59,6 +59,7 @@ import 'features/search/search_screen.dart';
 import 'features/social/find_friends.dart';
 import 'features/social/follow_requests_screen.dart';
 import 'features/social/profile_screen.dart';
+import 'features/social/profile_statistics.dart';
 import 'features/shell/app_shell.dart';
 import 'features/shell/back_navigation_guard.dart';
 import 'features/tmdb/review_screen.dart';
@@ -314,9 +315,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             redirect: socialOnly,
             builder: (_, state) => ProfileListsScreen(username: state.pathParameters['username']),
           ),
+          // A profile's whole statistics (16/12/2026): mine, a member's.
+          GoRoute(
+            path: '/member/:username/statistics',
+            redirect: socialOnly,
+            builder: (_, state) => StatisticsScreen(username: state.pathParameters['username']),
+          ),
           GoRoute(path: '/member/:username/:section', builder: (_, state) => SocialCollectionScreen(
             username: state.pathParameters['username'], section: state.pathParameters['section'] ?? '',
           )),
+          GoRoute(path: StatisticsScreen.location, redirect: socialOnly, builder: (_, _) => const StatisticsScreen()),
           GoRoute(path: '/profile/social/:section', builder: (_, state) => SocialCollectionScreen(
             section: state.pathParameters['section'] ?? '',
           )),

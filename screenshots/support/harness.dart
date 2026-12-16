@@ -115,6 +115,7 @@ Map<String, Object? Function(Uri uri)> defaultRoutes() => {
   '/profiles/7/sync': (_) => {'data': <Object>[], 'cursor': 0, 'has_more': false},
   '/profiles/7/searches': (_) => fx.recentSearches(),
   '/social/profiles/camille': (_) => fx.socialProfile(),
+  '/social/profiles/camille/statistics': (_) => fx.statistics(),
   '/app/update': (_) => {'status': 'up_to_date'},
   '/auth/social': (_) => {
     'data': [
