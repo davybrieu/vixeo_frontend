@@ -108,6 +108,16 @@ class ReviewCommentRow extends StatelessWidget {
                       ],
                     ],
                   ),
+                  // A rating without text: « Aucun commentaire » (developer's request, 17/12/2026).
+                  if (text.isEmpty) ...[
+                    SizedBox(height: layout.space(VxSpace.xxs)),
+                    Text(
+                      'Aucun commentaire',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: VxText.body(layout.bodySize, color: VxColors.textMuted, height: 1.35),
+                    ),
+                  ],
                   if (text.isNotEmpty) ...[
                     SizedBox(height: layout.space(VxSpace.xxs)),
                     // Spoilers: blurred; the row opens the comment, where a tap shows it.
