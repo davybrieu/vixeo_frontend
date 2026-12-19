@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/design.dart';
 import '../../core/device/layout.dart';
@@ -10,6 +11,7 @@ import '../../core/widgets/focus_navigation.dart' show vxTraversalPolicy;
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/tabs.dart';
 import '../catalog/models.dart' show TitleDetails;
+import 'cinema_screen.dart';
 import 'cinemas.dart';
 import 'cinemas_screen.dart' show CinemaLogo, ShowtimeChip;
 
@@ -132,7 +134,13 @@ class _CinemaShowtimes extends ConsumerWidget {
                 ),
               SizedBox(width: layout.space(VxSpace.s)),
               Expanded(
-                child: Column(
+                // The page of the cinema (19/12/2026).
+                child: VxFocusable(
+                  borderRadius: layout.size(8, tv: 12),
+                  focusScale: 1.02,
+                  semanticLabel: 'Voir la page de ${cinema.name}',
+                  onPressed: () => context.push(CinemaScreen.location(cinema.id)),
+                  child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -150,7 +158,9 @@ class _CinemaShowtimes extends ConsumerWidget {
                     ),
                   ],
                 ),
+                ),
               ),
+              Icon(Icons.chevron_right_rounded, size: layout.size(22, tv: 32), color: VxColors.textSecondary),
             ],
           ),
           SizedBox(height: layout.space(VxSpace.s)),

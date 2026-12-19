@@ -24,6 +24,7 @@ import 'features/catalog/title_shortcuts.dart';
 import 'features/catalog/description_screen.dart';
 import 'features/catalog/home_screen.dart';
 import 'features/catalog/where_to_watch.dart' show WatchCountryScreen;
+import 'features/cinemas/cinema_screen.dart';
 import 'features/cinemas/cinema_place_screen.dart';
 import 'features/cinemas/cinemas_screen.dart';
 import 'features/catalog/list_screen.dart';
@@ -375,6 +376,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: DeleteAccountScreen.location, builder: (_, _) => const DeleteAccountScreen()),
           GoRoute(path: '/profile/devices', builder: (_, _) => const DevicesScreen()),
           GoRoute(path: NotificationsScreen.location, builder: (_, _) => const NotificationsScreen()),
+          // The page of a cinema (19/12/2026).
+          GoRoute(
+            path: '/cinemas/:id',
+            builder: (_, state) => CinemaScreen(id: state.pathParameters['id'] ?? ''),
+          ),
           GoRoute(
             path: '/person/:id',
             builder: (_, state) => PersonScreen(id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0),
