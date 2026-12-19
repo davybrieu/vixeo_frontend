@@ -12,6 +12,7 @@ import '../../core/widgets/choice.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/focusable.dart';
 import '../../core/widgets/filter_menu.dart';
+import '../../core/widgets/page_header.dart' show VxHeaderAction;
 import '../auth/session.dart';
 import '../library/add_titles_screen.dart' show AddTitlesKind, addTitlesLocation;
 import '../catalog/catalog_repository.dart' show TitleRef, titlesByIdProvider, titlesKey;
@@ -387,6 +388,13 @@ class _MemberReviewsScreenState extends ConsumerState<MemberReviewsScreen> {
       title: title,
       controller: _scroll,
       actions: [
+        // Mine: rate a film or a show, like the « + » of the other pages (developer's request, 19/12/2026).
+        if (widget.mine)
+          VxHeaderAction(
+            icon: Icons.add_rounded,
+            label: 'Donner mon avis sur un film ou une série',
+            onPressed: () => context.push(addTitlesLocation(AddTitlesKind.review)),
+          ),
         FilterAction(active: _filters.filtered, onPressed: () => _chooseFilter(genres)),
         SortAction(current: _filters.sort.label, active: _filters.sort != ReviewSort.recent, onPressed: _chooseSort),
       ],
