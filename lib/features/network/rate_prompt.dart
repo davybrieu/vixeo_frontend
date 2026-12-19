@@ -61,16 +61,19 @@ Future<void> markFinished(WidgetRef ref, FinishedTitle finished) async {
 }
 
 /// The rating target of [finished].
-RatingTarget ratingTargetOf(FinishedTitle finished) => finished.episode == null
-    ? RatingTarget.title(finished.title.type, finished.title.id)
-    : RatingTarget.episode(finished.title.id, finished.season!, finished.episode!);
+RatingTarget ratingTargetOf(FinishedTitle finished) => RatingTarget.title(finished.title.type, finished.title.id);
 
 /// Should the card be proposed: a profile that rates, that kept the setting on, and a title (or an
 /// episode) not rated yet.
 Future<bool> shouldProposeRating(WidgetRef ref, FinishedTitle finished) async {
   final session = ref.read(sessionProvider);
   final profile = session.profile;
-  if (!session.isSignedIn || profile == null || !profile.rateAfterWatching || !ref.read(canRateProvider)) {
+  // No rating of an episode (developer's request, 19/12/2026): nothing proposed at its end.
+  if (finished.episode != null ||
+      !session.isSignedIn ||
+      profile == null ||
+      !profile.rateAfterWatching ||
+      !ref.read(canRateProvider)) {
     return false;
   }
   try {
@@ -98,13 +101,12 @@ class _RateAfterWatchingCardState extends ConsumerState<RateAfterWatchingCard> {
     return f.episode == null ? f.title.title : '${f.title.title} · S${f.season} · É${f.episode}';
   }
 
-  /// A movie or a show: the title page in place of the player, and over it the page to write a
-  /// review (« Commentaires et avis », developer's request, 09/12/2026). An episode: the page
-  /// « Noter » (no dialog), in place of the player; once saved, back to the title page.
+  /// The title page in place of the player, and over it the page to write a review
+  /// (« Commentaires et avis », developer's request, 09/12/2026); without a username or on a TV,
+  /// the page « Noter ». Never for an episode (no rating of an episode since 19/12/2026).
   void _rate() {
     final f = widget.finished;
-    final episode = f.episode != null;
-    if (!episode && canWriteComments(ref)) {
+    if (canWriteComments(ref)) {
       final root = Navigator.of(context, rootNavigator: true).context;
       final title = (type: f.title.type, id: f.title.id);
       context.pushReplacement(titlePath(title.type, title.id));
@@ -115,14 +117,12 @@ class _RateAfterWatchingCardState extends ConsumerState<RateAfterWatchingCard> {
       ReviewScreen.location(ratingTargetOf(f)),
       extra: RatingSubject(
         title: f.title.title,
-        subtitle: episode
-            ? 'Saison ${f.season}, épisode ${f.episode}'
-            : [f.title.type == MediaType.movie ? 'Film' : 'Série', if (f.title.year != null) '${f.title.year}'].join(' · '),
-        imageUrl: episode ? (f.title.backdropUrl ?? f.title.posterUrl) : f.title.posterUrl,
-        wide: episode,
+        subtitle: [f.title.type == MediaType.movie ? 'Film' : 'Série', if (f.title.year != null) '${f.title.year}'].join(' · '),
+        imageUrl: f.title.posterUrl,
       ),
     );
   }
+
 
   @override
   Widget build(BuildContext context) {

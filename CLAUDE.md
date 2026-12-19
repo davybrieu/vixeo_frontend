@@ -184,7 +184,7 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
 - **Routes en anglais** (demande du développeur, 30/11/2026) : toute adresse de l'appli (chemins
   de go_router, sections, paramètres de requête et leurs valeurs) est **en anglais**, en minuscules,
   mots séparés par des tirets : `/home`, `/search`, `/title/:type/:id/where-to-watch`,
-  `/member/:username/followers`, `/reviews/tv/1399?season=1&episode=2`,
+  `/member/:username/followers`, `/reviews/tv/1399`,
   `?title=`, `?kind=backdrop`. Les textes de l'interface restent en français. Toutes les adresses
   françaises ont été renommées le 30/11/2026 (ni redirection ni alias, voir ci-dessous), de même
   que les liens publics (`vixeo.app/member/pseudo`, `vixeo.app/title/movie/550`, filtres
@@ -1004,8 +1004,7 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
     commentaires notés ; **une note seule suffit à publier** ; **un seul avis par titre, modifiable** (demande du développeur, 09/12/2026) : « + » demande « Un avis » ou « Un commentaire » (`showVxChoice`) ; un avis demande sa note, un commentaire n'en a pas ; « Un avis », « Noter », la fin de lecture et le premier lancement passent par `openReviewComposer` (`GET …/my-review` : le mien est modifié, `CommentComposerScreen(editing:)`, `PUT /social/title-comments/{id}`, « Enregistrer » ; sinon écrit) ; « … » de mes commentaires : « Modifier mon avis » / « Modifier le commentaire » (pas de nouvelle photo en modifiant, un GIF oui) ; la fin de lecture (film, série) et le
     premier lancement ouvrent aussi la page pour écrire ; la page « Mes avis » à filtres
     (`ReviewsScreen`, `reviews_screen.dart`) et `ProfileReviewsSection` sont supprimées. Restent :
-    les notes des épisodes (étoile des cartes d'épisode, page « Noter » `ReviewScreen`) et, sans pseudo
-    ou sur TV, la page « Noter » d'un titre.) (`/title/:type/:id/comments?title=`, **sans le nom du titre**, demande
+    sans pseudo ou sur TV, la page « Noter » d'un titre ; plus de notes d'épisodes depuis le 19/12/2026.) (`/title/:type/:id/comments?title=`, **sans le nom du titre**, demande
     du développeur, 02/12/2026 ; les GIF **s'animent tout seuls**, `NetImage(animated: true)`) ; la page d'un avis montre
     l'avis puis ses commentaires. En-tête « Commentaires » avec **le tri à droite** (icône filtre,
     `showVxChoice` : « Populaires » / « Récents »), puis, dans « Filtrer » (plus d'onglets, demande du
@@ -1150,11 +1149,10 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
   **gardés par Vixeo seulement**. **Plus de liaison d'un compte TMDb ni de synchronisation**
   (supprimées, demande du développeur, 20/11/2026 : ni page ni tuile « Connexions » ; ne pas les
   réintroduire).
-  **Films, séries et épisodes** (avis d'épisodes supprimés le 20/11/2026 puis **rétablis le
-  21/11/2026**, demande du développeur) : étoile `RateEpisodeButton` en haut à droite de chaque
-  carte d'épisode (rond sombre, « Noter l’épisode 3 »), badge « Ma note : 4/5 » après
-  « Épisode 3 » (`seasonRatingsProvider`, une requête par saison), filtre « Épisodes » de
-  « Mes avis », adresse `/reviews/tv/1399?season=1&episode=2` (« Voir la série »). Bouton
+  **Films et séries seulement : plus d'avis d'épisodes** (supprimés pour de bon le 19/12/2026,
+  demande du développeur : ni étoile sur les cartes d'épisode, ni « Ma note » sur leur image, ni note
+  proposée à la fin d'un épisode, ni adresse `/reviews/tv/…?season=&episode=` ; ne pas les
+  réintroduire). Bouton
   « Noter » sur la fiche (film, série). **Noter se fait sur une page, jamais dans une fenêtre**
   (demande du développeur, 23/11/2026) : **« Noter » / « Mon avis »** (`ReviewScreen`,
   `/reviews/movie/550`, `editRating(context, target:, subject:)`, `RatingSubject` passé en `extra` :
@@ -1421,7 +1419,7 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
   pour laisser voir l'image) et, sur la dernière ligne, la durée puis juste à sa droite la note
   (IMDb, sinon TMDb, avec le logo du site, qui ouvre « Notes » : voir « Notes des titres ») à
   gauche, la date de diffusion à droite ; ni durée, ni date, ni note en No spoil. En haut à
-  droite, l'étoile pour noter l'épisode et, après « Épisode 3 », « Ma note : 4/5 » (voir « Avis »). Hauteur de carte fixe (`_EpisodeCard.heightOf` : 16:9, plus haute
+  droite, rien (plus d'avis d'épisodes depuis le 19/12/2026). Hauteur de carte fixe (`_EpisodeCard.heightOf` : 16:9, plus haute
   seulement si le texte du système est très grand). Changer de saison revient au premier épisode. Test :
   `test/details_people_test.dart`. **Saisons : « Texte » ou « Affiches »** (demande du développeur,
   30/11/2026) : à droite de « Épisodes », un interrupteur à deux choix (`_SeasonViewToggle`) montre

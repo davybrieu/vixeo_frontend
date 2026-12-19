@@ -213,7 +213,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             redirect: (_, state) => idOf(state) == null ? '/home' : null,
             builder: (_, state) => CommentThreadScreen(id: idOf(state)!),
           ),
-          // "Mon avis": one review, to change or remove (/reviews/tv/1399?season=1&episode=2 for an episode).
+          // "Mon avis": one review of a film or a show, to change or remove (/reviews/tv/1399).
           GoRoute(
             path: '/reviews/:type/:id',
             builder: (_, state) =>

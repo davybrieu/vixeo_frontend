@@ -295,11 +295,6 @@ class _EpisodesState extends ConsumerState<_Episodes> {
     final s = layout.isLarge ? layout.scale * 2 : 1.0;
     final season = ref.watch(seasonProvider((widget.title.id, _season)));
     final noSpoiler = ref.watch(noSpoilerProvider);
-    // The profile's reviews of the season's episodes (« Ma note »), for a signed-in profile.
-    final canRate = ref.watch(canRateProvider);
-    final myRatings = canRate
-        ? ref.watch(seasonRatingsProvider((widget.title.id, _season))).value ?? const <int, MyRating>{}
-        : const <int, MyRating>{};
     // Room for the focus zoom on TV.
     final vPad = layout.isLarge ? layout.tv(16) : 0.0;
     final rowHeight = _EpisodeCard.heightOf(context) + vPad * 2;
@@ -383,18 +378,7 @@ class _EpisodesState extends ConsumerState<_Episodes> {
                     episode: e,
                     showId: widget.title.id,
                     noSpoiler: noSpoiler,
-                    myRating: myRatings[e.number],
                     onPressed: () => _play(context, widget.title, season: _season, episode: e.number),
-                    // On the image, top right: the star that rates the episode.
-                    rateButton: canRate
-                        ? RateEpisodeButton(
-                            target: RatingTarget.episode(widget.title.id, _season, e.number),
-                            showName: widget.title.title,
-                            episode: e,
-                            value: myRatings[e.number],
-                            imageUrl: widget.title.backdropUrl,
-                          )
-                        : null,
                   );
                 },
               ),
@@ -619,8 +603,8 @@ class _SeasonPoster extends StatelessWidget {
   }
 }
 
-/// An episode in the row: a large 16:9 image with the "Épisode 3" badge (then « Ma note : 4/5 »)
-/// at the top left, the star that rates it at the top right ([rateButton]) and, at the bottom of
+/// An episode in the row: a large 16:9 image with the "Épisode 3" badge at the top left (no rating of
+/// an episode since 19/12/2026, developer's request) and, at the bottom of
 /// the image over a dark gradient, the name, the overview (2 lines at most) and, on the last line,
 /// the runtime and just to its right the episode's rating with its site's logo (IMDb's, else
 /// TMDb's) on the left, the air date on the right. A tap on the rating, or a long press / the menu
@@ -632,8 +616,6 @@ class _EpisodeCard extends StatelessWidget {
     required this.showId,
     required this.noSpoiler,
     required this.onPressed,
-    this.myRating,
-    this.rateButton,
   });
 
   final Episode episode;
@@ -643,9 +625,6 @@ class _EpisodeCard extends StatelessWidget {
   final bool noSpoiler;
   final VoidCallback onPressed;
 
-  /// The profile's review (« Ma note : 4/5 » next to the badge), null when not rated.
-  final MyRating? myRating;
-  final Widget? rateButton;
 
   /// Lines of the overview, at most: the image stays visible above the texts.
   static const overviewLines = 2;
@@ -726,21 +705,8 @@ class _EpisodeCard extends StatelessWidget {
                     noSpoiler
                         ? ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10), child: image)
                         : image,
-                    // Top left: "Épisode 3", then « Ma note : 4/5 » (the star is on the right).
-                    Positioned(
-                      left: inset,
-                      top: inset,
-                      right: inset + VxIconAction.sizeOf(layout, dense: true) + 6 * s,
-                      child: Wrap(
-                        spacing: 6 * s,
-                        runSpacing: 4 * s,
-                        children: [
-                          _ImageBadge('Épisode ${e.number}', scale: s),
-                          if (myRating != null)
-                            _ImageBadge('Ma note : ${formatReviewScore(myRating!.value)}/5', scale: s, accent: true),
-                        ],
-                      ),
-                    ),
+                    // Top left: "Épisode 3".
+                    Positioned(left: inset, top: inset, child: _ImageBadge('Épisode ${e.number}', scale: s)),
                     // Bottom: the texts, over a gradient that darkens the image under them.
                     Positioned(
                       left: 0,
@@ -837,23 +803,13 @@ class _EpisodeCard extends StatelessWidget {
               ),
             ),
           ),
-          if (rateButton != null)
-            Positioned(
-              right: inset,
-              top: inset,
-              // Dark disc: the star stays readable on a bright image.
-              child: DecoratedBox(
-                decoration: const BoxDecoration(color: Color(0xB30C1B16), shape: BoxShape.circle),
-                child: rateButton,
-              ),
-            ),
         ],
       ),
     );
   }
 }
 
-/// Label on an episode image ("Épisode 3", « Ma note : 4/5 »): dark, readable on any image.
+/// Label on an episode image ("Épisode 3"): dark, readable on any image.
 class _ImageBadge extends StatelessWidget {
   const _ImageBadge(this.label, {required this.scale, this.accent = false});
 
