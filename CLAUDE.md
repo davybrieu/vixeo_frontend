@@ -925,16 +925,18 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
     adresse ; ✕ (une croix blanche seule, ni rond ni fond) sur la ligne de l'avatar, du nom et de la date, tout à droite ; un bouton de la page ferme les stories puis
     ouvre la page) ; **vues gardées sur l'appareil** (`seenStoriesProvider`,
     `vixeo.stories.seen.<profil>.<pseudo>`, les 300 dernières) : anneau vert seulement s'il reste une
-    action pas vue (`hasUnseenStoriesProvider`), et les stories reprennent à la première pas vue
-    (depuis le début quand tout est vu) ; une action par page (liste créée,
-    avis, titre vu, titre aimé), la plus récente d'abord, 6 s chacune (barres en haut) ; appui à droite
+    action pas vue (`hasUnseenStoriesProvider`), et les stories reprennent **là où on s'était arrêté** :
+    la plus ancienne pas encore vue (depuis le début quand tout est vu) ; une action par page (liste créée,
+    avis, titre vu, titre aimé), **dans l'ordre où elles ont eu lieu : la dernière est la plus récente**
+    (demande du développeur, 19/12/2026, comme Instagram ; `storyItems` : les 20 dernières actions,
+    la plus ancienne d'abord), 6 s chacune (barres en haut) ; appui à droite
     ou Droite : la suivante, à gauche ou Gauche : la précédente, appui long : pause, glisser vers le bas
     ou ✕ : fermer ; fond flouté de l'image ; « A CRÉÉ UNE LISTE » / « A VU » / « AIME » / « A DONNÉ SON
     AVIS » (« Vous avez… » pour moi), le titre, l'image (une liste : ses couvertures coupées en biais),
     la description, les étoiles ou la date (avis avec spoilers : `SpoilerBlur`), un bouton blanc
     (« Ouvrir la liste », « Voir l’avis », « Voir la fiche »). Chez un membre (pas sur TV) : « Écrire à
     … » (message avec la carte de l'action, `share`) et le cœur (J'aime de la liste, de l'avis ou du
-    titre). Page suivante de l'activité demandée en approchant de la fin.
+    titre).
   - **Page de profil** (`ProfileView`) : **plus d'onglets** (demande du développeur, 16/12/2026) :
     sous l'en-tête, **une carte « Statistiques » compacte** (`ProfileStatsCard`, `profile_statistics.dart` ;
     une rangée depuis le 16/12/2026, « trop grande » : l'emoji du premier style dans un rond jade, puis
