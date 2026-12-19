@@ -369,17 +369,15 @@ void main() {
         'actor': {'id': 7, 'username': 'max', 'name': 'Max', 'avatar': null},
         'review': {
           'review_id': 31,
-          'type': 'episode',
+          'type': 'tv',
           'id': 1399,
           'title': 'Les Hautes Terres',
-          'season_number': 1,
-          'episode_number': 2,
           'value': 8.5,
           'poster_url': null,
         },
       });
       expect(activity.type, ActivityType.reviewLike);
-      expect(activity.message, 'aime votre avis sur Les Hautes Terres · S1 · É2.');
+      expect(activity.message, 'aime votre avis sur Les Hautes Terres.');
       // The review with its comments (`/reviews/:id`).
       expect(activity.path, '/reviews/31');
       expect(Activity.fromJson({'id': 2, 'type': 'follow', 'actor': {'id': 7, 'username': 'max'}}).path, '/member/max');
