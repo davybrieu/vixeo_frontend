@@ -24,6 +24,7 @@ import 'package:vixeo/core/device/layout.dart';
 import 'package:vixeo/core/local_store.dart';
 import 'package:vixeo/features/auth/intro_screen.dart';
 import 'package:vixeo/features/auth/session.dart';
+import 'package:vixeo/features/cinemas/location.dart';
 import 'package:vixeo/features/notifications/push_messaging.dart';
 import 'package:vixeo/features/notifications/system_notifications.dart';
 import 'package:vixeo/features/updates/updates.dart';
@@ -113,6 +114,7 @@ Map<String, Object? Function(Uri uri)> defaultRoutes() => {
   '/catalog/genres': (_) => fx.genres(),
   '/catalog/movie/*': (uri) => fx.movie(int.parse(uri.pathSegments.last)),
   '/catalog/person/*': (uri) => fx.person(int.parse(uri.pathSegments.last)),
+  '/cinemas/*': (uri) => fx.cinema(uri.pathSegments.last),
   '/profiles/7/sync': (_) => {'data': <Object>[], 'cursor': 0, 'has_more': false},
   '/profiles/7/searches': (_) => fx.recentSearches(),
   '/social/profiles/camille': (_) => fx.socialProfile(),
@@ -130,6 +132,17 @@ Map<String, Object? Function(Uri uri)> defaultRoutes() => {
 };
 
 /// No Firebase in the screenshots.
+class _NoLocation implements DeviceLocator {
+  @override
+  Future<GeoPoint> locate() async => throw const LocationFailure(LocationProblem.denied);
+
+  @override
+  Future<bool> openSettings(LocationProblem problem) async => false;
+
+  @override
+  Future<GeoPoint?> locateIfAllowed() async => null;
+}
+
 class _NoPush implements PushMessaging {
   @override
   bool get supported => false;
@@ -203,6 +216,8 @@ Future<ProviderContainer> pumpVixeo(
       localStoreProvider.overrideWithValue(store),
       apiClientProvider.overrideWith((ref) => ApiClient(token: () => ref.read(sessionProvider).token, dio: dio)),
       pushMessagingProvider.overrideWithValue(_NoPush()),
+      // No position: the geolocation plugin never answers in a test.
+      deviceLocatorProvider.overrideWithValue(_NoLocation()),
       systemNotificationsProvider.overrideWithValue(_NoNotifications()),
       updatePlatformProvider.overrideWithValue(null),
     ],

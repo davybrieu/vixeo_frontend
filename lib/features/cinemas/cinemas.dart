@@ -27,6 +27,8 @@ class CinemaShowtime {
     this.is3d = false,
     this.room,
     this.bookingUrl,
+    this.endTime,
+    this.adsMinutes,
   });
 
   factory CinemaShowtime.fromJson(Map<String, dynamic> json) => CinemaShowtime(
@@ -40,6 +42,8 @@ class CinemaShowtime {
     is3d: json['is_3d'] == true,
     room: json['room'] as String?,
     bookingUrl: json['booking_url'] as String?,
+    endTime: json['end_time'] as String?,
+    adsMinutes: json['ads_minutes'] as int?,
   );
 
   final String id;
@@ -58,6 +62,13 @@ class CinemaShowtime {
   final bool is3d;
   final String? room;
   final String? bookingUrl;
+
+  /// « 22:45 »: the end given by the cinema, else the one MesSéances estimates (film and ads);
+  /// null: unknown.
+  final String? endTime;
+
+  /// Minutes of ads and trailers before the film, as estimated; null: unknown.
+  final int? adsMinutes;
 
   /// What the chip shows after the time (nothing for an unknown version).
   String? get versionLabel => switch (version) {
@@ -210,6 +221,132 @@ class NearbyCinema {
   }
 }
 
+/// A cinema near another one, on the page of a cinema.
+class NeighbourCinema {
+  const NeighbourCinema({required this.id, required this.name, required this.distanceKm, this.city, this.logoUrl});
+
+  factory NeighbourCinema.fromJson(Map<String, dynamic> json) => NeighbourCinema(
+    id: json['id']?.toString() ?? '',
+    name: json['name'] as String? ?? '',
+    distanceKm: (json['distance_km'] as num?)?.toDouble() ?? 0,
+    city: json['city'] as String?,
+    logoUrl: json['logo_url'] as String?,
+  );
+
+  final String id;
+  final String name;
+
+  /// From the cinema of the page.
+  final double distanceKm;
+  final String? city;
+  final String? logoUrl;
+
+  /// For [CinemaLogo].
+  NearbyCinema get asNearby => NearbyCinema(id: id, name: name, distanceKm: distanceKm, city: city, logoUrl: logoUrl);
+}
+
+/// The page of a cinema (`GET /cinemas/{id}`, developer's request, 19/12/2026): everything
+/// MesSéances gives of it, its films of a day, the days of the week it shows something and the
+/// cinemas near it. [from]: the place its distance is measured from (the map draws the way).
+class CinemaDetails {
+  const CinemaDetails({
+    required this.cinema,
+    required this.date,
+    this.lat,
+    this.lng,
+    this.distanceKm,
+    this.imageUrl,
+    this.imageAspect,
+    this.chain,
+    this.technologies = const [],
+    this.formats = const [],
+    this.acceptedPasses = const [],
+    this.artEtEssai,
+    this.screens,
+    this.dates = const [],
+    this.neighbours = const [],
+    this.from,
+  });
+
+  factory CinemaDetails.fromJson(Map<String, dynamic> json, {GeoPoint? from}) {
+    List<String> strings(Object? value) => [
+      for (final item in value is List ? value : const [])
+        if (item is String && item.isNotEmpty) item,
+    ];
+    final image = json['image'] is Map ? json['image'] as Map : null;
+    final width = image?['width'] as int?;
+    final height = image?['height'] as int?;
+    return CinemaDetails(
+      cinema: NearbyCinema.fromJson({...json, 'distance_km': json['distance_km'] ?? 0}),
+      date: DateTime.tryParse(json['date'] as String? ?? '') ?? DateTime.now(),
+      lat: (json['lat'] as num?)?.toDouble(),
+      lng: (json['lng'] as num?)?.toDouble(),
+      distanceKm: (json['distance_km'] as num?)?.toDouble(),
+      imageUrl: image?['url'] as String?,
+      imageAspect: width != null && height != null && width > 0 && height > 0 ? width / height : null,
+      chain: json['chain'] as String?,
+      technologies: strings(json['technologies']),
+      formats: strings(json['formats']),
+      acceptedPasses: strings(json['accepted_passes']),
+      artEtEssai: json['art_et_essai'] as bool?,
+      screens: json['screens'] as int?,
+      dates: [
+        for (final day in strings(json['dates'])) ?DateTime.tryParse(day),
+      ],
+      neighbours: [
+        for (final item in json['neighbours'] is List ? json['neighbours'] as List : const [])
+          if (item is Map<String, dynamic>) NeighbourCinema.fromJson(item),
+      ],
+      from: from,
+    );
+  }
+
+  /// Its name, address, website, logo and films of [date].
+  final NearbyCinema cinema;
+  final DateTime date;
+  final double? lat;
+  final double? lng;
+  final double? distanceKm;
+  final String? imageUrl;
+  final double? imageAspect;
+
+  /// « UGC », « Pathé »…
+  final String? chain;
+  final List<String> technologies;
+  final List<String> formats;
+
+  /// « UGC Illimité », « Pathé Cinépass »…
+  final List<String> acceptedPasses;
+  final bool? artEtEssai;
+  final int? screens;
+
+  /// Today and the 6 days after it when it has showtimes.
+  final List<DateTime> dates;
+  final List<NeighbourCinema> neighbours;
+  final GeoPoint? from;
+
+  /// Its projection technologies then its formats, once each, as people write them (« IMAX »,
+  /// « Dolby », « 3D »); no plain « 2D ».
+  List<String> get equipment {
+    final seen = <String>{};
+    return [
+      for (final code in [...technologies, ...formats])
+        if (cinemaFormatName(code) case final name? when seen.add(name)) name,
+    ];
+  }
+}
+
+/// « IMAX », « Dolby », « ScreenX », « Laser Ultra »… for a MesSéances code; null for an ordinary
+/// 2D or an unknown value.
+String? cinemaFormatName(String code) => switch (code.toUpperCase()) {
+  '' || '2D' || 'UNKNOWN' || 'ALL' => null,
+  'DOLBY' => 'Dolby',
+  'SCREENX' => 'ScreenX',
+  'LASER_ULTRA' => 'Laser Ultra',
+  'INFINITY_VISION' => 'Infinity Vision',
+  final value => value.replaceAll('_', ' '),
+};
+
 /// A page of cinemas, with what the API says about its copy of the showtimes.
 class CinemasPage extends Paged<NearbyCinema> {
   const CinemasPage({
@@ -339,6 +476,16 @@ class CinemasRepository {
     ];
   }
 
+  /// `GET /cinemas/{id}`: the page of a cinema; its distance from [from] when given; [date]: the
+  /// day of its films (the first day it has some when null or empty).
+  Future<CinemaDetails> details(String id, {GeoPoint? from, String? date}) async {
+    final json = await _api.get(
+      '/cinemas/${Uri.encodeComponent(id)}',
+      query: {'lat': ?from?.lat, 'lng': ?from?.lng, 'date': ?date},
+    );
+    return CinemaDetails.fromJson(json['data'] is Map<String, dynamic> ? json['data'] as Map<String, dynamic> : json, from: from);
+  }
+
   /// `GET /cinemas/places`: towns and addresses of France.
   Future<List<CinemaPlace>> places(String search) async {
     final json = await _api.get('/cinemas/places', query: {'q': search});
@@ -419,6 +566,16 @@ final devicePositionProvider = FutureProvider<GeoPoint?>((ref) async {
   } catch (_) {
     return null;
   }
+});
+
+/// The page of a cinema on a day (`null`: the first day it has showtimes). Its distance from the
+/// place chosen on « Sorties au cinéma », else from the device when it already allowed it (never
+/// asked here).
+final cinemaDetailsProvider = FutureProvider.autoDispose.family<CinemaDetails, (String, String?)>((ref, key) async {
+  ref.watch(sessionProvider.select((session) => session.profile?.id));
+  final place = await ref.watch(cinemaPlaceSettingProvider.future);
+  final GeoPoint? from = place != null ? (lat: place.lat, lng: place.lng) : await ref.watch(devicePositionProvider.future);
+  return ref.read(cinemasRepositoryProvider).details(key.$1, from: from, date: key.$2);
 });
 
 /// The `list` of the « Au cinéma près de chez vous » row: its « Voir tout » is « Sorties ».
