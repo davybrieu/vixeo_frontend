@@ -38,8 +38,8 @@ SocialList _list(int id, String title) => SocialList.fromJson({
 
 Future<GoRouter> _pump(WidgetTester tester, {List<SocialList>? lists}) async {
   final store = MemoryLocalStore();
-  // Max's latest action was already shown on this device, not Zoé's.
-  store.values['vixeo.stories.seen.2.max'] = '40';
+  // Max's latest action was already seen with this account (on another device: nothing kept on
+  // this one), not Zoé's.
   final router = GoRouter(
     routes: [
       GoRoute(
@@ -60,8 +60,8 @@ Future<GoRouter> _pump(WidgetTester tester, {List<SocialList>? lists}) async {
         localStoreProvider.overrideWithValue(store),
         homeStoriesProvider.overrideWith(
           (ref) async => [
-            (profile: SocialProfile.fromJson(_zoe), latestActivityId: 52),
-            (profile: SocialProfile.fromJson(_max), latestActivityId: 40),
+            (profile: SocialProfile.fromJson(_zoe), latestActivityId: 52, seen: false),
+            (profile: SocialProfile.fromJson(_max), latestActivityId: 40, seen: true),
           ],
         ),
         trendingListsProvider.overrideWith(
@@ -113,6 +113,17 @@ void main() {
   testWidgets('no trending list: no row', (tester) async {
     await _pump(tester, lists: const []);
     expect(find.text('Listes en tendance'), findsNothing);
+  });
+
+  test('an action of the « Activité » says whether it was seen as a story, in the account', () {
+    final seen = FeedItem.fromJson({
+      'kind': 'list',
+      'activity_id': 7,
+      'story_seen': true,
+      'list': {'id': 3, 'author': _max, 'title': 'Top', 'items_count': 4},
+    });
+    expect(seen?.storySeen, isTrue);
+    expect(FeedItem.fromJson({'kind': 'list', 'activity_id': 8, 'list': {'id': 3, 'author': _max, 'title': 'Top'}})?.storySeen, isFalse);
   });
 
   test('the trending lists read `meta.total` as their count', () {

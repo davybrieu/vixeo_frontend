@@ -923,7 +923,9 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
     ne suit pas : rien) ouvre `ActivityStoryScreen` (`network/activity_story.dart`,
     `openActivityStory`, poussée par le `Navigator` **racine** : par-dessus la barre d'onglets, sans
     adresse ; ✕ (une croix blanche seule, ni rond ni fond) sur la ligne de l'avatar, du nom et de la date, tout à droite ; un bouton de la page ferme les stories puis
-    ouvre la page) ; **vues gardées sur l'appareil** (`seenStoriesProvider`,
+    ouvre la page) ; **vues gardées dans le compte** (demande du développeur, 19/12/2026 :
+    `POST /social/stories/seen` à chaque story montrée, `story_seen` de l'« Activité » et `seen` de
+    `GET /social/stories` ; `seenStoriesProvider` garde en plus ce que l'appareil a montré,
     `vixeo.stories.seen.<profil>.<pseudo>`, les 300 dernières) : anneau vert seulement s'il reste une
     action pas vue (`hasUnseenStoriesProvider`), et les stories reprennent **là où on s'était arrêté** :
     la plus ancienne pas encore vue (depuis le début quand tout est vu) ; une action par page (liste créée,

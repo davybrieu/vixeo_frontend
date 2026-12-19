@@ -337,25 +337,29 @@ class SocialComment {
 /// Something of the feed.
 @immutable
 sealed class FeedItem {
-  const FeedItem({required this.activityId, this.createdAt});
+  const FeedItem({required this.activityId, this.createdAt, this.storySeen = false});
 
   static FeedItem? fromJson(Map<String, dynamic> json) {
     final id = json['activity_id'] as int? ?? 0;
     final at = _date(json['created_at']);
+    final seen = json['story_seen'] == true;
     return switch (json['kind']) {
       'review' when json['review'] is Map<String, dynamic> => FeedReview(
         activityId: id,
         createdAt: at,
+        storySeen: seen,
         review: SocialReview.fromJson(json['review'] as Map<String, dynamic>),
       ),
       'list' when json['list'] is Map<String, dynamic> => FeedList(
         activityId: id,
         createdAt: at,
+        storySeen: seen,
         list: SocialList.fromJson(json['list'] as Map<String, dynamic>),
       ),
       'watched' when json['title'] is Map<String, dynamic> => FeedWatched(
         activityId: id,
         createdAt: at,
+        storySeen: seen,
         title: titleCardOf(json['title'] as Map<String, dynamic>),
         profiles: _list(json['profiles'], SocialProfile.fromJson),
         profilesCount: json['profiles_count'] as int? ?? 1,
@@ -365,6 +369,7 @@ sealed class FeedItem {
       'liked' when json['title'] is Map<String, dynamic> => FeedLiked(
         activityId: id,
         createdAt: at,
+        storySeen: seen,
         title: titleCardOf(json['title'] as Map<String, dynamic>),
         profiles: _list(json['profiles'], SocialProfile.fromJson),
         profilesCount: json['profiles_count'] as int? ?? 1,
@@ -375,16 +380,20 @@ sealed class FeedItem {
 
   final int activityId;
   final DateTime? createdAt;
+
+  /// Seen as a story by the active profile, on any device (`story_seen` of the « Activité »,
+  /// kept in the account: developer's request, 19/12/2026).
+  final bool storySeen;
 }
 
 class FeedReview extends FeedItem {
-  const FeedReview({required super.activityId, super.createdAt, required this.review});
+  const FeedReview({required super.activityId, super.createdAt, super.storySeen, required this.review});
 
   final SocialReview review;
 }
 
 class FeedList extends FeedItem {
-  const FeedList({required super.activityId, super.createdAt, required this.list});
+  const FeedList({required super.activityId, super.createdAt, super.storySeen, required this.list});
 
   final SocialList list;
 }
@@ -393,6 +402,7 @@ class FeedList extends FeedItem {
 sealed class FeedTitle extends FeedItem {
   const FeedTitle({
     required super.activityId,
+    super.storySeen,
     super.createdAt,
     required this.title,
     required this.profiles,
@@ -426,6 +436,7 @@ sealed class FeedTitle extends FeedItem {
 class FeedWatched extends FeedTitle {
   const FeedWatched({
     required super.activityId,
+    super.storySeen,
     super.createdAt,
     required super.title,
     required super.profiles,
@@ -450,6 +461,7 @@ class FeedWatched extends FeedTitle {
 class FeedLiked extends FeedTitle {
   const FeedLiked({
     required super.activityId,
+    super.storySeen,
     super.createdAt,
     required super.title,
     required super.profiles,
@@ -515,7 +527,8 @@ typedef Suggestion = ({SocialProfile profile, int? compatibility, String reason}
 
 /// An account followed with stories: the id of its latest action (`activity_id`), to know whether
 /// it was already shown.
-typedef StoryAccount = ({SocialProfile profile, int latestActivityId});
+/// [seen]: its latest action was already seen as a story by the active profile (on any device).
+typedef StoryAccount = ({SocialProfile profile, int latestActivityId, bool seen});
 
 /// A reason to report, and its text.
 typedef ReportReason = ({String reason, String label});
@@ -594,8 +607,17 @@ class NetworkRepository {
     final json = await _api.get('/social/stories');
     return [
       for (final s in (json['data'] as List? ?? const []).whereType<Map<String, dynamic>>())
-        (profile: SocialProfile.fromJson(s), latestActivityId: s['latest_activity_id'] as int? ?? 0),
+        (
+          profile: SocialProfile.fromJson(s),
+          latestActivityId: s['latest_activity_id'] as int? ?? 0,
+          seen: s['seen'] == true,
+        ),
     ];
+  }
+
+  /// [activityIds] seen as stories: kept in the account (`POST /social/stories/seen`).
+  Future<void> markStoriesSeen(List<int> activityIds) async {
+    await _api.post('/social/stories/seen', body: {'activity_ids': activityIds});
   }
 
   Future<List<Suggestion>> suggestions() async {

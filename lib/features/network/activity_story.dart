@@ -48,9 +48,12 @@ Future<void> openActivityStory(BuildContext context, StoryAuthor author) =>
   ),
 );
 
-/// The actions of a profile's stories already seen on this device (developer's request,
-/// 10/12/2026): the ring stays green while one is not, and the stories go on from the first one
-/// not seen. Kept by viewer and profile (`vixeo.stories.seen.<viewer>.<username>`), the 300 last.
+/// The actions of a profile's stories already seen (developer's request, 10/12/2026): the ring
+/// stays green while one is not, and the stories go on from the first one not seen. **Kept in the
+/// account** (19/12/2026: `POST /social/stories/seen`; the API then says `story_seen` of each action
+/// and `seen` of the stories, on every device); this set is what this device showed since, so the
+/// ring goes out at once (also kept on the device, `vixeo.stories.seen.<viewer>.<username>`, the
+/// 300 last, for when the account could not be told).
 final seenStoriesProvider = AsyncNotifierProvider.family<SeenStories, Set<int>, String>(SeenStories.new);
 
 class SeenStories extends AsyncNotifier<Set<int>> {
@@ -84,6 +87,11 @@ class SeenStories extends AsyncNotifier<Set<int>> {
     } catch (_) {
       // Not kept: for this launch only.
     }
+    try {
+      await ref.read(networkRepositoryProvider).markStoriesSeen([id]);
+    } catch (_) {
+      // The account isn't told this time: this device still knows.
+    }
   }
 }
 
@@ -101,7 +109,7 @@ final hasUnseenStoriesProvider = Provider.autoDispose.family<bool, String>((ref,
   if (items.isEmpty) return false;
   final seen = ref.watch(seenStoriesProvider(username)).value;
   if (seen == null) return false;
-  return items.any((item) => !seen.contains(item.activityId));
+  return items.any((item) => !item.storySeen && !seen.contains(item.activityId));
 });
 
 class ActivityStoryScreen extends ConsumerStatefulWidget {
@@ -265,7 +273,7 @@ class _ActivityStoryScreenState extends ConsumerState<ActivityStoryScreen> with 
     // action not seen yet (developer's request, 19/12/2026); from the start when everything was.
     if (!_started && items.isNotEmpty && seen.hasValue) {
       _started = true;
-      final first = items.indexWhere((item) => !seen.value!.contains(item.activityId));
+      final first = items.indexWhere((item) => !item.storySeen && !seen.value!.contains(item.activityId));
       _index = first < 0 ? 0 : first;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;

@@ -126,7 +126,7 @@ class _StoryBubble extends ConsumerWidget {
     final layout = Layout.of(context);
     final profile = account.profile;
     final seen = ref.watch(seenStoriesProvider(profile.username)).value;
-    final unseen = seen != null && !seen.contains(account.latestActivityId);
+    final unseen = seen != null && !account.seen && !seen.contains(account.latestActivityId);
     final avatar = _storyAvatar(layout);
     final ring = layout.size(2.5, tv: 4);
     final name = profile.name.trim().isEmpty ? profile.username : profile.name;
