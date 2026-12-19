@@ -1,0 +1,15 @@
+GET /catalog/movie/101/watch-providers
+GET /catalog/titles
+GET /covers
+GET /messages/count
+GET /notifications/count
+GET /profiles/7/tmdb/ratings/movie/101
+GET /social/friends/watched
+GET /social/lists
+GET /social/lists/trending
+GET /social/profiles/camille/activity
+GET /social/profiles/camille/title-reviews
+GET /social/stories
+GET /social/titles/movie/101
+GET /welcome/posters
+POST /auth/device/token
