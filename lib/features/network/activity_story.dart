@@ -87,9 +87,17 @@ class SeenStories extends AsyncNotifier<Set<int>> {
   }
 }
 
+/// How many of a profile's latest actions its stories show.
+const storyCount = 20;
+
+/// The stories of a profile, in the order they happened (developer's request, 19/12/2026: the last
+/// one is the most recent, like Instagram): its [storyCount] latest actions, the oldest first.
+/// [activity] is newest first (`/social/profiles/{pseudo}/activity`).
+List<FeedItem> storyItems(List<FeedItem> activity) => activity.take(storyCount).toList().reversed.toList();
+
 /// Something in [username]'s stories not seen yet on this device: the green ring of its avatar.
 final hasUnseenStoriesProvider = Provider.autoDispose.family<bool, String>((ref, username) {
-  final items = ref.watch(activityProvider(username)).value?.items ?? const <FeedItem>[];
+  final items = storyItems(ref.watch(activityProvider(username)).value?.items ?? const <FeedItem>[]);
   if (items.isEmpty) return false;
   final seen = ref.watch(seenStoriesProvider(username)).value;
   if (seen == null) return false;
@@ -124,7 +132,7 @@ class _ActivityStoryScreenState extends ConsumerState<ActivityStoryScreen> with 
   /// What the heart says, by page (the state of the list, the review or the title before).
   final _liked = <int, bool>{};
 
-  List<FeedItem> get _items => ref.read(activityProvider(widget.author.username)).value?.items ?? const [];
+  List<FeedItem> get _items => storyItems(ref.read(activityProvider(widget.author.username)).value?.items ?? const []);
 
   @override
   void initState() {
@@ -158,8 +166,6 @@ class _ActivityStoryScreenState extends ConsumerState<ActivityStoryScreen> with 
     _progress
       ..reset()
       ..forward();
-    // Near the end of what is loaded: the following page.
-    if (index >= _items.length - 2) ref.read(activityProvider(widget.author.username).notifier).loadMore();
   }
 
   void _next() {
@@ -254,9 +260,9 @@ class _ActivityStoryScreenState extends ConsumerState<ActivityStoryScreen> with 
     final layout = Layout.of(context);
     final activity = ref.watch(activityProvider(widget.author.username));
     final seen = ref.watch(seenStoriesProvider(widget.author.username));
-    final items = activity.value?.items ?? const <FeedItem>[];
-    // Started once the first page and what was seen are there: from the first action not seen
-    // yet, from the start when everything was.
+    final items = storyItems(activity.value?.items ?? const <FeedItem>[]);
+    // Started once the first page and what was seen are there: where one stopped, the oldest
+    // action not seen yet (developer's request, 19/12/2026); from the start when everything was.
     if (!_started && items.isNotEmpty && seen.hasValue) {
       _started = true;
       final first = items.indexWhere((item) => !seen.value!.contains(item.activityId));
