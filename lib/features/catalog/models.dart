@@ -141,7 +141,7 @@ String? resizeImage(String? url, String? path, String size) {
 /// The same TMDb image at another size ("w300"): replaces the size segment of the URL
 /// (`…/t/p/w500/abc.png`). Other URLs are kept.
 String? tmdbImageSize(String? url, String size) =>
-    url?.replaceFirstMapped(RegExp(r'/(w\d+|original)/(?=[^/]+$)'), (_) => '/$size/');
+    url?.replaceFirstMapped(RegExp(r'/(w\d+|h\d+|original)/(?=[^/]+$)'), (_) => '/$size/');
 
 /// Home row (SectionResource).
 class Section {
@@ -890,6 +890,9 @@ class PersonDetails {
   /// Every movie and every show of the person (their « Voir tout »); null: an older API.
   final int? moviesCount;
   final int? showsCount;
+
+  /// The photo at another TMDb size ("original" for the page's banner).
+  String? photo(String size) => tmdbImageSize(profileUrl, size);
 
   /// "Interprétation", "Réalisation"…
   String? get department => switch (knownForDepartment) {

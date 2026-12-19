@@ -249,3 +249,23 @@ Map<String, Object?> statistics() {
     },
   };
 }
+
+/// `GET /catalog/person/{id}`.
+Map<String, dynamic> person(int id) => {
+  'data': {
+    'id': id,
+    'name': 'Léa Morel',
+    'biography':
+        'Née à Lyon, Léa Morel se forme au théâtre avant de rejoindre le cinéma, où elle enchaîne les '
+        'premiers rôles dans des films d’aventure et des drames. Elle partage aujourd’hui son temps '
+        'entre les plateaux et la mise en scène, et prépare son premier long métrage.',
+    'birthday': '1991-09-01',
+    'place_of_birth': 'Lyon, France',
+    'known_for_department': 'Acting',
+    'profile_url': null,
+    'movies': _movies,
+    'shows': _shows,
+    'movies_count': 39,
+    'shows_count': 6,
+  },
+};

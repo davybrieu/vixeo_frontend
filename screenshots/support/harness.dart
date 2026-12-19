@@ -112,6 +112,7 @@ Map<String, Object? Function(Uri uri)> defaultRoutes() => {
   '/catalog/home': (_) => fx.home(),
   '/catalog/genres': (_) => fx.genres(),
   '/catalog/movie/*': (uri) => fx.movie(int.parse(uri.pathSegments.last)),
+  '/catalog/person/*': (uri) => fx.person(int.parse(uri.pathSegments.last)),
   '/profiles/7/sync': (_) => {'data': <Object>[], 'cursor': 0, 'has_more': false},
   '/profiles/7/searches': (_) => fx.recentSearches(),
   '/social/profiles/camille': (_) => fx.socialProfile(),

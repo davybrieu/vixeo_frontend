@@ -1095,6 +1095,12 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
   « À voir », étoile : `openReviewComposer`) ; « Mes listes » vide : le cadre crée une liste.
   **Page d'un membre : une section vide n'est pas affichée du tout** (ses listes : seulement sans
   liste ni « À voir »). Test : `test/add_titles_test.dart`.
+- **Page d'une personne** (`PersonScreen`, `catalog/person_screen.dart`) : **la photo en bannière**
+  (demande du développeur, 19/12/2026 ; `_PersonBanner`) : TMDb n'a que des portraits (2:3, `original`
+  par `PersonDetails.photo`) ; téléphone : toute la largeur, en 4:5 (70 % de l'écran au plus), le visage
+  gardé près du haut (`NetImage(alignment:)`) ; tablette et TV : le portrait à droite, fondu à gauche dans
+  sa copie floutée ; dans les deux cas un dégradé vers le fond de la page et, en bas à gauche, le nom,
+  le métier en vert et la naissance ; puis la biographie, les films et les séries.
 - **Résumé et biographie** (`DescriptionLink`, `catalog/description_screen.dart`) : sur la fiche et
   la page d'une personne, les 5 premières lignes puis, **seulement si le texte est plus long**,
   « Lire la suite », qui ouvre le texte entier sur une page à part (`DescriptionScreen`,

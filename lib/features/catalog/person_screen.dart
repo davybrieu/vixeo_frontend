@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -55,68 +58,47 @@ class _PersonViewState extends ConsumerState<_PersonView> {
     final p = widget.person;
     final layout = Layout.of(context);
     final s = layout.isLarge ? layout.scale * 2 : 1.0;
-    final photoWidth = layout.isLarge ? layout.tv(300) : (layout.isPhone ? 132.0 : 170.0);
 
-    final photo = ClipRRect(
-      borderRadius: BorderRadius.circular(16 * s),
-      child: SizedBox(
-        width: photoWidth,
-        height: photoWidth * 1.5,
-        child: NetImage(
-          url: p.profileUrl,
-          seed: p.id,
-          fallback: Center(child: Text(_initials(p.name), style: VxText.title(photoWidth * 0.3))),
-        ),
-      ),
-    );
-
+    // The name, what the person is known for and their life, at the bottom of the banner.
     final info = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Text(p.name, style: VxText.title(layout.isLarge ? layout.tv(72) : 28, weight: FontWeight.w800)),
+        Text(
+          p.name,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: VxText.title(layout.isLarge ? layout.tv(72) : 32, weight: FontWeight.w800),
+        ),
         if (p.department != null) ...[
-          SizedBox(height: layout.space(VxSpace.xs)),
-          Text(
-            p.department!,
-            style: VxText.body(15 * s, weight: FontWeight.w600, color: VxColors.accent),
-          ),
+          SizedBox(height: layout.space(VxSpace.xxs)),
+          Text(p.department!, style: VxText.body(15 * s, weight: FontWeight.w600, color: VxColors.accent)),
         ],
         if (p.lifeLine != null) ...[
-          SizedBox(height: layout.space(VxSpace.xs)),
+          SizedBox(height: layout.space(VxSpace.xxs)),
           Text(p.lifeLine!, style: VxText.body(14 * s, color: VxColors.textSecondary)),
-        ],
-        if (p.biography != null && !layout.isPhone) ...[
-          SizedBox(height: layout.space(VxSpace.m)),
-          DescriptionLink(title: p.name, description: p.biography!, maxWidth: layout.tv(1000)),
         ],
       ],
     );
 
     final page = CustomScrollView(
       slivers: [
-        // Room for « Retour », which stays at the top (below).
-        SliverToBoxAdapter(child: SizedBox(height: VxFloatingBar.heightOf(layout))),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(layout.gutter, layout.space(VxSpace.m), layout.gutter, layout.sectionGap),
-            child: Row(
-              crossAxisAlignment: layout.isPhone ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-              children: [
-                photo,
-                // Between the photo and its text.
-                SizedBox(width: layout.space(VxSpace.l)),
-                Expanded(child: info),
-              ],
-            ),
-          ),
-        ),
-        if (p.biography != null && layout.isPhone)
+        // The photo as a banner, the name at its bottom (developer's request, 19/12/2026): the
+        // banner goes under « Retour », which stays at the top (below).
+        SliverToBoxAdapter(child: _PersonBanner(person: p, info: info)),
+        if (p.biography != null)
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(layout.gutter, 0, layout.gutter, layout.sectionGap),
-              child: DescriptionLink(title: p.name, description: p.biography!),
+              padding: EdgeInsets.fromLTRB(layout.gutter, layout.space(VxSpace.m), layout.gutter, layout.sectionGap),
+              child: DescriptionLink(
+                title: p.name,
+                description: p.biography!,
+                maxWidth: layout.isPhone ? null : layout.tv(1000),
+              ),
             ),
-          ),
+          )
+        else
+          SliverToBoxAdapter(child: SizedBox(height: layout.sectionGap)),
         // Rows scrolled left to right like the home's, each with « Voir tout » (every title of
         // the person, most voted or newest first).
         if (p.movies.isNotEmpty)
@@ -157,8 +139,105 @@ class _PersonViewState extends ConsumerState<_PersonView> {
     );
   }
 
-  static String _initials(String name) {
+  static String initials(String name) {
     final parts = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     return parts.take(2).map((w) => String.fromCharCode(w.runes.first).toUpperCase()).join();
+  }
+}
+
+/// The person's photo as the page's banner (developer's request, 19/12/2026), the name at its
+/// bottom on a fade into the page. TMDb only has portraits (2:3) of a person: on a phone the photo
+/// fills the width (4:5, the face kept near the top); on a wider screen it sits on the right,
+/// fading into its own blurred copy on the left, where the name is.
+class _PersonBanner extends StatelessWidget {
+  const _PersonBanner({required this.person, required this.info});
+
+  final PersonDetails person;
+  final Widget info;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final url = person.photo('original');
+    final fallback = Center(
+      child: Text(
+        _PersonViewState.initials(person.name),
+        style: VxText.title(layout.isLarge ? layout.tv(120) : 72, color: VxColors.textSecondary),
+      ),
+    );
+    // A fade from nothing to the page's background, under the name.
+    const fade = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: [0.35, 0.75, 1],
+          colors: [Color(0x000C1B16), Color(0xB30C1B16), VxColors.background],
+        ),
+      ),
+    );
+    final name = Positioned(
+      left: layout.gutter,
+      right: layout.gutter,
+      bottom: layout.space(VxSpace.s),
+      child: info,
+    );
+
+    if (layout.isPhone) {
+      final height = math.min(width * 1.25, MediaQuery.sizeOf(context).height * 0.7);
+      return SizedBox(
+        height: height,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            NetImage(url: url, seed: person.id, alignment: const Alignment(0, -0.6), fallback: fallback),
+            const IgnorePointer(child: fade),
+            name,
+          ],
+        ),
+      );
+    }
+
+    final height = layout.isLarge ? layout.tv(640) : 460.0;
+    final photoWidth = height / 1.5;
+    return SizedBox(
+      height: height,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // The same photo, blurred and darkened, behind it all.
+          if (url != null)
+            ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 40, sigmaY: 40, tileMode: TileMode.decal),
+              child: Opacity(opacity: 0.45, child: NetImage(url: person.photo('w185'), seed: person.id)),
+            )
+          else
+            ColoredBox(color: VxColors.tone(person.id)),
+          // The sharp photo on the right, fading into the blur on its left.
+          Positioned(
+            top: 0,
+            bottom: 0,
+            right: layout.gutter,
+            width: photoWidth,
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => const LinearGradient(
+                colors: [Color(0x00000000), Color(0xFF000000)],
+                stops: [0, 0.3],
+              ).createShader(rect),
+              child: NetImage(url: url, seed: person.id, alignment: Alignment.topCenter, fallback: fallback),
+            ),
+          ),
+          const IgnorePointer(child: fade),
+          Positioned(
+            left: layout.gutter,
+            right: layout.gutter + photoWidth * 0.6,
+            bottom: layout.space(VxSpace.m),
+            child: info,
+          ),
+        ],
+      ),
+    );
   }
 }

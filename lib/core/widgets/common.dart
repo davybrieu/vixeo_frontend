@@ -76,6 +76,7 @@ class NetImage extends StatelessWidget {
     this.seed = 0,
     this.fallback,
     this.fit = BoxFit.cover,
+    this.alignment = Alignment.center,
     this.animated = false,
     this.plain = false,
   });
@@ -84,6 +85,9 @@ class NetImage extends StatelessWidget {
   final int seed;
   final Widget? fallback;
   final BoxFit fit;
+
+  /// The part of a covering image kept in view (a face near the top of a portrait).
+  final Alignment alignment;
 
   /// A GIF (or an animated WebP) that plays on its own (developer's request, 02/12/2026): decoded
   /// at its own size, every frame kept (no [decodeWidth]).
@@ -102,6 +106,7 @@ class NetImage extends StatelessWidget {
       builder: (context, constraints) => CachedNetworkImage(
         imageUrl: url!,
         fit: fit,
+        alignment: alignment,
         memCacheWidth: animated ? null : decodeWidth(constraints, MediaQuery.devicePixelRatioOf(context), fit),
         fadeInDuration: const Duration(milliseconds: 200),
         placeholder: (_, _) => plain ? const SizedBox.expand() : ColoredBox(color: VxColors.tone(seed)),
