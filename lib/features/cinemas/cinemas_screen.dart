@@ -17,6 +17,7 @@ import '../catalog/paging.dart';
 import '../ratings/ratings_sheet.dart' show showAllRatings;
 import 'cinema_filters_sheet.dart';
 import 'cinema_place_screen.dart';
+import 'cinema_screen.dart';
 import 'cinemas.dart';
 import 'location.dart';
 
@@ -422,6 +423,20 @@ class CinemaCard extends ConsumerWidget {
                     ],
                   ),
                 ),
+                // The page of the cinema (developer's request, 19/12/2026): its photo, map, week.
+                VxFocusable(
+                  borderRadius: layout.size(20, tv: 28),
+                  semanticLabel: 'Voir la page de ${cinema.name}',
+                  onPressed: () => context.push(CinemaScreen.location(cinema.id)),
+                  child: Padding(
+                    padding: EdgeInsets.all(layout.size(6, tv: 10)),
+                    child: Icon(
+                      Icons.info_outline_rounded,
+                      size: layout.size(22, tv: 34),
+                      color: VxColors.textSecondary,
+                    ),
+                  ),
+                ),
                 if (cinema.films.isNotEmpty)
                   AnimatedRotation(
                     turns: collapsed ? 0 : 0.5,
@@ -441,7 +456,7 @@ class CinemaCard extends ConsumerWidget {
               padding: EdgeInsets.symmetric(vertical: layout.space(VxSpace.s)),
               child: const Divider(height: 1, thickness: 1, color: VxColors.line),
             ),
-            _FilmShowtimes(
+            CinemaFilmShowtimes(
               film: film,
               title: film.tmdbId == null ? null : titleItems[(type: MediaType.movie, id: film.tmdbId!)],
             ),
@@ -454,11 +469,14 @@ class CinemaCard extends ConsumerWidget {
 
 /// A film of a cinema: its poster, title, year, rating (a press opens « Notes », which asks the
 /// other sites' ratings then, never per card), duration and genres; its showtimes below.
-class _FilmShowtimes extends StatelessWidget {
-  const _FilmShowtimes({required this.film, required this.title});
+class CinemaFilmShowtimes extends StatelessWidget {
+  const CinemaFilmShowtimes({super.key, required this.film, required this.title, this.showEnd = false});
 
   final CinemaFilm film;
   final MediaItem? title;
+
+  /// Each showtime with its room and its end (the page of a cinema).
+  final bool showEnd;
 
   @override
   Widget build(BuildContext context) {
@@ -540,7 +558,7 @@ class _FilmShowtimes extends StatelessWidget {
           child: Wrap(
             spacing: layout.size(8, tv: 12),
             runSpacing: layout.size(8, tv: 12),
-            children: [for (final showtime in film.showtimes) ShowtimeChip(showtime: showtime)],
+            children: [for (final showtime in film.showtimes) ShowtimeChip(showtime: showtime, showEnd: showEnd)],
           ),
         ),
       ],
@@ -551,9 +569,12 @@ class _FilmShowtimes extends StatelessWidget {
 /// A showtime: the time, then the version (« VOST ») and the room's format (« IMAX »). A press opens
 /// the booking page (not on a TV).
 class ShowtimeChip extends ConsumerWidget {
-  const ShowtimeChip({super.key, required this.showtime});
+  const ShowtimeChip({super.key, required this.showtime, this.showEnd = false});
 
   final CinemaShowtime showtime;
+
+  /// A third line: the room and the end (« Salle 3 · fin 22:45 »), on the page of a cinema.
+  final bool showEnd;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -563,10 +584,15 @@ class ShowtimeChip extends ConsumerWidget {
     final format = showtime.formatLabel;
     final booking = showtime.bookingUrl == null ? null : Uri.tryParse(showtime.bookingUrl!);
     final details = [?version, ?format].join(' · ');
+    final end = showEnd ? showtime.endTime : null;
+    final room = showEnd ? showtime.room : null;
+    final more = [?room, if (end != null) 'fin $end'].join(' · ');
     final spoken = [
       showtime.time.replaceAll(':', ' h '),
       ?showtime.versionName,
       ?format,
+      ?room,
+      if (end != null) 'fin vers ${end.replaceAll(':', ' h ')}',
       if (booking != null && !DeviceInfo.isTv) 'réserver',
     ].join(', ');
 
@@ -592,6 +618,11 @@ class ShowtimeChip extends ConsumerWidget {
               Text(
                 details,
                 style: VxText.body(layout.size(11, tv: 17), weight: FontWeight.w600, color: VxColors.accent),
+              ),
+            if (more.isNotEmpty)
+              Text(
+                more,
+                style: VxText.body(layout.size(10, tv: 15), color: VxColors.textSecondary),
               ),
           ],
         ),

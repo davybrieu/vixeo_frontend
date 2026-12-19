@@ -250,6 +250,76 @@ Map<String, Object?> statistics() {
   };
 }
 
+/// `GET /cinemas/{id}`: the page of a cinema (19/12/2026).
+Map<String, dynamic> cinema(String id) {
+  final now = DateTime.now();
+  String day(int i) {
+    final d = DateTime(now.year, now.month, now.day + i);
+    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  Map<String, dynamic> showtime(String id, String time, String end, String version, String format, String room) => {
+    'id': id,
+    'starts_at': '${day(0)}T$time:00',
+    'time': time,
+    'version': version,
+    'format': format,
+    'is_3d': false,
+    'room': room,
+    'end_time': end,
+    'ads_minutes': 15,
+    'booking_url': 'https://example.test/booking/$id',
+  };
+
+  return {
+    'data': {
+      'id': id,
+      'name': 'Le Grand Écran Bastille',
+      'address': '4 boulevard Beaumarchais',
+      'city': 'Paris',
+      'postal_code': '75011',
+      'lat': 48.8533,
+      'lng': 2.3692,
+      'distance_km': 1.2,
+      'website': 'https://example.test',
+      'logo_url': null,
+      'image': null,
+      'chain': 'UGC',
+      'technologies': ['IMAX', 'DOLBY', 'SCREENX'],
+      'formats': ['2D', '3D'],
+      'accepted_passes': ['UGC Illimité', 'Carte Cinéma 5 places'],
+      'screens': null,
+      'art_et_essai': true,
+      'date': day(0),
+      'dates': [day(0), day(1), day(2), day(4)],
+      'movies': [
+        {
+          'id': 'm1',
+          'title': 'Le Dernier Horizon',
+          'duration_min': 132,
+          'tmdb_id': 101,
+          'genres': ['Science-fiction', 'Aventure'],
+          'showtimes': [
+            showtime('a', '14:15', '16:47', 'VF', '2D', 'Salle 3'),
+            showtime('b', '20:30', '23:02', 'VOSTFR', 'IMAX', 'Salle 1'),
+          ],
+        },
+        {
+          'id': 'm2',
+          'title': 'Les Jours tranquilles',
+          'duration_min': 98,
+          'genres': ['Comédie'],
+          'showtimes': [showtime('c', '18:00', '19:53', 'VF', 'DOLBY', 'Salle 5')],
+        },
+      ],
+      'neighbours': [
+        {'id': 'n1', 'name': 'Cinéma du Faubourg', 'city': 'Paris', 'distance_km': 0.8, 'logo_url': null},
+        {'id': 'n2', 'name': 'Studio des Arcades', 'city': 'Paris', 'distance_km': 2.4, 'logo_url': null},
+      ],
+    },
+  };
+}
+
 /// `GET /catalog/person/{id}`.
 Map<String, dynamic> person(int id) => {
   'data': {

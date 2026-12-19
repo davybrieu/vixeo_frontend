@@ -68,6 +68,10 @@ dependencies:
   flutter_local_notifications: ^23.0.4
   # « Sorties »: the device's exact position, for the cinemas near it (asked when the page opens).
   geolocator: ^14.0.2
+  # The page of a cinema (19/12/2026): Google Maps' embedded map (the way from the place to the
+  # cinema) in a web view on Android and iOS, in an iframe on the web (package:web).
+  webview_flutter: ^4.13.0
+  web: ^1.1.1
   # Native photo/video selection on Android, iOS and Windows.
   file_picker: ^13.4.1
   # « Continuer avec Google / Apple » (features/auth/social_sign_in.dart): the sign-in page in a

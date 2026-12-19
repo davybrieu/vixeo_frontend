@@ -1392,6 +1392,22 @@ Sora / Inter, le logo (`brand/tools`) ni le fondu des pages pour suivre un skill
   l'appareil (`cinemaPlaceSettingProvider`, `vixeo.cinemas.place`). Aucune séance : `EmptyState`
   « Aucun résultat » (« Aucun film ne correspond à ces filtres. Modifiez-les avec le bouton en haut
   à droite. », demande du développeur, 07/12/2026) ; serveur sans séances : « Séances bientôt disponibles ». Test : `test/cinemas_test.dart`.
+- **Page d'un cinéma** (demande du développeur, 19/12/2026 : « le plus d'informations possible » et
+  « une carte iframe Google Maps avec ma localisation et celle du cinéma » ; API :
+  `vixeo_backend/docs/cinemas.md`, `GET /cinemas/{id}`) : `CinemaScreen` (`/cinemas/:id`,
+  `cinemas/cinema_screen.dart`, `cinemaDetailsProvider`, `CinemaDetails`), ouverte par l'icône ⓘ d'une
+  `CinemaCard` de « Sorties au cinéma » et par le nom d'un cinéma dans « Au cinéma » d'une fiche ;
+  bannière (photo de MesSéances, sinon dégradé et logo), logo, nom, chaîne, « Art et essai », adresse et
+  distance (lieu choisi, sinon position déjà autorisée : rien n'est demandé), **« Itinéraire »**
+  (Google Maps, `/maps/dir/`) et « Site du cinéma » (pas sur TV), « Équipements » (`cinemaFormatName`),
+  « Cartes et abonnements acceptés », **« Plan »** : la carte de Google Maps **sans clé**
+  (`maps.google.com/maps?saddr=…&daddr=…&output=embed`, le chemin du lieu au cinéma ; sans lieu, le
+  cinéma seul) dans une web view sur Android et iOS (`webview_flutter`, `map_embed_io.dart` ; un lien de
+  la carte s'ouvre dans Google Maps) et dans une iframe sur le web (`map_embed_web.dart`, importation
+  conditionnelle) ; Windows et TV : une carte « Ouvrir » ; puis « Séances » (`VxTabs` des jours de la
+  semaine, `CinemaFilmShowtimes(showEnd: true)` : « Salle 1 · fin 23:05 » sous chaque séance) et
+  « Cinémas à proximité ». **Pas encore essayé sur un appareil** (la carte). Test :
+  `test/cinema_page_test.dart`.
 - **« Bandes-annonces »** (demande du développeur, 25/11/2026 : une rangée comme la filmographie,
   **plus de bouton « Bande-annonce »**) : sur la fiche, après les épisodes, une rangée de toutes
   les bandes-annonces et teasers (`TitleDetails.trailers`, `trailers` de l'API, le meilleur
