@@ -11,6 +11,7 @@ const _pages = <(String, String?, bool)>[
   ('sign-in', null, false),
   ('home', null, true),
   ('title', '/title/movie/101', true),
+  ('person', '/person/31', true),
   ('search', '/search', true),
   ('profile', '/profile', true),
   ('statistics', '/profile/statistics', true),
