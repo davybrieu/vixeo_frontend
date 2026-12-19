@@ -96,3 +96,45 @@ Future<void> chooseTitleImage(WidgetRef ref, MediaType type, int id, ArtworkKind
   await ref.read(catalogRepositoryProvider).chooseImage(profileId, type, id, kind, path);
   ref.read(catalogEpochProvider.notifier).bump();
 }
+
+/// The portraits of a person (developer's request, 19/12/2026: TMDb only has portraits for a
+/// person, no backdrop nor logo): TMDb's, the profile's choice and the others.
+class PersonPortraits {
+  const PersonPortraits({this.fallback, this.chosen, this.portraits = const []});
+
+  factory PersonPortraits.fromJson(Map<String, dynamic> json) {
+    final defaults = json['default'] as Map<String, dynamic>? ?? const {};
+    return PersonPortraits(
+      fallback: defaults['portrait'] == null
+          ? null
+          : TitleImage(path: defaults['portrait'] as String, url: defaults['portrait_url'] as String?),
+      chosen: json['chosen'] as String?,
+      portraits: [
+        for (final image in (json['portraits'] as List? ?? const []).whereType<Map<String, dynamic>>())
+          TitleImage.fromJson(image),
+      ],
+    );
+  }
+
+  /// TMDb's (« Par défaut »); null when TMDb has none.
+  final TitleImage? fallback;
+
+  /// The profile's choice (a path); null: TMDb's.
+  final String? chosen;
+  final List<TitleImage> portraits;
+}
+
+/// The portraits of a person, for the active profile.
+final personPortraitsProvider = FutureProvider.autoDispose.family<PersonPortraits, int>((ref, id) {
+  ref.watch(sessionProvider.select((s) => s.profile?.id));
+  return ref.read(catalogRepositoryProvider).portraits(id);
+});
+
+/// Keeps the portrait the active profile chose, then the catalog is read again: the person's page
+/// shows it.
+Future<void> choosePersonPortrait(WidgetRef ref, int personId, String? path) async {
+  final profileId = ref.read(sessionProvider).profile?.id;
+  if (profileId == null) return;
+  await ref.read(catalogRepositoryProvider).choosePortrait(profileId, personId, path);
+  ref.read(catalogEpochProvider.notifier).bump();
+}
