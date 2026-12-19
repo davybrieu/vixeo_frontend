@@ -10,6 +10,8 @@ import '../../core/device/layout.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
+import '../auth/session.dart';
+import 'artwork_screen.dart' show PersonPortraitsScreen;
 import 'catalog_repository.dart';
 import 'list_screen.dart';
 import 'description_screen.dart';
@@ -134,7 +136,23 @@ class _PersonViewState extends ConsumerState<_PersonView> {
     return Stack(
       children: [
         page,
-        Positioned(top: 0, left: 0, right: 0, child: VxFloatingBar(backAutofocus: layout.isLarge)),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: VxFloatingBar(
+            backAutofocus: layout.isLarge,
+            // « Personnaliser », like a title's (developer's request, 19/12/2026): its portrait.
+            actions: [
+              if (ref.watch(sessionProvider.select((s) => s.profile != null)))
+                VxHeaderAction(
+                  icon: Icons.palette_outlined,
+                  label: 'Personnaliser',
+                  onPressed: () => context.push(PersonPortraitsScreen.location(p.id)),
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }

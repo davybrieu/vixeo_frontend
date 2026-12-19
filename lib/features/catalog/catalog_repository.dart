@@ -76,6 +76,14 @@ class CatalogRepository {
   Future<void> chooseImage(int profileId, MediaType type, int id, ArtworkKind kind, String? path) =>
       _api.put('/profiles/$profileId/artwork/${type.name}/$id', body: {kind.field: path});
 
+  /// The portraits of a person and the profile's choice (`/catalog/person/{id}/images`).
+  Future<PersonPortraits> portraits(int id) async =>
+      PersonPortraits.fromJson((await _api.get('/catalog/person/$id/images'))['data'] as Map<String, dynamic>);
+
+  /// Keeps the profile's portrait of a person: a path of [portraits], or null for TMDb's.
+  Future<void> choosePortrait(int profileId, int personId, String? path) =>
+      _api.put('/profiles/$profileId/artwork/person/$personId', body: {'portrait': path});
+
   Future<Season> season(int showId, int number) async =>
       Season.fromJson((await _api.get('/catalog/tv/$showId/season/$number'))['data'] as Map<String, dynamic>);
 

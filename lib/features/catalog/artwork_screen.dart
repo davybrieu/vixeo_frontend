@@ -234,3 +234,111 @@ class _ArtworkTile extends StatelessWidget {
     );
   }
 }
+
+/// « Portraits » of a person (`/person/:id/portraits`; developer's request, 19/12/2026, like the
+/// posters of a title): « Par défaut » (TMDb's) first, then TMDb's other portraits; the chosen one
+/// has a green ring. A tap keeps it at once, and the person's page then shows it.
+class PersonPortraitsScreen extends ConsumerStatefulWidget {
+  const PersonPortraitsScreen({super.key, required this.id});
+
+  final int id;
+
+  static String location(int id) => '/person/$id/portraits';
+
+  @override
+  ConsumerState<PersonPortraitsScreen> createState() => _PersonPortraitsScreenState();
+}
+
+class _PersonPortraitsScreenState extends ConsumerState<PersonPortraitsScreen> {
+  /// The choice made on this page (the server's until then); `_changed`: there is one.
+  String? _chosen;
+  var _changed = false;
+
+  Future<void> _choose(String? path, PersonPortraits portraits) async {
+    final before = _changed ? _chosen : portraits.chosen;
+    if (before == path) return;
+    setState(() {
+      _chosen = path;
+      _changed = true;
+    });
+    try {
+      await choosePersonPortrait(ref, widget.id, path);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _chosen = before);
+      showVxSnack(context, e.message, icon: Icons.error_outline_rounded);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = Layout.of(context);
+    final value = ref.watch(personPortraitsProvider(widget.id));
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            VxPageHeader(title: 'Portraits', back: true, backAutofocus: true),
+            SizedBox(height: layout.titleGap),
+            Expanded(
+              child: AsyncView(
+                value: value,
+                onRetry: () => ref.invalidate(personPortraitsProvider(widget.id)),
+                data: (portraits) {
+                  final chosen = _changed ? _chosen : portraits.chosen;
+                  final fallback = portraits.fallback;
+                  final list = [
+                    for (final image in portraits.portraits)
+                      if (image.path != fallback?.path) image,
+                  ];
+                  if (fallback == null && list.isEmpty) {
+                    return const EmptyState(
+                      icon: Icons.image_not_supported_outlined,
+                      title: 'Aucun portrait',
+                      message: 'TMDb n’a pas de portrait de cette personne.',
+                    );
+                  }
+                  final captionHeight =
+                      MediaQuery.textScalerOf(context).scale(VxText.size(layout.isLarge ? layout.tv(22) : 13)) * 1.4 +
+                      8;
+                  return FocusTraversalGroup(
+                    policy: vxTraversalPolicy,
+                    child: GridView.builder(
+                      padding: EdgeInsets.fromLTRB(layout.gutter, 0, layout.gutter, pageBottomPadding(context)),
+                      gridDelegate: imageGridDelegate(
+                        maxCrossAxisExtent: rowCardWidth(layout) * 1.15,
+                        imageAspectRatio: 2 / 3,
+                        spacing: layout.cardGap,
+                        captionHeight: captionHeight,
+                      ),
+                      itemCount: list.length + 1,
+                      itemBuilder: (context, i) => i == 0
+                          ? _ArtworkTile(
+                              kind: ArtworkKind.poster,
+                              url: fallback?.url,
+                              semanticLabel: 'Portrait TMDb',
+                              selected: chosen == null,
+                              captionHeight: captionHeight,
+                              onPressed: () => _choose(null, portraits),
+                            )
+                          : _ArtworkTile(
+                              kind: ArtworkKind.poster,
+                              url: list[i - 1].url,
+                              semanticLabel: 'Portrait $i',
+                              selected: chosen == list[i - 1].path,
+                              captionHeight: captionHeight,
+                              onPressed: () => _choose(list[i - 1].path, portraits),
+                            ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

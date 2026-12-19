@@ -379,6 +379,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/person/:id',
             builder: (_, state) => PersonScreen(id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0),
           ),
+          // The portrait the profile chose for a person (19/12/2026).
+          GoRoute(
+            path: '/person/:id/portraits',
+            redirect: (_, state) =>
+                ref.read(sessionProvider).profile == null ? '/person/${state.pathParameters['id']}' : null,
+            builder: (_, state) => PersonPortraitsScreen(id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0),
+          ),
           // « Voir tout » of a person's films or series.
           GoRoute(
             path: '/person/:id/movies',
