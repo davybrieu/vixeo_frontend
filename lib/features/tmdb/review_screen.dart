@@ -30,17 +30,13 @@ class RatingSubject {
   });
 
   /// A review of « Mes avis » (or of the feed): everything is known.
-  factory RatingSubject.of(RatedItem item) {
-    final episode = item.type == RatedType.episode;
-    return RatingSubject(
-      title: item.title,
-      subtitle: item.subtitle,
-      imageUrl: episode ? (item.stillUrl ?? item.backdropUrl) : item.posterUrl,
-      wide: episode,
-      ratedAt: item.ratedAt,
-      current: item.rating,
-    );
-  }
+  factory RatingSubject.of(RatedItem item) => RatingSubject(
+    title: item.title,
+    subtitle: item.subtitle,
+    imageUrl: item.posterUrl,
+    ratedAt: item.ratedAt,
+    current: item.rating,
+  );
 
   final String title;
 
@@ -65,8 +61,8 @@ class RatingSubject {
 Future<(MyRating?,)?> editRating(BuildContext context, {required RatingTarget target, required RatingSubject subject}) =>
     context.push<(MyRating?,)>(ReviewScreen.location(target), extra: subject);
 
-/// « Noter » / « Mon avis » (`/reviews/movie/550`, `/reviews/tv/1399?season=1&episode=2`): the page where a
-/// movie, a TV show or an episode is rated (developer's request, 23/11/2026: a page, not a
+/// « Noter » / « Mon avis » (`/reviews/movie/550`, `/reviews/tv/1399`): the page where a
+/// movie or a TV show is rated (no more episodes since 19/12/2026) (developer's request, 23/11/2026: a page, not a
 /// dialog), from the title page, an episode, the end of playback, the first launch or « Mes
 /// avis »: the title, then its stars, its comment and « Contient des spoilers », « Enregistrer »
 /// and, when rated, « Supprimer ». Saving or removing goes back where it came from.
@@ -80,18 +76,12 @@ class ReviewScreen extends ConsumerStatefulWidget {
   final RatingSubject? subject;
 
   /// Where the review of [target] opens.
-  static String location(RatingTarget target) => target.isEpisode
-      ? '/reviews/tv/${target.id}?season=${target.season}&episode=${target.episode}'
-      : '/reviews/${target.type.name}/${target.id}';
+  static String location(RatingTarget target) => '/reviews/${target.type.name}/${target.id}';
 
   /// The review a location names (route parameters).
   static RatingTarget targetOf(Map<String, String> path, Map<String, String> query) {
     final id = int.tryParse(path['id'] ?? '') ?? 0;
-    final season = int.tryParse(query['season'] ?? '');
-    final episode = int.tryParse(query['episode'] ?? '');
-    return season != null && episode != null
-        ? RatingTarget.episode(id, season, episode)
-        : RatingTarget.title(MediaType.parse(path['type']), id);
+    return RatingTarget.title(MediaType.parse(path['type']), id);
   }
 
   @override
@@ -150,11 +140,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final kind = target.type == MediaType.movie ? 'Film' : 'Série';
     return RatingSubject(
       title: item?.title ?? '',
-      subtitle: target.isEpisode
-          ? 'Saison ${target.season}, épisode ${target.episode}'
-          : [kind, ?item?.released].join(' · '),
-      imageUrl: target.isEpisode ? item?.backdropUrl : item?.posterUrl,
-      wide: target.isEpisode,
+      subtitle: [kind, ?item?.released].join(' · '),
+      imageUrl: item?.posterUrl,
     );
   }
 
@@ -262,7 +249,7 @@ class _ReviewTitle extends StatelessWidget {
         if (subject.titleLink) ...[
           SizedBox(height: 16 * s),
           VxButton(
-            label: target.isEpisode ? 'Voir la série' : 'Voir la fiche',
+            label: 'Voir la fiche',
             icon: Icons.info_outline_rounded,
             kind: VxButtonKind.secondary,
             dense: true,

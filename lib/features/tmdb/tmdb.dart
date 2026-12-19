@@ -9,40 +9,31 @@ import '../catalog/models.dart';
 import '../catalog/paging.dart' show pageSize;
 import '../library/library.dart';
 
-// The active profile's reviews: a rating and an optional comment per movie, TV show or episode
-// (vixeo_backend/docs/avis.md). Kept by Vixeo only: no TMDb account is linked any more.
+// The active profile's reviews: a rating and an optional comment per movie or TV show (no more
+// episodes since 19/12/2026, developer's request; vixeo_backend/docs/avis.md). Kept by Vixeo only: no TMDb account is linked any more.
 
 /// What a profile rates: tabs of "Mes notes".
 enum RatedType {
   movie('Films'),
-  tv('Séries'),
-  episode('Épisodes');
+  tv('Séries');
 
   const RatedType(this.label);
 
   final String label;
 }
 
-/// A reviewed movie, TV show or episode.
+/// A reviewed movie or TV show.
 @immutable
 class RatingTarget {
-  const RatingTarget.title(this.type, this.id) : season = null, episode = null;
-
-  const RatingTarget.episode(this.id, int this.season, int this.episode) : type = MediaType.tv;
+  const RatingTarget.title(this.type, this.id);
 
   final MediaType type;
-
-  /// Movie or TV show (also for an episode).
   final int id;
-  final int? season;
-  final int? episode;
 
-  bool get isEpisode => episode != null;
-
-  RatedType get ratedType => isEpisode ? RatedType.episode : (type == MediaType.movie ? RatedType.movie : RatedType.tv);
+  RatedType get ratedType => type == MediaType.movie ? RatedType.movie : RatedType.tv;
 
   /// Path under `/profiles/{id}/tmdb/ratings/`.
-  String get path => isEpisode ? 'tv/$id/season/$season/episode/$episode' : '${type.name}/$id';
+  String get path => '${type.name}/$id';
 
   @override
   bool operator ==(Object other) => other is RatingTarget && other.path == path;
@@ -165,19 +156,15 @@ class RatedItem {
 
   MediaType get mediaType => type == RatedType.movie ? MediaType.movie : MediaType.tv;
 
-  RatingTarget get target => type == RatedType.episode
-      ? RatingTarget.episode(id, seasonNumber ?? 0, episodeNumber ?? 0)
-      : RatingTarget.title(mediaType, id);
+  RatingTarget get target => RatingTarget.title(mediaType, id);
 
   MyRating get rating => MyRating(value, comment: comment, spoilers: spoilers);
 
   /// "Film · 2021", "Série", "Saison 1, épisode 2 · Le Départ"…
-  String get subtitle => type == RatedType.episode
-      ? 'Saison $seasonNumber, épisode $episodeNumber${episodeName == null ? '' : ' · $episodeName'}'
-      : [type == RatedType.movie ? 'Film' : 'Série', if (year != null) '$year'].join(' · ');
+  String get subtitle => [type == RatedType.movie ? 'Film' : 'Série', if (year != null) '$year'].join(' · ');
 
   /// "Dune", "Les Hautes Terres · S1 · É2"…
-  String get label => type == RatedType.episode ? '$title · S$seasonNumber · É$episodeNumber' : title;
+  String get label => title;
 
   /// Matches a search of "Mes avis": title, episode name or comment, whatever the case and accents.
   bool matches(String query) {
@@ -248,15 +235,6 @@ class TmdbRepository {
     return data is Map<String, dynamic> && data['value'] != null ? MyRating.fromJson(data) : null;
   }
 
-  /// Ratings of a season's episodes: episode number → rating and comment.
-  Future<Map<int, MyRating>> seasonRatings(int profileId, int showId, int season) async {
-    final data = (await _api.get('/profiles/$profileId/tmdb/ratings/tv/$showId/season/$season'))['data'];
-    return {
-      if (data is List)
-        for (final e in data.whereType<Map<String, dynamic>>()) e['episode_number'] as int: MyRating.fromJson(e),
-    };
-  }
-
   /// Saves the rating and the comment (null removes it).
   Future<void> rate(int profileId, RatingTarget target, MyRating rating) => _api.put(
     '/profiles/$profileId/tmdb/ratings/${target.path}',
@@ -298,22 +276,10 @@ final titleRatingProvider = FutureProvider.autoDispose.family<MyRating?, RatingT
   return ref.read(tmdbRepositoryProvider).rating(profileId, target);
 });
 
-/// The profile's ratings of a season's episodes, by episode number.
-final seasonRatingsProvider = FutureProvider.autoDispose.family<Map<int, MyRating>, (int, int)>((ref, key) async {
-  final profileId = _profileId(ref);
-  if (!ref.watch(canRateProvider) || profileId == null) return const {};
-  return ref.read(tmdbRepositoryProvider).seasonRatings(profileId, key.$1, key.$2);
-});
-
-/// The profile's rating of a movie, a TV show or an episode (the API answers one episode with its
-/// season: one request, shared with the episode cards).
-final myRatingProvider = FutureProvider.autoDispose.family<MyRating?, RatingTarget>((ref, target) async {
-  if (target.isEpisode) {
-    final season = await ref.watch(seasonRatingsProvider((target.id, target.season!)).future);
-    return season[target.episode];
-  }
-  return ref.watch(titleRatingProvider(target).future);
-});
+/// The profile's rating of a movie or a TV show.
+final myRatingProvider = FutureProvider.autoDispose.family<MyRating?, RatingTarget>(
+  (ref, target) => ref.watch(titleRatingProvider(target).future),
+);
 
 /// Rates, updates or removes a rating (and its comment), then refreshes what shows it (title
 /// page, episodes, "Mes avis"). A new review marks its title or episode watched on the API
@@ -340,11 +306,7 @@ class TmdbRatings {
   /// What shows the rating of [target] is read again, after it was written here or by the API (a
   /// comment with a rating, « Commentaires et avis »); [rated]: the title is watched now.
   void refreshAfter(RatingTarget target, {required bool rated}) {
-    if (target.isEpisode) {
-      _ref.invalidate(seasonRatingsProvider((target.id, target.season!)));
-    } else {
-      _ref.invalidate(titleRatingProvider(target));
-    }
+    _ref.invalidate(titleRatingProvider(target));
     // « Mes avis » and the profile page: read again (the pages they show).
     _ref.invalidate(myReviewsProvider);
     if (rated && _ref.read(libraryProvider.exists)) {

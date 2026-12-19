@@ -81,12 +81,6 @@ class FakeTmdb extends TmdbRepository {
   Future<MyRating?> rating(int profileId, RatingTarget target) async => ratings[target.path];
 
   @override
-  Future<Map<int, MyRating>> seasonRatings(int profileId, int showId, int season) async => {
-    for (final e in ratings.entries)
-      if (e.key.startsWith('tv/$showId/season/$season/episode/')) int.parse(e.key.split('/').last): e.value,
-  };
-
-  @override
   Future<void> rate(int profileId, RatingTarget target, MyRating rating) async {
     calls.add('rate ${target.path} ${rating.value}${rating.comment == null ? '' : ' « ${rating.comment} »'}');
     ratings[target.path] = rating;
@@ -201,19 +195,6 @@ Future<void> tapStar(WidgetTester tester, int n) async {
 
 void main() {
   test('reads the ratings and the comments of the API', () {
-    final episode = RatedItem.fromJson({
-      'type': 'episode',
-      'id': 1399,
-      'title': 'Les Hautes Terres',
-      'season_number': 1,
-      'episode_number': 2,
-      'episode_name': 'La route',
-      'value': 7.5,
-    });
-    expect(episode.target.path, 'tv/1399/season/1/episode/2');
-    expect(episode.target, const RatingTarget.episode(1399, 1, 2));
-    expect(episode.label, 'Les Hautes Terres · S1 · É2');
-    expect(episode.mediaType, MediaType.tv);
     expect(const RatingTarget.title(MediaType.movie, 550).path, 'movie/550');
     final review = RatedItem.fromJson({
       'type': 'movie',
@@ -426,44 +407,27 @@ void main() {
       expect(find.byType(Dialog), findsNothing);
     });
 
-    testWidgets('rates an episode from the episode list', (tester) async {
-      final tmdb = FakeTmdb()..ratings['tv/9/season/1/episode/2'] = const MyRating(8);
+    testWidgets('an episode can no longer be rated', (tester) async {
       const show = TitleDetails(
         id: 9,
         type: MediaType.tv,
         title: 'Les Hautes Terres',
-        seasons: [SeasonSummary(number: 1, name: 'Saison 1', episodeCount: 2)],
+        seasons: [SeasonSummary(number: 1, name: 'Saison 1', episodeCount: 1)],
       );
       const season = Season(
         showId: 9,
         number: 1,
         name: 'Saison 1',
-        episodes: [
-          Episode(id: 1, seasonNumber: 1, number: 1, name: 'Le départ'),
-          Episode(id: 2, seasonNumber: 1, number: 2, name: 'La route'),
-        ],
+        episodes: [Episode(id: 1, seasonNumber: 1, number: 1, name: 'Le départ')],
       );
       await pumpPage(
         tester,
         const DetailsScreen(type: MediaType.tv, id: 9),
-        tmdb: tmdb,
+        tmdb: FakeTmdb(),
         overrides: details(show, season: season),
       );
-      final rateFirst = find.bySemanticsLabel('Noter l’épisode 1');
-      await tester.scrollUntilVisible(rateFirst, 300, scrollable: find.byType(Scrollable).first);
-
-      expect(find.text('Ma note : 4/5'), findsOneWidget);
-      expect(find.bySemanticsLabel('Ma note de l’épisode 2 : 4 sur 5, modifier'), findsOneWidget);
-
-      await tester.tap(rateFirst);
-      await tester.pumpAndSettle();
-      expect(find.text('Les Hautes Terres · Saison 1, épisode 1'), findsOneWidget);
-      await tapStar(tester, 6);
-      await tester.tap(find.text('Enregistrer'));
-      await tester.pumpAndSettle();
-
-      expect(tmdb.calls, ['rate tv/9/season/1/episode/1 6.0']);
-      expect(find.text('Ma note : 3/5'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Épisode 1'), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.bySemanticsLabel('Noter l’épisode 1'), findsNothing);
     });
 
     const full = TitleDetails(
@@ -635,28 +599,17 @@ void main() {
       year: 2021,
       comment: 'Une claque visuelle.',
     );
-    final episode = RatedItem(
-      type: RatedType.episode,
-      id: 1399,
-      title: 'Les Hautes Terres',
-      value: 9,
-      seasonNumber: 1,
-      episodeNumber: 2,
-      episodeName: 'La route',
-    );
     final show = RatedItem(type: RatedType.tv, id: 1400, title: 'Orbite 9', value: 6, year: 2019);
 
     test('a review has an address', () {
       expect(ReviewScreen.location(dune.target), '/reviews/movie/438631');
-      expect(ReviewScreen.location(episode.target), '/reviews/tv/1399?season=1&episode=2');
-      expect(ReviewScreen.targetOf({'type': 'tv', 'id': '1399'}, {'season': '1', 'episode': '2'}), episode.target);
+      expect(ReviewScreen.location(show.target), '/reviews/tv/1400');
       expect(ReviewScreen.targetOf({'type': 'movie', 'id': '438631'}, {}), dune.target);
     });
 
     test('searches ignore case and accents', () {
       expect(foldForSearch('Épisode Œuvre'), 'episode oeuvre');
       expect(dune.matches('VISUELLE'), isTrue);
-      expect(episode.matches('route'), isTrue);
       expect(show.matches('dune'), isFalse);
       expect(show.matches('  '), isTrue);
     });
